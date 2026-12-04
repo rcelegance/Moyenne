@@ -221,7 +221,7 @@ main{padding-bottom:90px}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII-b)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -4595,6 +4595,9 @@ function annPousser(){ try{ if(!CPT||CPT.concepteur||!(CPT.roles&&(CPT.roles.adm
     if(Object.keys(A).length<2||(L.h===h&&Date.now()-(L.t||0)<6*3600e3)) return 0; const txt="#ann="+lzC(JSON.stringify(A)); let n=0;
     Object.keys(A).forEach(t=>{ if(moi&&t===telWa(moi.t)) return; const d=B[t]; if(d){ srvPoster(d,txt,t); n++; } }); localStorage.setItem(k,JSON.stringify({h,t:Date.now()})); if(n) srvVider(); return n; }catch(e){ return 0; } }
 function annRecu(o){ const t=o&&o.de&&telWa(o.de.t); if(!t||!E.comptes.some(c=>!c.off&&c.roles&&(c.roles.admin||c.roles.vs)&&telWa(c.tel)===t)) return false; const A=lzJ(String(o.txt).slice(5)); if(!A||typeof A!=="object") return false; annuaireApprendre(A); return true; }
+/* LXXXII : les copies de sauvegarde ne sonnent plus l'alarme ; seule la plus récente par destinataire est montrée */
+function srvSauv(x){ return /#(svg|svr)=/.test(String(x&&x.txt||"")); }
+function srvOutVis(){ const O=srvL("out",[]).filter(x=>!x.ack&&(!x.auto||srvLab(x.txt))); const vu={}; return O.filter(x=>{ if(!srvSauv(x)) return true; const k=(x.n||x.u||"")+"|"+srvLab(x.txt); if(vu[k]) return false; vu[k]=1; return true; }); }
 function srvLab(txt){ const t=String(txt||""); if(t.startsWith("§")) return t.slice(1); const m=t.match(/#([a-z]+)=/); return m&&SRV_LAB[m[1]]||""; }
 function srvTrace(n,lab){ try{ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:"",n:n||"",txt:"§"+lab,etat:"dep",dep:dateFR(),t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",O.slice(0,150)); srvMajUI(); }catch(e){} }
 function srvPoster(d,txt,t){ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(txt),n:t||"",u:d.u,x:d.x,y:d.y,txt,url:"",etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",O.slice(0,150)); }
@@ -10970,10 +10973,10 @@ async function annTelLire(t,ms){ const n=telWa(t); if(!n) return null; const id=
 async function annTelInscrire(force){ try{ if(!srvActif()||!navigator.onLine) return; let c=null; try{ c=CPT||dpCpt(); }catch(e){ c=CPT; } if(!c||c.concepteur) return; const t=telWa(srvMonTel()); if(!t) return;
     const I=srvL("ins",{}); if(!force&&I.t===t&&I.ok&&SRVID&&I.u===SRVID.u&&Date.now()-(I.v||0)<7*864e5) return; if(!force&&I.essai&&Date.now()-I.essai<36e5) return;
     srvS("ins",Object.assign({},I,{essai:Date.now()})); const id=await srvIdent(); const ex=await annTelLire(t);
-    if(ex&&ex.u!==id.u){ srvS("ins",{t,u:id.u,pris:1,v:Date.now()}); return; }
-    if(!ex||ex.x!==id.x||ex.y!==id.y){ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+annTelCle(t);
+    const rep=!!(ex&&ex.u!==id.u);
+    if(rep||!ex||ex.x!==id.x||ex.y!==id.y){ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+annTelCle(t);
       await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y},nom:{stringValue:String(c.nom||"").slice(0,80)},tel:{stringValue:t}}}}]})}); }
-    srvS("ins",{t,u:id.u,ok:1,v:Date.now()}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); srvS("ins",I); } }
+    srvS("ins",{t,u:id.u,ok:1,v:Date.now()}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); if(/PERMISSION|403/i.test(I.err)) I.pris=1; srvS("ins",I); } }
 /* envoi vers un numéro pas encore dans le carnet : on cherche le destinataire sur le serveur */
 function srvRechercher(url){ const w=srvWa(url); if(!w||!w.n||!/#[a-z]+=/.test(w.t)||/#(acces|dpacc|abo|act|ind|aide|dlq|dlj|maj|psk)=/.test(w.t)) return false; /* premier contact (accès, codes) : WhatsApp direct */
   const it={id:uid()+uid(),mid:srvMid(w.t),n:w.n,txt:w.t,url,etat:"rech",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)};
@@ -11001,7 +11004,7 @@ function srvFenetre(it){ document.querySelectorAll(".srvVoile").forEach(x=>x.rem
   srvBtn(b,"✓ OK",()=>v.remove(),"gold");
   const wb=srvBtn(b,"📲 Pas encore parti : envoyer par WhatsApp",()=>{ srvWaDirect(it.url); try{ const O=srvL("out",[]), y=O.find(z=>z.id===it.id); if(y&&(y.etat==="nr"||y.etat==="rech")){ y.etat="wa"; srvS("out",O); } }catch(e){} v.remove(); }); if(wb) wb.dataset.srvWa=it.id;
   srvBtn(b,"📮 Voir tous mes envois",()=>{ v.remove(); srvEnvois(); }); }
-function srvEnvois(){ const {v,b}=srvVoile("📮 Mes envois par Internet"); const O=srvL("out",[]).filter(x=>!x.ack&&(!x.auto||srvLab(x.txt)));
+function srvEnvois(){ const {v,b}=srvVoile("📮 Mes envois par Internet"); const O=srvOutVis();
   if(O.length){ const a=O.filter(x=>x.etat==="att").length; srvP(b,a?"⏳ "+a+" envoi(s) pas encore parti(s) : ils partent tout seuls dès que le réseau est là.":"✓ Tout est parti.","font-weight:700;color:"+(a?"#8a5a00":"#0a6b2d")); }
   const sv=srvP(b,"","font-size:.9rem"); const majIns=()=>{ const I=srvL("ins",{}); return I.ok?"✓ Ce téléphone est inscrit sous le "+srvNum(I.t)+" : vos collègues vous écrivent par Internet.":I.pris?"⚠ Le "+srvNum(I.t)+" est déjà inscrit sur un autre téléphone (ancien téléphone ?). Les envois vers vous peuvent y partir : prévenez le concepteur.":"⏳ Pas encore inscrit : ouvrez l’application avec Internet et entrez avec votre code."+(I.err?" (erreur : "+I.err+")":""); };
   if(srvActif()){ if(!navigator.onLine) sv.textContent="📵 Pas de réseau maintenant. "+majIns(); else { sv.textContent="🔎 Test du serveur…"; (async()=>{ try{ await srvIdent(); await annTelInscrire(true); sv.textContent="✓ Serveur joignable. "+majIns(); sv.style.color="#0a6b2d"; }catch(e){ sv.textContent="❌ Serveur injoignable : "+String(e&&e.message||e).slice(0,120)+". "+majIns(); sv.style.color="#b42318"; } })(); } }
@@ -11010,7 +11013,7 @@ function srvEnvois(){ const {v,b}=srvVoile("📮 Mes envois par Internet"); cons
   if(!O.length) srvP(b,"Aucun envoi par Internet pour l’instant. Ils apparaissent ici dès qu’un message part vers un collègue qui utilise déjà SysGEPS-BF.","");
   O.slice(0,60).forEach(it=>{ const c=document.createElement("div"); c.style.cssText="border:1px solid #e3e7ef;border-radius:12px;padding:10px;margin:8px 0"; b.appendChild(c);
     srvP(c,(srvLab(it.txt)||(String(it.txt||"").split("\n")[0]||"Envoi").slice(0,80)),"font-weight:700"); srvP(c,"À "+srvNum(it.n)+" · "+(it.d||""),"font-size:.82rem;color:#555");
-    const rt=srvRetard(it); srvP(c,rt?(it.etat==="dep"?"❌ Arrivé sur le serveur, mais pas ouvert par le destinataire en 24 h : envoyez par WhatsApp.":"❌ Pas parti en 24 h : envoyez par WhatsApp."):["att","rech","nr"].includes(it.etat)?"⏳ En cours d’envoi par Internet : l’application réessaie toute seule jusqu’à "+srvJusqua(it)+".":SRVET[it.etat]+(it.recu?" ("+it.recu+")":""),"font-size:.88rem;font-weight:700;color:"+(it.etat==="recu"?"#0a6b2d":rt?"#b42318":it.etat==="dep"?"#16305c":"#8a5a00"));
+    const rt=srvRetard(it)&&!srvSauv(it); srvP(c,rt?(it.etat==="dep"?"❌ Arrivé sur le serveur, mais pas ouvert par le destinataire en 24 h : envoyez par WhatsApp.":"❌ Pas parti en 24 h : envoyez par WhatsApp."):["att","rech","nr"].includes(it.etat)?"⏳ En cours d’envoi par Internet : l’application réessaie toute seule jusqu’à "+srvJusqua(it)+".":SRVET[it.etat]+(it.recu?" ("+it.recu+")":""),"font-size:.88rem;font-weight:700;color:"+(it.etat==="recu"?"#0a6b2d":rt?"#b42318":it.etat==="dep"?"#16305c":"#8a5a00"));
     if(rt&&!it.noWa){ const u=it.url||(it.n?"https://wa.me/"+it.n+"?text="+encodeURIComponent((srvLab(it.txt)||"SysGEPS-BF")+"\nTouchez ce lien :\n"+baseURL()+((String(it.txt||"").match(/#[a-z]+=\S+/)||[""])[0])):""); if(u) srvBtn(c,"📲 Envoyer par WhatsApp",()=>srvWaDirect(u)); } });
   srvBtn(b,srvActif()?"⛔ Désactiver les envois par Internet sur ce téléphone":"✅ Réactiver les envois par Internet",()=>{ try{ if(srvActif()) localStorage.setItem("moy-srv-off","1"); else localStorage.removeItem("moy-srv-off"); }catch(e){} v.remove(); srvEnvois(); });
   srvBtn(b,"Fermer",()=>v.remove(),"gold"); }
@@ -11029,7 +11032,7 @@ function srvMajUI(){ try{ const n=srvL("in",[]).filter(x=>x.etat==="nv").length;
     if(!n){ if(b) b.remove(); } else { if(!b){ b=document.createElement("button"); b.id="srvBan"; b.style.cssText="position:fixed;left:12px;right:12px;bottom:14px;z-index:9990;background:#13294b;color:#fff;border:2px solid #c9971f;border-radius:14px;padding:12px;font-weight:700;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.3)"; b.onclick=srvBoite; document.body.appendChild(b); }
       b.textContent="📬 "+n+(n>1?" envois reçus":" envoi reçu")+" par Internet – Ouvrir"; }
     document.querySelectorAll("[data-srv-wa]").forEach(x=>{ const i=srvL("out",[]).find(y=>y.id===x.dataset.srvWa); x.hidden=!!(i&&!srvRetard(i)); });
-    try{ const O=srvL("out",[]).filter(x=>!x.ack&&(!x.auto||srvLab(x.txt))), a=O.filter(x=>x.etat==="att"||x.etat==="rech").length, rr=O.filter(srvRetard).length; let ch=document.getElementById("srvOut"); const vu=SRV.outVu||0;
+    try{ const O=srvOutVis(), a=O.filter(x=>x.etat==="att"||x.etat==="rech").length, rr=O.filter(x=>srvRetard(x)&&!srvSauv(x)).length; let ch=document.getElementById("srvOut"); const vu=SRV.outVu||0;
       if(rr){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="❌ "+rr+" envoi(s) pas arrivé(s) en 24 h – WhatsApp"; ch.style.background="#fde8e6"; ch.style.color="#b42318"; SRV.outA=rr; }
       else if(a){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;background:#fff6dc;color:#7a5600;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="⏳ "+a+" envoi(s) en cours"; ch.style.background="#fff6dc"; ch.style.color="#7a5600"; SRV.outA=a; }
       else if(ch){ if(SRV.outA){ ch.textContent="✓ Tout est parti"; ch.style.background="#e6f4ea"; ch.style.color="#0a6b2d"; SRV.outA=0; setTimeout(()=>{ const c2=document.getElementById("srvOut"); if(c2&&!SRV.outA) c2.remove(); },4000); } } }catch(e){}
