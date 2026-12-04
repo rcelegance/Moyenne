@@ -221,7 +221,7 @@ main{padding-bottom:90px}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 02/12/2026 (LXXXI)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -2367,7 +2367,7 @@ async function sgChaine(kid,prof){ prof=prof||0; if(prof>5) return {err:"chaîne
     if(!res.rev){ C[kid]=c; try{ localStorage.setItem("moy-sgcache",JSON.stringify(C)); }catch(e){} } return res; }
   return {err:"faux"}; }
 /* signer un document : lien de vérification à mettre dans le QR */
-function sgDocLien(data){ const cp=sgCompte(); if(!cp) return null; const K=sgCle(cp); if(!K) return null; if(ENVF) data="FORMATION – SANS VALEUR\n"+data;
+function sgDocLien(data){ const cp=sgCompte(); if(!cp) return null; const K=sgCle(cp); if(!K) return null; if(ENVF) data="FORMATION – SANS VALEUR\n"+data; else if(ENVC) data="SPÉCIMEN – DÉMONSTRATION, SANS VALEUR\n"+data;
   const sig=sgSigner(K,K.kid+"|"+data); return "https://rcelegance.github.io/Moyenne/#vd=V1."+K.kid+"."+sig+"."+lzC(data); }
 function sgPoserQR(api,titre){ const cp=sgCompte(); if(!cp) return; const c=api.cur_(); if(!c) return; const S=66;
   const data=[String(titre||"Document"),cp.s,"Édité le "+dateFR()+" par "+cp.n+" ("+cp.f+")",api.nb_()+" page(s)","Empreinte "+sgB64(sgSha(sgU8(api._tx.join("|")))).slice(0,10)].join("\n");
@@ -2386,7 +2386,7 @@ async function sgVerifierLien(p){ const m=String(p).match(/^V1\.([A-Za-z0-9_-]+)
   const det=P("","white-space:pre-wrap;background:#f6f8fc;border-radius:10px;padding:10px;font-size:.92rem"); det.textContent=data;
   const C=await sgChaine(m[1]);
   if(C.err==="internet") return fin("⚠️ Impossible de vérifier maintenant : il faut Internet la première fois pour ce signataire. Réessayez avec une connexion.","#8a5a00");
-  if(!C.ok) return fin(/^FORMATION/.test(data)?"⚠️ Document de FORMATION (essai) : il n’a aucune valeur.":"❌ FAUX : le signataire n’est pas reconnu par SysGEPS-BF.","#b00020");
+  if(!C.ok&&/^SPÉCIMEN/.test(data)) return fin("🟣 SPÉCIMEN DE DÉMONSTRATION : le QR se lit correctement, mais ce document n’a aucune valeur officielle.","#6a1b9a"); if(!C.ok) return fin(/^FORMATION/.test(data)?"⚠️ Document de FORMATION (essai) : il n’a aucune valeur.":"❌ FAUX : le signataire n’est pas reconnu par SysGEPS-BF.","#b00020");
   const ok=await sgVerif(C.pl.x,C.pl.y,m[1]+"|"+data,m[2]);
   if(!ok) return fin("❌ DOCUMENT MODIFIÉ OU FAUX : la signature ne correspond pas à ce contenu.","#b00020");
   P("Signé par : <b>"+dpEsc(C.pl.n)+"</b> – "+dpEsc(C.pl.f||"")+"<br>"+dpEsc(C.pl.s||"")+(C.pl.p?" ("+dpEsc(C.pl.p)+")":"")+"<br><small>Certifié par : "+dpEsc((C.parent&&C.parent.pl&&C.parent.pl.n)||"")+"</small>","font-size:.92rem");
@@ -2442,7 +2442,7 @@ function sigProf(cl,mat){ const p=(E.comptes||[]).find(c=>!c.off&&c.aff&&Object.
 
 /* ================= CARTE PROFESSIONNELLE (photo, signature, validation, planche A4 de 10, QR signé) ================= */
 const CPX_PRIX=2000, CPX_ANS=2;
-const CPX_CAT={ens:["Personnel enseignant",[19,41,75]],vs:["Vie scolaire",[11,110,79]],eco:["Économat",[122,30,44]],chef:["Chef d’établissement",[138,96,12]],dir:["Direction · Inspection",[74,85,104]]};
+const CPX_CAT={ens:["Personnel enseignant",[19,41,75]],vs:["Vie scolaire",[11,110,79]],eco:["Économat",[138,96,12]],chef:["Chef d’établissement",[122,30,44]],dir:["Directeur provincial, régional ou central",[14,94,110]],ins:["Inspection",[106,27,154]],aut:["Autres services (secrétariat, examens, DRH…)",[176,84,32]]};
 const CPX_GS=["","A+","A-","B+","B-","AB+","AB-","O+","O-"];
 const cpxRGB=c=>c.map(v=>v/255), cpxMix=(c,t)=>c.map(v=>v/255+(1-v/255)*t);
 const cpxL=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(PFX+k)||"null")||d; }catch(e){ return d; } };
@@ -2659,7 +2659,7 @@ async function cpxPdf0(L,mz){ const pdf=PDF(); pdf.sansQR=1; const GAP=10, W=CPX
     cpxTxt(pdf,297.6,MT-6,"VERSO – à imprimer au dos de la planche "+(s/10+1)+" (retournement bord long)",6,false,[0.5,0.5,0.5],"center"); }
   await telecharger("Cartes_professionnelles_"+dateFR().replace(/\//g,"-")+".pdf",pdf.blob("Cartes professionnelles",cp.n||(typeof etab==="function"&&CPT?etab():dpNom())),mz,"✓ Planche prête ("+L.length+" carte(s)) : imprimez le recto, puis le verso au dos."); }
 /* vérification : une carte expirée est signalée */
-function cpxVerifFin(data){ if(!/^(FORMATION – SANS VALEUR\n)?CARTE (PROFESSIONNELLE|SCOLAIRE)/.test(data)) return null; const m=data.match(/Valable jusqu’au (\d{2}\/\d{2}\/\d{4})/); const e=m&&cpxD(m[1]);
+function cpxVerifFin(data){ if(/^SPÉCIMEN – DÉMONSTRATION, SANS VALEUR\nCARTE (PROFESSIONNELLE|SCOLAIRE)/.test(data)) return ["🟣 SPÉCIMEN DE DÉMONSTRATION : signature authentique du concepteur, mais cette carte n’a aucune valeur officielle.","#6a1b9a"]; if(!/^(FORMATION – SANS VALEUR\n)?CARTE (PROFESSIONNELLE|SCOLAIRE)/.test(data)) return null; const m=data.match(/Valable jusqu’au (\d{2}\/\d{2}\/\d{4})/); const e=m&&cpxD(m[1]);
   if(e&&e<new Date(new Date().toDateString())) return ["⚠️ CARTE EXPIRÉE le "+m[1]+" : elle était authentique, mais elle n’est plus valable.","#8a5a00"];
   return ["✅ CARTE AUTHENTIQUE ET VALABLE"+(m?" jusqu’au "+m[1]:"")+". Comparez la photo et le nom avec la personne.","#0a6b2d"]; }
 
@@ -11052,6 +11052,16 @@ function verrouBasculer(){ try{ if(verrouOn()) localStorage.removeItem("moy-verr
   if(!verrouOn()||!parti||Date.now()-parti<5*60*1000) return; parti=0; let ouvert=false; try{ ouvert=!!(sessionStorage.getItem("moy-session")||sessionStorage.getItem("moy-dp-ses")); }catch(e){}
   if(!ouvert) return; try{ sessionStorage.removeItem("moy-session"); sessionStorage.removeItem("moy-dp-ses"); }catch(e){} location.reload(); }); })();
 try{ let fx=0; (E.comptes||[]).forEach(c=>{ if(c.indiv&&Array.isArray(c.indiv.roles)&&c.indiv.roles.includes("pp")&&!c.indiv.roles.includes("prof")){ c.indiv.roles.unshift("prof"); fx=1; } }); if(fx) saveE(); }catch(e){}
+/* ================= LXXXII : SPÉCIMENS EN EC (cartes de démonstration) ================= */
+(function(){ if(!ENVC) return; const RO=[0.80,0.07,0.15];
+  const tampon=(pdf,x,y,w,h,txt,sz)=>{ try{ pdf.box(x,y,w,h,[1,1,1]); pdf.box(x,y,w,0.9,RO); pdf.box(x,y+h-0.9,w,0.9,RO); pdf.box(x,y,0.9,h,RO); pdf.box(x+w-0.9,y,0.9,h,RO); cpxTxt(pdf,x+w/2,y+h/2+sz*0.36,txt,sz,true,RO,"center",w-4); }catch(e){} };
+  const r1=cpxRecto; cpxRecto=function(pdf,x,y,c,ph,sg){ r1(pdf,x,y,c,ph,sg); tampon(pdf,x+CPX_W-84,y+76,76,12,"SPÉCIMEN",7.5); };
+  const v1=cpxVerso; cpxVerso=function(pdf,x,y,c,isg,url){ v1(pdf,x,y,c,isg,url); tampon(pdf,x+10,y+CPX_H-30,90,12,"SPÉCIMEN – SANS VALEUR",6); };
+  const r2=csRecto; csRecto=function(pdf,x,y,c,e,num,ph,LG){ r2(pdf,x,y,c,e,num,ph,LG); tampon(pdf,x+CS_W/2-45,y+190,90,12,"SPÉCIMEN – SANS VALEUR",6); };
+  const v2=csVerso; csVerso=function(pdf,x,y,c,e,num,url,D0){ v2(pdf,x,y,c,e,num,url,D0); tampon(pdf,x+CS_W/2-45,y+CS_H-46,90,12,"SPÉCIMEN – SANS VALEUR",6); };
+  crPrendre=function(){ return true; }; /* spécimens gratuits en EC */
+  const d0=csDirecteur; csDirecteur=function(){ const o=d0(); return {sg:o.sg,nom:"KANTAGBA Frédéric",f:"Le concepteur (spécimen)"}; };
+})();
 /* ================= DÉMARRAGE ================= */
 renderCommun();
 if(SES&&SES.id&&!CPT){ try{ sessionStorage.removeItem("moy-session"); }catch(e){} }
