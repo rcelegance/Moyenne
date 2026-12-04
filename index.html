@@ -221,7 +221,7 @@ main{padding-bottom:90px}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII-b)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII-c)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -11063,6 +11063,7 @@ try{ let fx=0; (E.comptes||[]).forEach(c=>{ if(c.indiv&&Array.isArray(c.indiv.ro
   const r2=csRecto; csRecto=function(pdf,x,y,c,e,num,ph,LG){ r2(pdf,x,y,c,e,num,ph,LG); tampon(pdf,x+CS_W/2-45,y+190,90,12,"SPÉCIMEN – SANS VALEUR",6); };
   const v2=csVerso; csVerso=function(pdf,x,y,c,e,num,url,D0){ v2(pdf,x,y,c,e,num,url,D0); tampon(pdf,x+CS_W/2-45,y+CS_H-46,90,12,"SPÉCIMEN – SANS VALEUR",6); };
   crPrendre=function(){ return true; }; /* spécimens gratuits en EC */
+  const m0=cpxMoi; cpxMoi=function(){ const r=m0(); if(r) return r; try{ const conc=(typeof CPT!=="undefined"&&CPT&&CPT.concepteur)||(dpCpt()&&dpCpt().concepteur); if(conc) return {a:"d:"+(NIV||"dp")+":conc",src:"d",role:"dir",s:"SysGEPS-BF – spécimen",pv:"",rg:"",tel:"",nom:"KANTAGBA Frédéric"}; }catch(e){} return null; }; /* le concepteur peut faire sa propre carte spécimen */
   const d0=csDirecteur; csDirecteur=function(){ const o=d0(); return {sg:o.sg,nom:"KANTAGBA Frédéric",f:"Le concepteur (spécimen)"}; };
 })();
 /* ================= DÉMARRAGE ================= */
