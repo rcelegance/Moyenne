@@ -221,7 +221,7 @@ main{padding-bottom:90px}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXIII-b)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXIII-c)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -10835,10 +10835,9 @@ function ecViderReel(){ const L=ecReelles(); if(!L.length){ alert("L’applicati
   if(!confirm("VIDER l’application réelle de CE téléphone ?\n\n"+L.length+" éléments seront effacés (copie dans EC faite le "+cop+"). Le Directeur repartira de zéro : déclaration, mise en route, codes.")) return;
   if(!confirm("Êtes-vous vraiment sûr ? Cette action ne peut pas être annulée (seule la copie dans EC reste).")) return;
   try{ L.forEach(k=>localStorage.removeItem(k)); localStorage.removeItem("moy-fiche"); }catch(e){} alert("✓ L’application réelle de ce téléphone est vierge."); location.reload(); }
-function ecBandeau(){ if(!ENVC) return; const b=document.createElement("div"); b.id="bandeEC"; b.style.cssText="position:sticky;top:0;z-index:60;background:#13294b;color:#f3d27a;padding:6px 10px;font-weight:700;text-align:center;font-size:.85rem";
-  b.innerHTML="🛠️ EC – brouillon du concepteur, sans effet sur les vraies données";
-  const r=document.createElement("div"); r.style.marginTop="4px"; const bt=(t,f)=>{ const x=document.createElement("button"); x.className="btn"; x.textContent=t; x.style.cssText="padding:4px 9px;font-size:.78rem;margin:3px;background:#fff;color:#13294b;border:1px solid #f3d27a"; x.onclick=f; r.appendChild(x); };
-  bt("Copier les vraies données dans EC",ecDeplacer); bt("Vider l’application réelle",ecViderReel); bt(ecLibre()?"💳 Remettre les paiements (test)":"🆓 Couper les paiements",()=>{ try{ localStorage.setItem("moy-ec-paie",ecLibre()?"1":"0"); }catch(e){} location.reload(); }); bt("Quitter EC",ecQuitter); b.appendChild(r); document.body.insertBefore(b,document.body.firstChild);
+function ecBandeau(){ if(!ENVC) return; const b=document.createElement("div"); b.id="bandeEC"; b.style.cssText="position:sticky;top:0;z-index:40;background:#13294b;color:#f3d27a;padding:4px 10px;font-weight:700;text-align:center;font-size:.8rem"; b.innerHTML="🛠️ EC – brouillon "+(ecLibre()?"· paiements coupés ":"")+"<button type=\"button\" id=\"ecOpt\" style=\"margin-left:6px;padding:2px 8px;font-size:.75rem;background:#fff;color:#13294b;border:1px solid #f3d27a;border-radius:6px\">⚙️ Options</button>";
+  const r=document.createElement("div"); r.style.cssText="margin-top:4px;display:none"; const bt=(t,f)=>{ const x=document.createElement("button"); x.className="btn"; x.textContent=t; x.style.cssText="padding:4px 9px;font-size:.78rem;margin:3px;background:#fff;color:#13294b;border:1px solid #f3d27a"; x.onclick=f; r.appendChild(x); };
+  bt("Copier les vraies données dans EC",ecDeplacer); bt("Vider l’application réelle",ecViderReel); bt(ecLibre()?"💳 Remettre les paiements (test)":"🆓 Couper les paiements",()=>{ try{ localStorage.setItem("moy-ec-paie",ecLibre()?"1":"0"); }catch(e){} location.reload(); }); bt("Quitter EC",ecQuitter); b.appendChild(r); document.body.insertBefore(b,document.body.firstChild); const op=b.querySelector("#ecOpt"); if(op) op.onclick=()=>{ r.style.display=r.style.display==="none"?"block":"none"; };
   if(!ecOk()){ try{ localStorage.setItem("moy-env","def"); }catch(e){} location.reload(); } }
 
 
