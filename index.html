@@ -221,7 +221,7 @@ main{padding-bottom:90px}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXII-c)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 04/12/2026 (LXXXIII-b)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -5695,6 +5695,31 @@ function grpResume(p){ const R=["admin","vs","eco"].filter(k=>p.roles&&p.roles[k
 function grpListe(){ return (E.comptes||[]).filter(c=>!c.off&&c.ch&&!(CPT&&c.id===CPT.id)).sort((a,b)=>norm(a.nom).localeCompare(norm(b.nom))).map(c=>[c.id,c.nom,grpResume(c)]); }
 function grpBloques(){ const X=grpLire(GRP_K(),{}); return (E.comptes||[]).filter(c=>!c.off&&(X[c.id]||0)>=GRP_MAX); }
 function grpDebloquer(id){ const X=grpLire(GRP_K(),{}); delete X[id]; grpEcr(GRP_K(),X); }
+/* ===== LXXXIII : ACCÈS DÉPOSÉS SUR LE SERVEUR (rejoindre sans attendre le téléphone du Directeur, sans WhatsApp) =====
+   Le Directeur dépose, chiffré, l'accès de chaque membre. Le membre le reprend avec SON code : la clé et l'adresse
+   du dépôt sont tirées de son code (PBKDF2) ; le serveur ne voit jamais ni le code ni le contenu. */
+const DEP_IT=150000;
+function depGid(){ if(!E.grpG){ const r=crypto.getRandomValues(new Uint8Array(12)); E.grpG=u8b(r.buffer); saveE(); } return E.grpG; }
+const depUb=t=>{ t=String(t).replace(/-/g,"+").replace(/_/g,"/"); t+="=".repeat((4-t.length%4)%4); return Uint8Array.from(atob(t),c=>c.charCodeAt(0)); };
+async function depDeriver(gid,id,ch){ const te=new TextEncoder(); const km=await crypto.subtle.importKey("raw",te.encode(String(ch)),"PBKDF2",false,["deriveBits"]);
+ const b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:te.encode("sysgeps-dep|"+gid+"|"+id),iterations:DEP_IT,hash:"SHA-256"},km,512));
+ const key=await crypto.subtle.importKey("raw",b.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]); const doc=Array.from(b.slice(32),x=>x.toString(16).padStart(2,"0")).join(""); return {key,doc}; }
+async function depDeposer(gid,p,txt){ const {key,doc}=await depDeriver(gid,p.id,p.ch); const iv=crypto.getRandomValues(new Uint8Array(12));
+ const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(txt)); const id=await srvIdent();
+ const name="projects/"+SRV.proj+"/databases/(default)/documents/depots/"+doc;
+ await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{o:{stringValue:id.u},c:{stringValue:u8b(c)},iv:{stringValue:u8b(iv.buffer)}}}}]})},20000); }
+async function depPreparer(prog){ const gid=depGid(); const L=(E.comptes||[]).filter(c=>!c.off&&c.ch&&!(CPT&&c.id===CPT.id)); let n=0;
+ for(const p of L){ prog&&prog("⏳ Dépôt des accès sur le serveur : "+(n+1)+" / "+L.length+"…"); let a=b64e(accesDe(p,false)); if(a.length>800000) a=b64e(accesDe(p,true)); try{ await depDeposer(gid,p,a); n++; }catch(e){ if(!n&&p===L[0]) throw e; } }
+ try{ S.depFait=dateFR()+" "+new Date().toTimeString().slice(0,5); save(); }catch(e){} return n; }
+async function depRecuperer(gid,id,code){ const {key,doc}=await depDeriver(gid,id,pinH(code)); const sid=await srvIdent(); let j=null;
+ try{ j=await srvF(srvDB()+"/depots/"+doc,{headers:{Authorization:"Bearer "+sid.it}},15000); }catch(e){ if(/NOT_FOUND|not found|404/i.test(String(e&&e.message))) return null; throw e; }
+ const f=(j&&j.fields)||{}; if(!f.c||!f.iv) return null;
+ try{ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:depUb(f.iv.stringValue)},key,depUb(f.c.stringValue)); return new TextDecoder().decode(pt); }catch(e){ return null; } }
+/* le Directeur voit qui a déjà ouvert SysGEPS-BF avec Internet (numéro inscrit sur le serveur) */
+async function depQuiRelie(z){ const L=(E.comptes||[]).filter(c=>!c.off&&c.ch&&!(CPT&&c.id===CPT.id)).sort((a,b)=>norm(a.nom).localeCompare(norm(b.nom)));
+ const box=cvEl("div"); z.appendChild(box); box.innerHTML="<p class='msg'>⏳ Vérification sur le serveur…</p>"; const out=[];
+ for(const p of L){ let r="⚪ pas de numéro WhatsApp dans sa fiche"; if(telWa(p.tel)){ try{ r=(await annTelLire(p.tel,8000))?"✅ relié par Internet":"⏳ n’a pas encore ouvert SysGEPS-BF avec Internet"; }catch(e){ r="❔ vérification impossible (Internet)"; } } out.push("<div style='padding:6px 0;border-bottom:1px solid #eee'><b>"+cpxE(p.nom)+"</b><br><small>"+r+"</small></div>"); box.innerHTML=out.join(""); }
+ if(!L.length) box.innerHTML="<p class='msg'>Aucun membre du personnel avec un code.</p>"; }
 /* ---------- côté chef : préparer et envoyer le lien au groupe ---------- */
 async function grpPreparer(){ document.querySelectorAll(".cscoOv").forEach(x=>x.remove()); const {ov,z}=cscoOv("📲 Envoyer l’accès à tout le personnel"); const fermerErr=()=>{ ov.remove(); try{ renderPersonnel(); }catch(e){} };
   const L=grpListe(); if(!L.length){ mkP(z,"Aucun membre du personnel avec un code. Ajoutez d’abord le personnel.","msg bad"); mkB(z,"Fermer",fermerErr); return; }
@@ -5703,12 +5728,15 @@ async function grpPreparer(){ document.querySelectorAll(".cscoOv").forEach(x=>x.
   let bx=null; try{ if(!navigator.onLine) throw new Error("hors ligne"); await srvIdent(); bx=srvBx(); }catch(e){ bx=null; }
   if(!bx){ st.className="msg bad"; st.innerHTML="Pas d’Internet pour l’instant : le lien ne peut pas être préparé.<br>Réessayez avec un peu d’Internet, ou envoyez les accès un par un (touchez chaque nom)."; mkB(z,"Fermer",fermerErr); return; }
   const o={v:1,e:etab(),a:(S.doc&&S.doc.annee)||"",d:bx,L}; if(curFm()) o.fm=curFm();
+ let dep=0; if(!ENVC){ try{ dep=await depPreparer(t=>{ st.textContent=t; }); }catch(e){ dep=0; } } if(dep) o.g=depGid();
   const lien=baseURL()+"#grp="+lzC(JSON.stringify(o));
   const txt="*Accès à l’application SysGEPS-BF – "+joliEtab()+"*\n\nCamarades, voici le lien pour entrer dans l’application :\n"+lien+"\n\n1. Touchez le lien.\n2. Touchez votre nom.\n3. Tapez votre code personnel (le même que pendant la formation).\n\nIl faut un peu d’Internet. Ne donnez jamais votre code.\n\nLe Directeur";
   st.className="msg ok"; st.innerHTML="✓ Lien prêt pour <b>"+L.length+"</b> membre(s) du personnel.<br>Touchez le bouton doré, <b>choisissez le groupe du personnel</b> dans WhatsApp, puis Envoyer.";
   const a=bouton("📲 Ouvrir WhatsApp et choisir le groupe","https://wa.me/?text="+encodeURIComponent(txt),"gold"); a.style.cssText+=";display:block;width:100%;text-align:center;padding:14px;font-size:1.05rem;margin-top:8px;box-sizing:border-box";
   a.addEventListener("click",()=>{ try{ S.grpEnv=dateFR(); save(); }catch(e){} }); z.appendChild(a);
-  mkP(z,"Ensuite, quand un collègue touche son nom et tape son code, <b>votre téléphone lui renvoie son accès tout seul</b>. Gardez l’application ouverte un moment, ou ouvrez-la de temps en temps : les demandes en attente partent dès que vous entrez.","");
+  if(dep) mkP(z,"✅ <b>"+dep+" accès déposé(s) sur le serveur</b>, chiffrés. Chaque collègue touche son nom, tape son code et <b>entre tout de suite</b>, avec ses listes : <b>votre téléphone n’a pas besoin d’être allumé</b>.<br><small>Si vous changez un code ou ajoutez un membre, renvoyez le lien (les accès sont redéposés).</small>","msg ok");
+ else mkP(z,"Ensuite, quand un collègue touche son nom et tape son code, <b>votre téléphone lui renvoie son accès tout seul</b>. Gardez l’application ouverte un moment, ou ouvrez-la de temps en temps : les demandes en attente partent dès que vous entrez.","");
+ { const qz=cvEl("div"); z.appendChild(qz); const qb=cvBtn(z,"🔎 Qui a déjà ouvert SysGEPS-BF avec Internet ?",()=>{ qb.disabled=true; depQuiRelie(qz).finally(()=>{ qb.disabled=false; }); }); z.insertBefore(qb,qz); }
   mkP(z,"Un collègue qui a oublié son code : touchez son nom dans la liste, « Nouveau code », puis « Envoyer l’accès ».","help");
   mkB(z,"Fermer",fermerErr); }
 /* ---------- côté chef : une demande arrive par Internet ---------- */
@@ -5750,9 +5778,15 @@ function grpCode(id,nom,res){ const o=GRP.o; GRP.id=id; const {z}=grpOv(); grpTe
   const ms=cvEl("p",{className:"msg"}); z.appendChild(ms);
   const bOk=cvBtn(z,"Entrer",()=>go(),"gold"); bOk.style.textAlign="center"; bOk.style.fontSize="1.1rem"; bOk.style.padding="13px";
   cvBtn(z,"‹ Ce n’est pas moi",()=>grpEcran(o)); voir();
-  const go=async()=>{ if(code.length<4){ ms.className="msg bad"; ms.textContent="Le code a au moins 4 chiffres."; return; }
+  let viaDir=false;
+ const go=async()=>{ if(code.length<4){ ms.className="msg bad"; ms.textContent="Le code a au moins 4 chiffres."; return; }
     if(!navigator.onLine){ ms.className="msg bad"; ms.innerHTML="Pas d’Internet pour l’instant. Activez vos données (même un peu), puis touchez Entrer."; return; }
-    ms.className="msg"; ms.textContent="⏳ Envoi de votre demande au Directeur…"; bOk.disabled=true;
+    if(o.g&&!viaDir){ ms.className="msg"; ms.textContent="⏳ Recherche de votre accès sur le serveur…"; bOk.disabled=true; let b64=null, err=0;
+ try{ await srvIdent(); b64=await depRecuperer(o.g,id,code); }catch(e){ err=1; }
+ if(b64){ try{ sessionStorage.setItem("moy-grp-code",code); }catch(e){} code=""; voir(); document.querySelectorAll(".grpOv").forEach(x=>x.remove()); location.hash="#acces="+b64; return; }
+ bOk.disabled=false; ms.className="msg bad"; ms.innerHTML=err?"Internet trop faible : réessayez dans un instant.":"Code non reconnu. Vérifiez votre code, puis touchez Entrer.<br><small>Vous êtes sûr de votre code ? Touchez « Demander au Directeur ».</small>";
+ if(!err&&!z.querySelector(".depDir")){ const bd=cvBtn(z,"📨 Demander au Directeur",()=>{ viaDir=true; go(); }); bd.classList.add("depDir"); } return; }
+ ms.className="msg"; ms.textContent="⏳ Envoi de votre demande au Directeur…"; bOk.disabled=true;
     try{ await srvIdent(); const me={u:SRVID.u,x:SRVID.x,y:SRVID.y};
       const env=await srvChiffrer({x:o.d.x,y:o.d.y},{v:1,txt:"#acq="+lzC(JSON.stringify({id,c:code,bx:me,nom})),mid:uid()+uid(),de:null,nom});
       await srvDeposer(o.d.u,env); }
@@ -7953,7 +7987,7 @@ $("sosBtn").onclick=()=>{ if(!$("dpx").hidden) return dpSos(); ouvrirErr(); };
 /* ---------- accès individuel gratuit (accordé par le concepteur) ---------- */
 const dateEff=()=>{ let d=jourCle(new Date()); try{ const mx=localStorage.getItem("moy-dmax")||""; if(mx>d) d=mx; else localStorage.setItem("moy-dmax",d); }catch(e){} return d; };
 const finTxt=f=>f?f.slice(6,8)+"/"+f.slice(4,6)+"/"+f.slice(0,4):"";
-const indivExpire=()=>!!(CPT&&CPT.indiv&&CPT.indiv.fin&&dateEff()>CPT.indiv.fin);
+const indivExpire=()=>!ecLibre()&&!!(CPT&&CPT.indiv&&CPT.indiv.fin&&dateEff()>CPT.indiv.fin);
 const FONCTIONS=["Professeur","Professeur principal (PP)","Conseiller d’éducation","Assistant d’éducation","Attaché d’éducation","Censeur","Économe","Autre"];
 function formIndiv(esp){ const z=ebox(); $("errBox").hidden=false;
   mkP(z,"<b>Demande d’accès gratuit</b><br>Votre établissement n’a pas encore SysGEPS-BF ? Le concepteur peut vous ouvrir un accès personnel gratuit, pour une durée limitée.","");
@@ -8028,7 +8062,8 @@ function formAbo(esp){ const z=ebox(); $("errBox").hidden=false; let f={}; try{ 
     window.open("https://wa.me/22672052470?text="+encodeURIComponent(txt),"_blank");
     const z2=ebox(); mkP(z2,"✓ Demande prête dans WhatsApp : <b>joignez la capture du paiement</b> (📎), puis <b>Envoyer</b>.<br>Après vérification, vous recevez votre lien d’accès, valable jusqu’au 31 juillet.","msg ok"); },"gold"); }
 /* ---------- essai gratuit et abonnement de l’établissement ---------- */
-const essaiExpire=()=>!!(E.essai&&E.essai.fin&&!(CPT&&CPT.concepteur)&&dateEff()>E.essai.fin);
+function ecLibre(){ try{ return !!ENVC&&localStorage.getItem("moy-ec-paie")!=="1"; }catch(e){ return !!ENVC; } }
+const essaiExpire=()=>!ecLibre()&&!!(E.essai&&E.essai.fin&&!(CPT&&CPT.concepteur)&&dateEff()>E.essai.fin);
 const etabE=()=>{ const e=(E.doc&&E.doc.entete)||""; const l=e.split("\n").map(x=>x.trim()).filter(Boolean); return etab()||l[l.length-1]||""; };
 async function appliquerAbo(tok){ const m=tok.match(/MOY4\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/); let ok=false, pl;
   try{ pl=b64u8(m[1]); const k=await crypto.subtle.importKey("jwk",ACT_PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]); ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,b64u8(m[2]),pl); }catch(e){ ok=false; }
@@ -10719,7 +10754,7 @@ function ecranBloque(X){ const z=ebox(); $("errBox").hidden=false; errNiv=0; mkP
 /* ---------- abonnement : 1er trimestre gratuit, 7 jours de rappel au 2e, puis lecture seule ---------- */
 let SAVE_FORCE=false;
 function paieJours(){ const P=E.paie; if(!P||P.etat==="paye"||!P.t2) return null; const j=Math.floor((Date.now()-P.t2)/864e5); return 7-j; }
-const lectureSeule=()=>{ const j=paieJours(); return j!==null&&j<=0&&!(CPT&&CPT.concepteur); };
+const lectureSeule=()=>{ if(ecLibre()) return false; const j=paieJours(); return j!==null&&j<=0&&!(CPT&&CPT.concepteur); };
 function paieSuivi(){ const P=E.paie; if(!P||P.etat==="paye") return; const t=String(S.trimestre||""); if(!P.t2&&/^[23]/.test(t)&&S.mode==="admin"){ P.t2=Date.now(); saveE(); annLire("concepteur").then(c=>{ if(c&&E.decl) srvDirect(c,"ABONNEMENT – "+(E.decl.d.etab||etabE())+" : 2e trimestre commencé, pas encore payé.\n"+lienApp("dcl",{app:"dcl",niv:"etab",id:E.decl.id,d:E.decl.d,paie:"t2"}),CONC_TEL); }); } }
 function bandeauPaie(z){ const j=paieJours(); if(j===null) return; const b=document.createElement("div"); b.className="card"; b.style.cssText="border:2px solid #b42318;background:#fff4f2;padding:10px 12px;margin-bottom:12px"; z.appendChild(b);
   b.innerHTML=j>0?"<b>💳 Payez l’abonnement</b><br>Le 1er trimestre gratuit est terminé. Dans <b>"+j+" jour"+(j>1?"s":"")+"</b>, l’application passera en <b>lecture seule</b> (vous verrez vos données, sans pouvoir saisir).":"<b>📖 Lecture seule</b><br>L’abonnement n’est pas payé : vous voyez et exportez vos données, mais rien de nouveau n’est enregistré.";
@@ -10803,7 +10838,7 @@ function ecViderReel(){ const L=ecReelles(); if(!L.length){ alert("L’applicati
 function ecBandeau(){ if(!ENVC) return; const b=document.createElement("div"); b.id="bandeEC"; b.style.cssText="position:sticky;top:0;z-index:60;background:#13294b;color:#f3d27a;padding:6px 10px;font-weight:700;text-align:center;font-size:.85rem";
   b.innerHTML="🛠️ EC – brouillon du concepteur, sans effet sur les vraies données";
   const r=document.createElement("div"); r.style.marginTop="4px"; const bt=(t,f)=>{ const x=document.createElement("button"); x.className="btn"; x.textContent=t; x.style.cssText="padding:4px 9px;font-size:.78rem;margin:3px;background:#fff;color:#13294b;border:1px solid #f3d27a"; x.onclick=f; r.appendChild(x); };
-  bt("Copier les vraies données dans EC",ecDeplacer); bt("Vider l’application réelle",ecViderReel); bt("Quitter EC",ecQuitter); b.appendChild(r); document.body.insertBefore(b,document.body.firstChild);
+  bt("Copier les vraies données dans EC",ecDeplacer); bt("Vider l’application réelle",ecViderReel); bt(ecLibre()?"💳 Remettre les paiements (test)":"🆓 Couper les paiements",()=>{ try{ localStorage.setItem("moy-ec-paie",ecLibre()?"1":"0"); }catch(e){} location.reload(); }); bt("Quitter EC",ecQuitter); b.appendChild(r); document.body.insertBefore(b,document.body.firstChild);
   if(!ecOk()){ try{ localStorage.setItem("moy-env","def"); }catch(e){} location.reload(); } }
 
 
@@ -10846,7 +10881,7 @@ function agpACompleter(z,m,dir){ if(!AGP_ON) return; const c0=CPT||dpCpt(); if(!
   M.forEach(([k,t])=>{ const x=document.createElement("button"); x.className="tuile"; x.style.cssText="padding:8px 10px;margin:6px 0 0;font-size:.9rem"; x.textContent="➜ "+t; x.onclick=()=>{ const s=agpSt(m); delete s.passe[k]; s.fini=0; agpS(m,s); dir?dpMenu():ouvrirMenu(); }; b.appendChild(x); }); }
 /* rappel quand on ouvre une tâche qui a besoin d’une étape sautée */
 const AGP_BESOIN={ap:"idt",pts:"listes",rem:"listes",paie:"frais",planche:"frais",resultats:"liste",valider:"liste"};
-function agpRappel(t,suite){ if(!AGP_ON) return false; try{ const m=S.mode; if(!CPT||CPT.concepteur||m==="admin") return false; const k=AGP_BESOIN[t.k]; const L=agpEtapes(m); if(!k||!L||!L.some(x=>x[0]===k)||agpFait(m,k)) return false;
+function agpRappel(t,suite){ if(!AGP_ON||ecLibre()) return false; try{ const m=S.mode; if(!CPT||CPT.concepteur||m==="admin") return false; const k=AGP_BESOIN[t.k]; const L=agpEtapes(m); if(!k||!L||!L.some(x=>x[0]===k)||agpFait(m,k)) return false;
   const lab=L.find(x=>x[0]===k)[1]; const z=ebox(); $("errBox").hidden=false; mkP(z,"📝 <b>Vous deviez remplir : "+lab.toLowerCase()+"</b><br>Cette tâche en a besoin.");
   mkB(z,"➜ Y aller",()=>{ fermerErr(); const s=agpSt(m); delete s.passe[k]; s.fini=0; agpS(m,s); ouvrirMenu(); },"gold"); mkB(z,"Plus tard",()=>{ fermerErr(); suite(); }); return true; }catch(e){ return false; } }
 
@@ -11062,7 +11097,9 @@ try{ let fx=0; (E.comptes||[]).forEach(c=>{ if(c.indiv&&Array.isArray(c.indiv.ro
   const v1=cpxVerso; cpxVerso=function(pdf,x,y,c,isg,url){ v1(pdf,x,y,c,isg,url); tampon(pdf,x+10,y+CPX_H-30,90,12,"SPÉCIMEN – SANS VALEUR",6); };
   const r2=csRecto; csRecto=function(pdf,x,y,c,e,num,ph,LG){ r2(pdf,x,y,c,e,num,ph,LG); tampon(pdf,x+CS_W/2-45,y+190,90,12,"SPÉCIMEN – SANS VALEUR",6); };
   const v2=csVerso; csVerso=function(pdf,x,y,c,e,num,url,D0){ v2(pdf,x,y,c,e,num,url,D0); tampon(pdf,x+CS_W/2-45,y+CS_H-46,90,12,"SPÉCIMEN – SANS VALEUR",6); };
-  crPrendre=function(){ return true; }; /* spécimens gratuits en EC */
+  const crP0=crPrendre; crPrendre=function(c,q){ return ecLibre()?true:crP0(c,q); }; /* spécimens gratuits en EC (sauf si le concepteur remet les paiements) */
+ const crE0=crEcran; crEcran=function(b,q){ if(ecLibre()){ alert("EC : les paiements sont coupés. Tirez librement vos essais.\n(Pour tester les paiements : bandeau du haut → « Remettre les paiements ».)"); return; } return crE0(b,q); };
+ const crB0=crBandeau; crBandeau=function(z,q){ if(!ecLibre()) return crB0(z,q); const w=cvEl("div"); w.style.cssText="border:2px dashed #6a1b9a;border-radius:10px;padding:8px 10px;margin:6px 0;color:#6a1b9a;font-size:.9rem"; w.innerHTML="🟣 <b>EC : cartes gratuites et illimitées</b> (paiements coupés pour vos essais)"; z.appendChild(w); };
   const m0=cpxMoi; cpxMoi=function(){ const r=m0(); if(r) return r; try{ const conc=(typeof CPT!=="undefined"&&CPT&&CPT.concepteur)||(dpCpt()&&dpCpt().concepteur); if(conc) return {a:"d:"+(NIV||"dp")+":conc",src:"d",role:"dir",s:"SysGEPS-BF – spécimen",pv:"",rg:"",tel:"",nom:"KANTAGBA Frédéric"}; }catch(e){} return null; }; /* le concepteur peut faire sa propre carte spécimen */
   const d0=csDirecteur; csDirecteur=function(){ const o=d0(); return {sg:o.sg,nom:"KANTAGBA Frédéric",f:"Le concepteur (spécimen)"}; };
 })();
