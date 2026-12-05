@@ -240,7 +240,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 05/12/2026 (XCVIII)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 05/12/2026 (XCIX)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -11099,15 +11099,15 @@ function srvToast(t){ try{ const d=document.createElement("div"); d.textContent=
 const annTelCle=t=>(ENVF?"f_":"t_")+telWa(t);
 SRV.nf=SRV.nf||{};
 async function annTelLire(t,ms){ const n=telWa(t); if(!n) return null; const id=await srvIdent();
-  try{ const j=await srvF(srvDB()+"/annuaire/"+annTelCle(n),{headers:{Authorization:"Bearer "+id.it}},ms||8000); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,t:n}:null; }
+  try{ const j=await srvF(srvDB()+"/annuaire/"+annTelCle(n),{headers:{Authorization:"Bearer "+id.it}},ms||8000); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,t:n,old:!!(f.nom||f.tel)}:null; }
   catch(e){ if(/NOT_FOUND|not found|404/i.test(String(e&&e.message))) return null; throw e; } }
 async function annTelInscrire(force){ try{ if(!srvActif()||!navigator.onLine) return; let c=null; try{ c=CPT||dpCpt(); }catch(e){ c=CPT; } if(!c||c.concepteur) return; const t=telWa(srvMonTel()); if(!t) return;
-    const I=srvL("ins",{}); if(!force&&I.t===t&&I.ok&&SRVID&&I.u===SRVID.u&&Date.now()-(I.v||0)<7*864e5) return; if(!force&&I.essai&&Date.now()-I.essai<36e5) return;
+    const I=srvL("ins",{}); if(!force&&I.t===t&&I.ok&&I.m===2&&SRVID&&I.u===SRVID.u&&Date.now()-(I.v||0)<7*864e5) return; if(!force&&I.essai&&Date.now()-I.essai<36e5) return;
     srvS("ins",Object.assign({},I,{essai:Date.now()})); const id=await srvIdent(); const ex=await annTelLire(t);
     const rep=!!(ex&&ex.u!==id.u);
-    if(rep||!ex||ex.x!==id.x||ex.y!==id.y){ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+annTelCle(t);
-      await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y},nom:{stringValue:String(c.nom||"").slice(0,80)},tel:{stringValue:t}}}}]})}); }
-    srvS("ins",{t,u:id.u,ok:1,v:Date.now()}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); if(/PERMISSION|403/i.test(I.err)) I.pris=1; srvS("ins",I); } }
+    if(rep||!ex||ex.old||ex.x!==id.x||ex.y!==id.y){ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+annTelCle(t);
+      await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y}}}}]})}); }
+    srvS("ins",{t,u:id.u,ok:1,m:2,v:Date.now()}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); if(/PERMISSION|403/i.test(I.err)) I.pris=1; srvS("ins",I); } }
 /* envoi vers un numéro pas encore dans le carnet : on cherche le destinataire sur le serveur */
 function srvRechercher(url){ const w=srvWa(url); if(!w||!w.n||!/#[a-z]+=/.test(w.t)||/#(acces|dpacc|abo|act|ind|aide|dlq|dlj|maj|psk)=/.test(w.t)) return false; /* premier contact (accès, codes) : WhatsApp direct */
   const it={id:uid()+uid(),mid:srvMid(w.t),n:w.n,txt:w.t,url,etat:"rech",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)};
