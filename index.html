@@ -1789,10 +1789,25 @@ function syncE(){ reparerDoublons();
   P.classes=P.classes.filter(c=>c.eleves.length||(c.nom.length<=25&&!/\n/.test(c.nom))); if(P.cls>=P.classes.length) P.cls=0;
   E.classes.forEach(ec=>{
     const k=trouverClasse(ec.nom);
-    if(k){ const D=dossier(k); ec.eleves.forEach(x=>{ let e=D.eleves.find(y=>(y.aid||y.id)===x.id)||D.eleves.find(y=>!y.aid&&norm(y.nom)===norm(x.nom));
-        if(!e){ e={id:x.id,nom:x.nom,notes:{}}; D.eleves.push(e); } e.aid=x.id; e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; if(x.tel) e.tel=x.tel; if(x.tel2) e.tel2=x.tel2; if(x.red&&!e.red) e.red=x.red; if(x.dn){ e.dn=x.dn; e.ln=x.ln||""; } }); }
-    P.classes.filter(c=>ncl(c.nom)===ncl(ec.nom)).forEach(c=>ec.eleves.forEach(x=>{ let e=c.eleves.find(y=>y.ref===x.id)||c.eleves.find(y=>!y.ref&&norm(y.nom)===norm(x.nom));
-        if(!e){ e={id:uid(),nom:x.nom,n:{}}; c.eleves.push(e); } e.ref=x.id; e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; })); }); }
+    const ids=new Set(ec.eleves.map(x=>x.id)), uniq=nomsUniques(ec);
+    if(k){ const D=dossier(k), pris=new Set(); ec.eleves.forEach(x=>{ let e=D.eleves.find(y=>(y.aid||y.id)===x.id)||D.eleves.find(y=>!pris.has(y)&&!(y.aid&&ids.has(y.aid))&&!ids.has(y.id)&&norm(y.nom)===norm(x.nom));
+        if(!e){ e={id:x.id,nom:x.nom,notes:{}}; D.eleves.push(e); } pris.add(e); e.aid=x.id; e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; if(x.tel) e.tel=x.tel; if(x.tel2) e.tel2=x.tel2; if(x.red&&!e.red) e.red=x.red; if(x.dn){ e.dn=x.dn; e.ln=x.ln||""; } });
+      D.eleves=fusionDoublons(D.eleves,y=>y.aid||y.id,ids,uniq); }
+    P.classes.filter(c=>ncl(c.nom)===ncl(ec.nom)).forEach(c=>{ const pris=new Set(); ec.eleves.forEach(x=>{ let e=c.eleves.find(y=>y.ref===x.id)||c.eleves.find(y=>!pris.has(y)&&!(y.ref&&ids.has(y.ref))&&norm(y.nom)===norm(x.nom));
+        if(!e){ e={id:uid(),nom:x.nom,n:{}}; c.eleves.push(e); } pris.add(e); e.ref=x.id; e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; });
+      c.eleves=fusionDoublons(c.eleves,y=>y.ref,ids,uniq); }); }); }
+/* doublons : un même élève présent deux fois (ancien identifiant + nouvel identifiant après un nouvel envoi de la liste).
+   On garde la fiche liée à la liste officielle et on y recopie les notes, absences et mentions de l'autre fiche. */
+function nomsUniques(ec){ const c={}; ec.eleves.forEach(x=>{ const k=norm(x.nom); c[k]=(c[k]||0)+1; }); return new Set(Object.keys(c).filter(k=>c[k]===1)); }
+function fusionNotes(a,b){
+  ["n","nt","abs","notes"].forEach(k=>{ const B=b[k]; if(!B||typeof B!=="object") return; const A=a[k]=(a[k]&&typeof a[k]==="object")?a[k]:{};
+    Object.entries(B).forEach(([t,v])=>{ if(v&&typeof v==="object"&&!Array.isArray(v)){ const At=A[t]=(A[t]&&typeof A[t]==="object")?A[t]:{}; Object.entries(v).forEach(([q,w])=>{ if(At[q]==null||At[q]==="") At[q]=w; }); }
+      else if(A[t]==null||A[t]==="") A[t]=v; }); });
+  ["abandon","blame","averti","exclu","red","tel","tel2","dn","ln","sexe"].forEach(k=>{ if(!a[k]&&b[k]) a[k]=b[k]; }); }
+function fusionDoublons(list,refOf,ids,uniq){ const vivant={}; list.forEach(e=>{ const r=refOf(e); if(ids.has(r)&&!vivant[r]) vivant[r]=e; });
+  const parNom={}; Object.values(vivant).forEach(e=>{ const k=norm(e.nom); if(uniq.has(k)) parNom[k]=e; });
+  return list.filter(e=>{ const r=refOf(e); if(ids.has(r)){ if(vivant[r]===e) return true; fusionNotes(vivant[r],e); return false; }
+    const v=parNom[norm(e.nom)]; if(v){ fusionNotes(v,e); return false; } return true; }); }
 /* l'administration est la seule source des listes : ses classes deviennent la liste de l'école */
 function versE(){ if(!CPT||S.mode!=="admin"||!S.classe) return;
   const ordreCl=(x,y)=>{ const a=parseInt(x), b=parseInt(y); return (isNaN(a)||isNaN(b))?x.localeCompare(y,"fr"):b-a||x.localeCompare(y,"fr"); };
@@ -4919,7 +4934,7 @@ function vslIntegrer(o,source){ let nA=0,nM=0,nR=0; const G=[];
   (o.classes||[]).forEach(c=>{ if(!c||!c.nom||!Array.isArray(c.eleves)||!c.eleves.length) return; let k=trouverClasse(c.nom); if(!k){ S.dossiers[c.nom]=nouveauDossier(c.nom); k=c.nom; } const D=k===S.classe?S:dossier(k); if(!D) return;
     const vus=new Set(), sig=e=>JSON.stringify([e.nom,e.sexe||"",e.tel||"",e.tel2||"",e.red||"",e.dn||"",e.ln||""]);
     c.eleves.forEach(x=>{ if(!x||!x.nom) return; const e=D.eleves.find(y=>!vus.has(y)&&((x.id&&(y.aid===x.id||y.id===x.id))||norm(y.nom)===norm(x.nom)));
-      if(e){ vus.add(e); const av=sig(e); e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; if(x.tel) e.tel=x.tel; if(x.tel2) e.tel2=x.tel2; e.red=x.red||""; if(x.dn) e.dn=x.dn; if(x.ln) e.ln=x.ln; if(!e.aid) e.aid=x.id; if(sig(e)!==av) nM++; }
+      if(e){ vus.add(e); const av=sig(e); e.nom=x.nom; if(x.sexe) e.sexe=x.sexe; if(x.tel) e.tel=x.tel; if(x.tel2) e.tel2=x.tel2; e.red=x.red||""; if(x.dn) e.dn=x.dn; if(x.ln) e.ln=x.ln; if(x.id) e.aid=x.id; else if(!e.aid) e.aid=x.id; if(sig(e)!==av) nM++; }
       else { const z={id:uid(),aid:x.id,nom:x.nom,sexe:x.sexe||"",tel:x.tel||"",tel2:x.tel2||"",red:x.red||"",dn:x.dn||"",ln:x.ln||"",notes:{}}; D.eleves.push(z); vus.add(z); nA++; } });
     const av=D.eleves.length; D.eleves.filter(e=>!vus.has(e)&&aDesNotes(e)).forEach(e=>G.push(e.nom+" ("+c.nom+")")); D.eleves=D.eleves.filter(e=>vus.has(e)||aDesNotes(e)); nR+=av-D.eleves.length; });
   /* listes officielles (pour l'envoi au personnel) */
@@ -10870,7 +10885,9 @@ function dpChefsVue(z){ dnInit(); D.chefs=D.chefs||[]; D.dcls=D.dcls||[]; const 
   if((dpCpt()||{}).role==="drh"&&D.meta.prov) setTimeout(()=>annEcrire(provCle(D.meta.prov),dpNom(),(dpCpt()||{}).tel),300); }
 /* ---------- espace du concepteur : établissements et directions déclarés ---------- */
 const concL=()=>{ try{ return JSON.parse(localStorage.getItem(PFX+"moy-conc-dcl")||"[]"); }catch(e){ return []; } }, concS=L=>{ try{ localStorage.setItem(PFX+"moy-conc-dcl",JSON.stringify(L)); }catch(e){} };
-function concRecevoir(o,copie){ const L=concL(); let it=L.find(x=>x.id===o.id); if(!it){ it={id:o.id,niv:o.niv||"etab",d:o.d,bx:o.bx||null,recu:dateFR(),etat:copie?"drh":"attente",paie:"essai"}; L.unshift(it); } else if(o.paie) it.paie=o.paie; concS(L); return it; }
+function concRecevoir(o,copie){ const L=concL(); const cle=d=>norm((d&&(d.etab||d.dir))||"")+"|"+String((d&&d.mat)||"").replace(/\s/g,"").toUpperCase();
+  let it=L.find(x=>x.id===o.id); if(!it&&o.d&&cle(o.d)!=="|"){ it=L.find(x=>(x.niv||"etab")===(o.niv||"etab")&&cle(x.d)===cle(o.d)); if(it){ it.id=o.id; it.d=o.d; if(o.bx) it.bx=o.bx; it.recu=dateFR(); } } /* même structure déclarée de nouveau : pas de doublon */
+  if(!it){ it={id:o.id,niv:o.niv||"etab",d:o.d,bx:o.bx||null,recu:dateFR(),etat:copie?"drh":"attente",paie:"essai"}; L.unshift(it); } else if(o.paie) it.paie=o.paie; concS(L); return it; }
 function concVue(){ const z=ebox(); $("errBox").hidden=false; const L=concL(); mkP(z,"<b>🏫 Établissements et directions déclarés ("+L.length+")</b><br>Vérifiez par un appel si besoin, puis validez. Quand la DRH de la province utilise l’application, elle vérifie à votre place (« vérifié par la DRH »).");
   if(!SRVID||!SRVID.u) mkP(z,"⚠️ Ce téléphone n’est pas encore relié au serveur : ouvrez-le avec Internet.","msg bad"); else mkP(z,"Votre numéro de boîte (à coller dans les règles Firebase, une seule fois) : <b style='user-select:all'>"+SRVID.u+"</b>");
   mkB(z,"📌 Publier ma boîte de concepteur",async()=>{ const ok=await annEcrire("concepteur","Concepteur",CONC_TEL); $("errMsg").className="msg "+(ok?"ok":"bad"); $("errMsg").textContent=ok?"✓ Boîte publiée : les déclarations arriveront ici.":"Refusé. Raison : "+ANN_ERR; });
