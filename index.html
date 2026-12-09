@@ -524,6 +524,7 @@ main h2{color:var(--esp)}
     <div class="which" id="vsWhich" hidden><button data-k="pts" aria-pressed="true">Points retirés</button><button data-k="rem" aria-pressed="false">Remarques aux parents</button></div>
     <div id="vsPts">
       <p class="help">Pour chaque élève : <b>heures d’absence</b>, <b>points retirés</b> et <b>conduite</b>. Laissez vide quand il n’y a rien. Tout part au PP et s’imprime sur les bulletins.</p>
+      <div class="card" style="padding:10px 12px;margin-bottom:10px;border:1.5px solid #c9971f"><label for="vsParH" style="margin:0 0 4px">Points retirés par heure d’absence (choix de l’établissement)</label><select id="vsParH"><option value="0">Aucun calcul automatique</option><option value="0.25">– 0,25 point par heure</option><option value="0.5">– 0,50 point par heure</option><option value="0.75">– 0,75 point par heure</option><option value="1">– 1 point par heure</option></select><small id="vsParHInfo" style="display:block;margin-top:4px;color:#555"></small></div>
       <div id="vsListe"></div>
       <button class="btn gold" id="vsEnvoyer" style="margin-top:12px;width:100%">✅ Valider et envoyer au PP</button>
       <div id="vsMsg" class="msg"></div>
@@ -5383,6 +5384,7 @@ const CONDUITES=[["","Conduite : rien à signaler"],["dt","Élève discipliné e
 const CD_TXT={dt:"Élève discipliné et travailleur",d:"Élève discipliné",ne:"Conduite non exemplaire"};
 function vsAC(){ const k=S.vsCl+"|"+S.vsd.trim; S.vsd.ac=S.vsd.ac||{}; return S.vsd.ac[k]=S.vsd.ac[k]||{}; }
 function vsPts(){ const k=S.vsCl+"|"+S.vsd.trim; return S.vsd.pts[k]=S.vsd.pts[k]||{}; }
+function o0man(e){ try{ const o=vsAC()[e.id]; return !!(o&&o.man&&S.vsd.parH); }catch(x){ return false; } }
 let VE_RECH="";
 function renderVSEdit(){ const sel=$("veClasse"); remplirSelClasses(sel,"veCl"); sel.onchange=()=>{ S.veCl=sel.value; save(); renderVSEdit(); };
   const c=ecoleClasse(sel.value), L=$("veListe"); L.innerHTML=""; if(!c){ L.innerHTML="<p class='help'>Aucune classe : touchez « + Classe ».</p>"; return; }
@@ -5428,19 +5430,28 @@ function renderVS(){ try{ if(S.vsd&&S.vsd.mode==="vsedit"||(TACHE&&TACHE.k==="vs
   document.querySelectorAll("#vsWhich button").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.k===S.vsd.mode); b.onclick=()=>{ S.vsd.mode=b.dataset.k; save(); renderVS(); }; });
   $("vsPts").hidden=S.vsd.mode!=="pts"; $("vsRem").hidden=S.vsd.mode!=="rem";
   const cl=ecoleClasse(sel.value), pts=vsPts(), pp=cl.pp||{};
+  const parH=()=>+(S.vsd.parH||0), autoPts=h=>Math.round(h*parH()*100)/100;
+  { const ps=$("vsParH"); ps.value=String(S.vsd.parH||0); if(ps.value==="") ps.value="0";
+    $("vsParHInfo").textContent=parH()?"Tapez les heures d’absence : les points se calculent tout seuls (heures × "+String(parH()).replace(".",",")+"). Vous pouvez encore corriger un point à la main avant d’envoyer.":"Les points retirés se tapent à la main.";
+    ps.onchange=()=>{ const v=+ps.value; if(v&&!confirm("Appliquer – "+String(v).replace(".",",")+" point par heure d’absence ?\n\nLes points de cette classe pour ce trimestre seront recalculés à partir des heures (sauf ceux que vous avez corrigés à la main).")){ ps.value=String(S.vsd.parH||0); return; }
+      S.vsd.parH=v; if(v){ const ac=vsAC(); cl.eleves.forEach(e=>{ const o=ac[e.id]; if(!o||o.man) return; if(typeof o.h==="number"&&o.h>0) pts[e.id]=autoPts(o.h); else delete pts[e.id]; }); } save(); renderVS(); }; }
   $("vsEnvoyer").textContent="✅ Valider et envoyer au PP"+(pp.nom?" ("+pp.nom+")":"");
   const L=$("vsListe"); L.innerHTML=""; (E.vsRenv||[]).filter(x=>ncl(x.classe)===ncl(cl.nom)&&x.trim===S.vsd.trim).forEach(x=>{ const b=document.createElement("div"); b.className="card"; b.style.cssText="border:2px solid #b42318;background:#fff4f2;padding:10px 12px;margin-bottom:10px";
     b.innerHTML="<b>↩️ Renvoyé par le PP"+(x.de?" ("+String(x.de).replace(/[<>&]/g,"")+")":"")+" le "+x.date+"</b><br>« "+String(x.motif).replace(/[<>&]/g,"")+" »<br><small>Corrigez ci-dessous, puis touchez « Valider et envoyer au PP ».</small>"; L.appendChild(b); });
   cl.eleves.forEach((e,k)=>{ const r=document.createElement("div"); r.className="vsrow";
     const n=document.createElement("span"); n.className="k"; n.textContent=k+1; const lb=document.createElement("label"); lb.htmlFor="vp"+k; lb.textContent=e.nom; lb.style.margin="0"; lb.style.fontWeight="400";
     const i=document.createElement("input"); i.id="vp"+k; i.inputMode="decimal"; i.placeholder="–"; i.value=typeof pts[e.id]==="number"?String(pts[e.id]).replace(".",","):"";
-    i.oninput=()=>{ const v=parseFloat(i.value.replace(",",".")); if(i.value.trim()===""||!(v>0)) delete pts[e.id]; else pts[e.id]=v; save(); };
+    i.oninput=()=>{ const v=parseFloat(i.value.replace(",",".")), oo=(vsAC()[e.id]=vsAC()[e.id]||{});
+      if(i.value.trim()===""){ delete oo.man; if(parH()&&typeof oo.h==="number"&&oo.h>0){ pts[e.id]=autoPts(oo.h); } else delete pts[e.id]; save(); return; }
+      if(!(v>0)) delete pts[e.id]; else pts[e.id]=v; if(parH()) oo.man=1; save(); };
+    i.onblur=()=>{ if(i.value.trim()===""&&typeof pts[e.id]==="number") i.value=String(pts[e.id]).replace(".",","); };
     i.onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); const nx=$("vp"+(k+1)); nx?nx.focus():i.blur(); } };
-    i.placeholder="pts"; i.title="Points retirés";
+    i.placeholder="pts"; i.title=o0man(e)?"Points corrigés à la main":"Points retirés"; if(o0man(e)) i.style.background="#fff7e0";
     r.append(n,lb,i); L.appendChild(r);
     const ac=vsAC(), o=ac[e.id]=ac[e.id]||{}; const r2=document.createElement("div"); r2.className="vsrow2";
     const h=document.createElement("input"); h.inputMode="decimal"; h.placeholder="Abs. (h)"; h.title="Heures d’absence"; h.value=typeof o.h==="number"?String(o.h).replace(".",","):"";
-    h.oninput=()=>{ const v=parseFloat(h.value.replace(",",".")); if(h.value.trim()===""||!(v>=0)) delete o.h; else o.h=v; save(); };
+    h.oninput=()=>{ const v=parseFloat(h.value.replace(",",".")); if(h.value.trim()===""||!(v>=0)) delete o.h; else o.h=v;
+      if(parH()&&!o.man){ if(typeof o.h==="number"&&o.h>0){ pts[e.id]=autoPts(o.h); i.value=String(pts[e.id]).replace(".",","); } else { delete pts[e.id]; i.value=""; } } save(); };
     const sc=document.createElement("select"); CONDUITES.forEach(([v,tx])=>{ const op=document.createElement("option"); op.value=v; op.textContent=tx; sc.appendChild(op); }); sc.value=o.cd||"";
     sc.onchange=()=>{ if(sc.value==="ne"){ if(!confirm("Conduite NON EXEMPLAIRE pour "+e.nom+" : vous confirmez ?\n\nCe choix est réservé aux cas sérieux (par exemple un passage en conseil de discipline).")){ sc.value=o.cd||""; return; }
         const mot=(prompt("Motif (obligatoire, gardé dans les archives de la vie scolaire) :")||"").trim(); if(!mot){ alert("Sans motif, le choix est annulé."); sc.value=o.cd||""; return; }
@@ -9570,7 +9581,7 @@ function dpComptes(z){ cvP(z,"Créez l’accès de chaque agent de la direction.
   cvInp(box,"Nom et prénom","",v=>st.nom=v,{ph:"ex. KABORE Awa"}); cvInp(box,"Téléphone (WhatsApp)","",v=>st.tel=v,{ph:"ex. 70 00 00 00",im:"tel"}); cvSel(box,"Espace",NIV==="dp"?[["drh","DRH – Ressources humaines"],["aut","Autres services"],["dir","Directeur provincial (2e téléphone)"]]:[["drh",DROLE.drh],["sec","Secrétariat"],["aut","Autres services"],["dir",DROLE.dir+" (2e téléphone)"]],"drh",v=>st.role=v);
   cvBtn(box,"➕ Créer l’accès",()=>{ const nom=st.nom.replace(/\s+/g," ").trim(); if(!nom){ dpMsg("Écrivez le nom.",false); return; } const code=lxvCode4(); const c={id:uid(),nom,tel:st.tel.trim(),role:st.role,ch:pinH(code),maj:Date.now()}; D.comptes.push(c); dpSave(); dpTache("dcomptes","Personnel de la direction et codes"); dpEnvoyerAcces(c,code); },"gold");
   D.comptes.filter(c=>!c.off).forEach(c=>{ const r=cvEl("div"); r.style.cssText="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee"; r.innerHTML="<div style='flex:1'><b>"+dpEsc(c.nom)+"</b><br><small>"+DROLE[c.role]+(c.tel?" · "+dpEsc(c.tel):"")+"</small></div>";
-    if(dpCpt()&&c.id!==dpCpt().id){ const n=cvEl("button",{className:"btn alt",textContent:"🔑 Nouveau code"}); n.onclick=()=>{ const code=lxvCode4(); c.ch=pinH(code); c.maj=Date.now(); dpSave(); dpEnvoyerAcces(c,code); }; const x=cvEl("button",{className:"btn alt",textContent:"✕"}); x.onclick=()=>{ if(confirm("Retirer l’accès de "+c.nom+" ?")){ c.off=true; c.maj=Date.now(); dpSave(); dpTache("dcomptes","Personnel de la direction et codes"); } }; r.append(n,x); } z.appendChild(r); }); }
+    if(dpCpt()&&c.id!==dpCpt().id&&(c.role!=="min"||dpCpt().concepteur)){ const n=cvEl("button",{className:"btn alt",textContent:"🔑 Nouveau code"}); n.onclick=()=>{ const code=lxvCode4(); c.ch=pinH(code); c.maj=Date.now(); dpSave(); dpEnvoyerAcces(c,code); }; const x=cvEl("button",{className:"btn alt",textContent:"✕"}); x.onclick=()=>{ if(confirm("Retirer l’accès de "+c.nom+" ?")){ c.off=true; c.maj=Date.now(); dpSave(); dpTache("dcomptes","Personnel de la direction et codes"); } }; r.append(n,x); } z.appendChild(r); }); }
 function dpEnvoyerAcces(c,code){ const o={app:"dpacc",c,m:Object.assign({},D.meta),niv:NIV}; const lien=location.href.split("#")[0]+"#dpacc="+b64e(o);
   const txt="Votre code : *"+code+"*\n\nBonjour Camarade "+c.nom+",\nVoici votre accès à l’application SysGEPS-BF – "+dpNom()+" (espace "+DROLE[c.role]+").\n1. Touchez ce lien : "+lien+"\n2. Tapez votre code.\nGardez ce code pour vous.";
   const u=lienWa(c.tel,txt)||("https://wa.me/?text="+encodeURIComponent(txt)); window.open(u,"_blank"); dpMsg("✓ Accès créé. Code de "+c.nom+" : "+code+" (le message est prêt dans WhatsApp).",true); }
@@ -11428,7 +11439,7 @@ const MD_DOS={
   ret:{t:"Indemnité de départ à la retraite",a:"Camarade Directeur des ressources humaines",p:["Demande timbrée à 200 F","Copie de l’arrêté de mise à la retraite","Relevé général des services (Fonction publique)","Copie du certificat de cessation de paiement","Original du RIB"]}
 };
 let MDX=false; function mdCtx(){ let c=null; try{ if(MDX&&typeof dpCpt==="function") c=dpCpt(); }catch(e){} if(!c) return {dp:false};
-  const role=c.concepteur?(DSES&&DSES.role):c.role; const t0=String((D.meta&&D.meta.dirTitre)||(NIV==="dr"?"Le Directeur régional":NIV==="min"?"Le Directeur des ressources humaines":"Le Directeur provincial")).trim(); const art=/^la\b/i.test(t0)?"La":"Le";
+  const role=c.concepteur?(DSES&&DSES.role):c.role; const t0=String((role==="min"&&NIV==="min")?((D.meta&&D.meta.minTitre)||"Le Ministre"):(D.meta&&D.meta.dirTitre)||(NIV==="dr"?"Le Directeur régional":NIV==="min"?"Le Directeur des ressources humaines":"Le Directeur provincial")).trim(); const art=/^la\b/i.test(t0)?"La":"Le";
   return {dp:true,c,role,art,fem:art==="La",titre:t0.replace(/^L[ea]\s+/i,""),nom:dpNom()}; }
 const mdK=()=>{ const x=mdCtx(); return PFX+"moy-md@"+((CPT&&CPT.id)||(x.dp?"dp-"+x.c.id:"local")); };
 function mdStore(dp){ if(dp){ D.md=D.md||[]; return D.md; } E.md=E.md||[]; return E.md; }
@@ -11531,19 +11542,19 @@ function mdChefRender(z,re){ const X=mdCtx(), L=mdStore(X.dp);
   cvH(z,"À traiter ("+att.length+")"); if(!att.length) cvP(z,"Rien à traiter. ✓");
   const ligne=o=>{ const [et,co]=o.etat==="att"?["🆕 Nouvelle","#c2410c"]:(MD_ETAT[o.etat]||MD_ETAT.env); const b=cvBtn(z,(MD_TY[o.ty]||{}).ic+" "+mdTitre(o)+" – "+((o.ag&&(o.ag.nom+" "+o.ag.pre))||"").trim()+" · "+(o.recu||o.date)+"   "+et,()=>{ if(o.etat==="att"){ o.etat="lu"; mdSaveStore(X.dp); } MDC.voir=o.id; re(); }); b.style.borderLeft="5px solid "+co; };
   att.forEach(ligne); cvH(z,"Déjà traitées ("+fin.length+")"); fin.slice(0,60).forEach(ligne); }
-function mdNumero(){ const an=new Date().getFullYear(); if(mdCtx().dp){ D.mdNum=D.mdNum||{}; D.mdNum[an]=(D.mdNum[an]||0)+1; dpSave(); return String(D.mdNum[an]).padStart(3,"0")+"/"+an+"/"+(NIV==="dr"?"DRESFPT":NIV==="min"?"MESFPT/DRH":"DPESFPT")+"/"+(String((D.meta&&(D.meta.prov||D.meta.reg))||"").replace(/\s+/g,"").slice(0,4).toUpperCase()||"DIR"); } E.mdNum=E.mdNum||{}; E.mdNum[an]=(E.mdNum[an]||0)+1; saveE(); const sig=(etab()||"").split(/\s+/).filter(w=>w.length>2&&!/^(DE|DU|DES|LA|LE)$/i.test(w)).map(w=>w[0].toUpperCase()).join("").slice(0,5)||"ET";
+function mdNumero(){ const an=new Date().getFullYear(); if(mdCtx().dp){ D.mdNum=D.mdNum||{}; D.mdNum[an]=(D.mdNum[an]||0)+1; dpSave(); if(NIV==="min"&&mdCtx().role==="min") return String(D.mdNum[an]).padStart(3,"0")+"/"+an+"/MESFPT/CAB"; return String(D.mdNum[an]).padStart(3,"0")+"/"+an+"/"+(NIV==="dr"?"DRESFPT":NIV==="min"?(mdCtx().role==="min"?"MESFPT/CAB":"MESFPT/DRH"):"DPESFPT")+"/"+(String((D.meta&&(D.meta.prov||D.meta.reg))||"").replace(/\s+/g,"").slice(0,4).toUpperCase()||"DIR"); } E.mdNum=E.mdNum||{}; E.mdNum[an]=(E.mdNum[an]||0)+1; saveE(); const sig=(etab()||"").split(/\s+/).filter(w=>w.length>2&&!/^(DE|DU|DES|LA|LE)$/i.test(w)).map(w=>w[0].toUpperCase()).join("").slice(0,5)||"ET";
   return String(E.mdNum[an]).padStart(3,"0")+"/"+an+"/"+sig+"/"+(estLycee()?"PROV":"DIR"); }
 /* ---------- les documents ---------- */
 function mdCiv(a){ return a.sexe==="F"?"la Camarade":a.sexe==="M"?"le Camarade":"le (la) Camarade"; }
 const mdCap=t=>String(t||"").charAt(0).toUpperCase()+String(t||"").slice(1);
 function mdQui(a){ return mdCiv(a)+" "+(String(a.nom||"").toUpperCase()+" "+(a.pre||"")).trim()+(a.mat?", matricule "+a.mat:"")+(a.emploi?", "+a.emploi:"")+(a.disc?" ("+a.disc+")":""); }
-function mdChefNom(){ const X=mdCtx(); if(X.dp) return String((D.meta&&D.meta.dirNom)||X.c.nom||"").trim(); const d=(E.decl&&E.decl.d)||{}; return (d.nom||(CPT&&CPT.nom)||"").trim(); }
+function mdChefNom(){ const X=mdCtx(); if(X.dp&&X.role==="min"&&NIV==="min") return String((X.c.concepteur?(D.meta&&D.meta.minNom):X.c.nom)||"").trim(); if(X.dp) return String((D.meta&&D.meta.dirNom)||X.c.nom||"").trim(); const d=(E.decl&&E.decl.d)||{}; return (d.nom||(CPT&&CPT.nom)||"").trim(); }
 function mdEtDir(){ const M=(D&&D.meta)||{}, ES="l’Enseignement secondaire, de la Formation professionnelle et technique"; const cap=t=>String(t||"").toLowerCase().replace(/(^|[\s-])\S/g,x=>x.toUpperCase());
-  if(NIV==="min") return "Ministère de "+ES;
+  if(NIV==="min") return (mdCtx().role==="min"?ES:"Ministère de "+ES);
   if(NIV==="dr"){ const m=String(M.nom||"").match(/^direction r[ée]gionale\s+(.*)$/i); const suf=m?m[1]:(M.reg?(/^oubri/i.test(M.reg)?"de ":/^[aeiouéèh]/i.test(M.reg)?"de l’":"du ")+cap(M.reg):""); return ES+(suf?" "+suf:""); }
   const m=String(M.nom||"").match(/^direction provinciale\s+(.*)$/i); const suf=m?m[1]:(M.prov?"du "+cap(M.prov):""); return ES+(suf?" "+suf:""); }
 const fixOubri=t=>String(t==null?"":t).replace(/(de|DE|De) (l|L)[’'](OUBRI|Oubri|oubri)(?![a-zA-Z])/g,(m,d,l,o)=>d+" "+o);
-function mdTexte(o){ const X=mdCtx(), f=o.f||{}, a=o.ag||{}, et=X.dp?mdEtDir():(etab()?joliEtab():"l’établissement"), du=X.dp?(NIV==="min"?" du ":" de "):" du ", au=X.dp?", en service à la "+X.nom:", en service au "+et, ch=X.dp?X.titre:chefTitre(), qui=mdQui(a), e_=a.sexe==="F"?"e":"", P=[];
+function mdTexte(o){ const X=mdCtx(), f=o.f||{}, a=o.ag||{}, et=X.dp?mdEtDir():(etab()?joliEtab():"l’établissement"), du=X.dp?(NIV==="min"?(X.role==="min"?" de ":" du "):" de "):" du ", au=X.dp?", en service à la "+X.nom:", en service au "+et, ch=X.dp?X.titre:chefTitre(), qui=mdQui(a), e_=a.sexe==="F"?"e":"", P=[];
   const sign="En foi de quoi, le présent certificat est établi pour servir et valoir ce que de droit.";
   if(o.ty==="abs"||o.ty==="exa"){ const n=mdJours(f.du,f.au); const rep=mdDt(f.au)?dateFR(new Date(mdDt(f.au).getTime()+864e5)):"";
     P.push((X.dp?X.art:"Le")+" "+ch+du+et+" autorise "+qui+(X.dp?", en service à la direction,":", en service dans l’établissement,")+" à s’absenter du "+mdD(f.du)+" au "+mdD(f.au)+" inclus, soit "+n+" jour"+(n>1?"s":"")+(o.ty==="exa"?", pour prendre part à l’examen ou au concours suivant : "+(f.conc||"")+(f.lieu?" (centre de "+f.lieu+")":"")+".":", pour le motif suivant : "+(f.motif||"")+(f.preci?" ("+f.preci+")":"")+"."));
@@ -11631,7 +11642,7 @@ async function mdLettreAgent(f,z){ const D=MD_DOS[f.dos]; const a=mdFiche(); con
    que seul l’utilisateur voit). L’appareil B tape le code et le PIN : il récupère et installe la copie.
    Le serveur ne voit jamais ni le code, ni le PIN, ni le contenu. WhatsApp et le fichier restent le secours. */
 const LNK_A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-function mdPdf(o,mz){ const X=mdCtx(); if(!X.dp) return mdPdf0(o,mz); const sv=[S.doc.entete,S.doc.annee]; S.doc.entete=(D.meta&&D.meta.entete)||(NIV==="dp"?dpEnteteDef():dnEntete()); S.doc.annee=(D.meta&&D.meta.annee)||S.doc.annee||""; try{ return mdPdf0(o,mz); } finally{ S.doc.entete=sv[0]; S.doc.annee=sv[1]; } }
+function mdPdf(o,mz){ const X=mdCtx(); if(!X.dp) return mdPdf0(o,mz); const sv=[S.doc.entete,S.doc.annee]; S.doc.entete=(X.role==="min"&&NIV==="min")?"MINISTÈRE DE L’ENSEIGNEMENT SECONDAIRE ET DE LA FORMATION PROFESSIONNELLE ET TECHNIQUE\nCABINET DU MINISTRE":(D.meta&&D.meta.entete)||(NIV==="dp"?dpEnteteDef():dnEntete()); S.doc.annee=(D.meta&&D.meta.annee)||S.doc.annee||""; try{ return mdPdf0(o,mz); } finally{ S.doc.entete=sv[0]; S.doc.annee=sv[1]; } }
 function lnkCode(){ const r=crypto.getRandomValues(new Uint8Array(8)); let c=""; r.forEach(x=>c+=LNK_A[x%LNK_A.length]); return c.slice(0,4)+"-"+c.slice(4); }
 function lnkPin(){ const r=crypto.getRandomValues(new Uint32Array(1)); return String(100000+r[0]%900000); }
 const lnkNorm=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -11833,8 +11844,8 @@ const KIB_PROF={dr:1,dp:2,chefs:3,ens:4,tous:4};
 function kibDirActif(){ try{ return !$("dpx").hidden&&!!dpCpt(); }catch(e){ return false; } }
 function kibCtx(){
   if(kibDirActif()){ const c=dpCpt(), role=c.concepteur?DSES.role:c.role; const lab=(DROLE[role]||"Direction")+((role==="chi"||role==="ins")&&c.disc?" ("+c.disc+")":"");
-    const fn=role==="dir"?(NIV==="dr"?"Directeur régional":NIV==="min"?"DRH du ministère":"Directeur provincial"):lab;
-    return {niv:NIV,role,me:{id:"d-"+NIV+"-"+c.id,nom:c.nom||"",tel:telWa(c.tel||""),fn,et:dpNom()},disc:c.disc||"",envoi:NIV==="dp"?["dir","drh","chi","ins"].includes(role):["dir","drh","sec"].includes(role)}; }
+    const fn=role==="min"?"Ministre":role==="dir"?(NIV==="dr"?"Directeur régional":NIV==="min"?"DRH du ministère":"Directeur provincial"):lab;
+    return {niv:NIV,role,me:{id:"d-"+NIV+"-"+c.id,nom:c.nom||"",tel:telWa(c.tel||""),fn,et:dpNom()},disc:c.disc||"",envoi:NIV==="dp"?["dir","drh","chi","ins"].includes(role):["dir","drh","sec","min"].includes(role)}; }
   if(CPT){ const adm=peut("admin"); const t=telWa(CPT.tel||(adm&&E.decl&&E.decl.d?E.decl.d.tel:"")||"");
     return {niv:"etab",role:S.mode,me:{id:CPT.id,nom:CPT.nom||"",tel:t,fn:adm?(typeof chefTitre==="function"?chefTitre():"Chef d’établissement"):(ESP&&ESP[S.mode])||"",et:etab()?joliEtab():""},envoi:adm}; }
   return null; }
@@ -11889,6 +11900,7 @@ function kibRelayer(o){ try{ if(!o.port||!srvActif()) return; const N=kibNoeud(o
   if(N.lv===0||N.lv===1){ L=kibUnites(N.d); who=N.lv===0?"aux directions régionales":"aux directions provinciales"; }
   else if(N.lv===2){ L=kibChefsDe(N.d); who="aux chefs d’établissement"; }
   else { const A=(E.comptes||[]).filter(c=>!c.off&&telWa(c.tel)&&telWa(c.tel)!==telWa(o.to)); L=kibUniq(A.filter(c=>o.port==="tous"||peut("prof",c)).map(c=>kibP(c.nom,c.tel,"",{},c.id))); who=o.port==="tous"?"à tout le personnel":"aux enseignants"; }
+  try{ if(o.cib&&typeof cabCibleFiltre==="function") L=cabCibleFiltre(o,N,L); }catch(e){}
   if(!L.length) return; K.fw[o.id]=kibNow();
   let via={nom:"",fn:"",tel:telWa(o.to)}; if(N.lv<3){ const c=(N.d.comptes||[]).find(c=>telWa(c.tel)===telWa(o.to))||{}; via={nom:c.nom||"",fn:(N.d.meta&&N.d.meta.nom)||(DNIV[N.niv]||{}).t||"",tel:telWa(o.to)}; } else { const ch=(E.comptes||[]).find(c=>!c.off&&telWa(c.tel)===telWa(o.to))||{}; via={nom:ch.nom||((E.decl&&E.decl.d)?((E.decl.d.nom||"")+" "+(E.decl.d.pre||"")).trim():""),fn:(typeof chefTitre==="function"?chefTitre():"Chef d’établissement")+(etab()?" – "+joliEtab():""),tel:telWa(o.to)}; }
   const dest=L.map(p=>({id:p.id,nom:p.nom,tel:p.tel,net:false})); L.forEach((p,i)=>kibPousser(p.tel,Object.assign({},o,{to:p.tel,via,bx:undefined}),ok=>{ if(ok){ const K2=kibL(), e=K2.env.find(x=>x.id===o.id&&x.fw); const d=e&&e.dest.find(x=>x.tel===p.tel); if(d){ d.net=true; kibS(K2); } } }));
@@ -13221,6 +13233,241 @@ if(CPT){ initCompte(); if(!lireLien()) setMode(SES.mode&&peut(SES.mode)?SES.mode
 else if(dpCpt()){ if(!lireLien()) dpMenu(); }
 else if(!lireLien()){ if(persoId()) ouvrirAccueil(); else ouvrirPortes(); try{ setTimeout(grpReprendre,1200); }catch(e){} }
 try{ const sp=document.getElementById("splash"); if(sp) sp.remove(); }catch(e){}
+/* ================= CABINET DU MINISTRE =================
+   Espace réservé au Ministre (niveau « Ministère »), ouvert seulement avec le code remis par le concepteur.
+   Carte éducative (17 régions, 47 provinces, établissements), communiqué Kibaya ciblé (texte + PDF),
+   ordres de mission, agenda. Interrupteur Réel / Démonstration (données d’exemple clairement marquées). */
+/* carte administrative officielle (Conseil des ministres du 2 juillet 2025 ; Sidwaya) */
+const CAB_REG=[
+ ["Bankui","Dédougou",[["Balé","Boromo"],["Banwa","Solenzo"],["Mouhoun","Dédougou"]]],
+ ["Djôrô","Gaoua",[["Bougouriba","Diébougou"],["Ioba","Dano"],["Noumbiel","Batié"],["Poni","Gaoua"]]],
+ ["Goulmou","Fada N’Gourma",[["Gourma","Fada N’Gourma"],["Kompienga","Pama"]]],
+ ["Guiriko","Bobo-Dioulasso",[["Houet","Bobo-Dioulasso"],["Kénédougou","Orodara"],["Tuy","Houndé"]]],
+ ["Kadiogo","Ouagadougou",[["Kadiogo","Ouagadougou"]]],
+ ["Kuilsé","Kaya",[["Bam","Kongoussi"],["Namentenga","Boulsa"],["Sandbondtenga","Kaya"]]],
+ ["Liptako","Dori",[["Oudalan","Gorom-Gorom"],["Séno","Dori"],["Yagha","Sebba"]]],
+ ["Nakambé","Tenkodogo",[["Boulgou","Tenkodogo"],["Koulpélogo","Ouargaye"],["Kourittenga","Koupèla"]]],
+ ["Nando","Koudougou",[["Boulkiemdé","Koudougou"],["Sanguié","Réo"],["Sissili","Léo"],["Ziro","Sapouy"]]],
+ ["Nazinon","Manga",[["Bazèga","Kombissiri"],["Nahouri","Pô"],["Zoundwéogo","Manga"]]],
+ ["Oubri","Ziniaré",[["Bassitenga","Ziniaré"],["Ganzourgou","Zorgho"],["Kourwéogo","Boussé"]]],
+ ["Sirba","Bogandé",[["Gnagna","Bogandé"],["Komondjari","Gayéri"]]],
+ ["Soum","Djibo",[["Djelgodji","Djibo"],["Karo-Peli","Arbinda"]]],
+ ["Sourou","Tougan",[["Koosin","Nouna"],["Nayala","Toma"],["Sourou","Tougan"]]],
+ ["Tannounyan","Banfora",[["Comoé","Banfora"],["Léraba","Sindou"]]],
+ ["Tapoa","Diapaga",[["Dyamongou","Kantchari"],["Gobnangou","Diapaga"]]],
+ ["Yaadga","Ouahigouya",[["Lorum","Titao"],["Passoré","Yako"],["Yatenga","Ouahigouya"],["Zondoma","Gourcy"]]]];
+/* anciens noms (avant juillet 2025) → nouveaux noms */
+const CAB_PROV_ALIAS={"OUBRITENGA":"Bassitenga","SANMATENGA":"Sandbondtenga","SOUM":"Djelgodji","KOSSI":"Koosin","KOSSIN":"Koosin","TAPOA":"Gobnangou","LOROUM":"Lorum"};
+const CAB_REG_ALIAS={"BOUCLE DU MOUHOUN":"Bankui","SUD OUEST":"Djôrô","HAUTS BASSINS":"Guiriko","CENTRE":"Kadiogo","CENTRE NORD":"Kuilsé","CENTRE EST":"Nakambé","CENTRE OUEST":"Nando","CENTRE SUD":"Nazinon","PLATEAU CENTRAL":"Oubri","CASCADES":"Tannounyan","NORD":"Yaadga","SAHEL":"Liptako","EST":"Goulmou","YAAGDA":"Yaadga"};
+const cabN=t=>norm(String(t||"").replace(/[-’']/g," "));
+function cabProvDe(nom){ const k=cabN(nom).replace(/^(PROVINCE|DIRECTION PROVINCIALE)( DE| DU| DES| DE L)? /,""); const a=CAB_PROV_ALIAS[k]; for(const [r,cl,P] of CAB_REG) for(const [p] of P){ if(cabN(p)===k||(a&&p===a)) return {reg:r,prov:p}; } for(const [r,cl,P] of CAB_REG) for(const [p] of P){ if(k&&k.includes(cabN(p))) return {reg:r,prov:p}; } return null; }
+function cabRegDe(nom){ const k=cabN(nom).replace(/^(REGION|DIRECTION REGIONALE)( DE| DU| DES| DE L| DE LA)? /,""); const a=CAB_REG_ALIAS[k]; const r=CAB_REG.find(([n])=>cabN(n)===k||n===a)||CAB_REG.find(([n])=>k&&k.includes(cabN(n))); return r?r[0]:""; }
+const CAB_DEMO_K=()=>PFX+"moy-cab-demo";
+function cabDemo(){ try{ return localStorage.getItem(CAB_DEMO_K())==="1"; }catch(e){ return false; } }
+function cabSetDemo(v){ try{ localStorage.setItem(CAB_DEMO_K(),v?"1":"0"); }catch(e){} }
+/* données d’exemple : stables, toujours marquées « EXEMPLE » */
+function cabHash(t){ let h=7; for(const ch of String(t)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
+function cabDemoEtabs(){ const L=[]; CAB_REG.forEach(([r,cl,P])=>P.forEach(([p,c])=>{ const h=cabHash(p), n=2+(h%3), mods=["Lycée provincial de "+c,"Lycée municipal de "+c,"CEG de "+c+" secteur 2","CEG de "+c+" secteur 5","Lycée technique de "+c];
+  for(let i=0;i<n;i++){ const hh=cabHash(p+i); L.push({id:"demo-"+cabN(p)+"-"+i,nom:mods[i],prov:p,reg:r,demo:1,el:320+(hh%1500),ens:14+(hh%46),chef:"",tel:"",etat:"inscrit"}); } })); return L; }
+/* données réelles connues sur ce téléphone */
+function cabEtabsReels(){ const vus=new Set(), L=[]; const add=(nom,prov,reg,chef,tel,fonc,etat)=>{ nom=String(nom||"").trim(); if(!nom) return; const k=cabN(nom); if(vus.has(k)) return; vus.add(k);
+    const lp=cabProvDe(prov||"")||null, r=lp?lp.reg:cabRegDe(reg||""); L.push({id:"r-"+k,nom,prov:lp?lp.prov:"",reg:r,chef:chef||"",tel:telWa(tel||""),fonc:fonc||"",etat:etat||"inscrit"}); };
+  try{ concL().filter(it=>(it.niv||"etab")==="etab"&&it.etat!=="bloque").forEach(it=>{ const d=it.d||{}; add(d.etab,d.province,d.region,((d.nom||"")+" "+(d.pre||"")).trim(),d.tel,d.fonc,it.etat); }); }catch(e){}
+  try{ if(typeof E!=="undefined"&&E.decl&&E.decl.d){ const d=E.decl.d; add(d.etab||(typeof joliEtab==="function"?joliEtab():""),d.province,d.region,((d.nom||"")+" "+(d.pre||"")).trim(),d.tel,d.fonc,"inscrit"); } }catch(e){}
+  return L; }
+function cabEtabs(){ return cabDemo()?cabDemoEtabs():cabEtabsReels(); }
+/* directions régionales joignables (numéro connu au ministère) */
+function cabDR(){ const M={}; ((D&&D.unites)||[]).forEach(u=>{ const r=cabRegDe(u.nom); if(r&&u.tel&&!M[r]) M[r]=u; }); return M; }
+function cabDirReelles(){ const S0={reg:{},prov:{}}; try{ concL().filter(it=>it.niv==="dr"||it.niv==="dp").forEach(it=>{ const d=it.d||{}; if(it.niv==="dr"){ const r=cabRegDe(d.region||d.dir||""); if(r) S0.reg[r]=1; } else { const p=cabProvDe(d.province||d.dir||""); if(p) S0.prov[p.prov]=1; } }); }catch(e){} return S0; }
+function cabRegOk(r){ if(cabDemo()) return true; return !!cabDR()[r]||!!cabDirReelles().reg[r]; }
+const cabEsc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const CAB_JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"], CAB_MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const cabIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const cabLong=iso=>{ const d=new Date(iso+"T12:00:00"); return isNaN(d)?iso:CAB_JOURS[d.getDay()]+" "+d.getDate()+" "+CAB_MOIS[d.getMonth()]+" "+d.getFullYear(); };
+/* ---------- style ---------- */
+function cabStyle(){ if(document.getElementById("cabCss")) return; const s=document.createElement("style"); s.id="cabCss"; s.textContent=`
+.cab-hero{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#13294b 0%,#0b1a33 100%);color:#fff;padding:18px 16px 16px;margin:4px 0 12px;box-shadow:0 6px 18px rgba(11,26,51,.35)}
+.cab-hero:before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#ef2b2d 50%,#009e49 50%)}
+.cab-hero .st{position:absolute;right:14px;top:16px;width:40px;height:40px;opacity:.95}
+.cab-hero small{display:block;letter-spacing:.14em;font-size:.7rem;color:#f4d27a;font-weight:800;margin-top:6px}
+.cab-hero h2{margin:6px 0 2px;font-size:1.35rem;color:#fff;line-height:1.2}
+.cab-hero p{margin:2px 0;color:#dfe7f3;font-size:.92rem}
+.cab-hero .min{margin-top:10px;font-size:1.02rem;color:#fff}.cab-hero .min b{color:#f4d27a}
+.cab-mode{display:flex;gap:6px;margin:10px 0 0}.cab-mode button{flex:1;border-radius:20px;border:2px solid #c9971f;background:transparent;color:#f4d27a;font-weight:800;padding:7px 6px;font-size:.85rem}
+.cab-mode button[aria-pressed=true]{background:#c9971f;color:#13294b}
+.cab-demo{background:repeating-linear-gradient(45deg,#fff4d6,#fff4d6 10px,#ffe9b0 10px,#ffe9b0 20px);border:2px solid #c9971f;color:#6b4a00;font-weight:800;text-align:center;border-radius:10px;padding:7px;margin:0 0 10px;font-size:.85rem}
+.cab-kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
+.cab-kpi div{background:#fff;border:1.5px solid #e6d6a8;border-radius:14px;padding:10px 12px}
+.cab-kpi b{display:block;font-size:1.5rem;color:#13294b;line-height:1.1}.cab-kpi span{font-size:.78rem;color:#5b5b5b}
+.cab-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 12px}
+.cab-tile{border:none;border-radius:16px;padding:14px 12px;text-align:left;background:#fff;box-shadow:0 2px 8px rgba(19,41,75,.13);border-top:5px solid #c9971f;min-height:108px;display:flex;flex-direction:column;gap:4px;color:#13294b}
+.cab-tile .i{font-size:1.7rem}.cab-tile b{font-size:.98rem}.cab-tile span{font-size:.76rem;color:#555;font-weight:400}
+.cab-tile.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px}
+.cab-next{background:#fffaf0;border:2px solid #c9971f;border-radius:14px;padding:10px 12px;margin:0 0 12px;color:#13294b}
+.cab-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.cab-reg{border:none;text-align:left;border-radius:14px;padding:10px 11px;background:#fff;box-shadow:0 1px 6px rgba(19,41,75,.14);border-left:5px solid #13294b;color:#13294b}
+.cab-reg b{display:block;font-size:.98rem}.cab-reg span{display:block;font-size:.74rem;color:#555}
+.cab-ok,.cab-reg span.cab-ok{color:#1f7a4d;font-weight:700}.cab-ko,.cab-reg span.cab-ko{color:#9a6b00;font-weight:700}
+#dpZone .cab-tiles{margin-bottom:80px}
+.cab-et{display:block;width:100%;border:none;text-align:left;border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff;box-shadow:0 1px 5px rgba(19,41,75,.13);border-left:5px solid #009e49;color:#13294b}
+.cab-ex{display:inline-block;background:#c9971f;color:#fff;font-size:.62rem;font-weight:800;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.cab-path{font-size:.8rem;color:#5b5b5b;margin:2px 0 8px}
+.cab-chk{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #eee;font-weight:400}.cab-chk input{width:22px;height:22px;flex:0 0 22px}
+.cab-ag{background:#fff;border-radius:12px;padding:9px 11px;margin:6px 0;box-shadow:0 1px 5px rgba(19,41,75,.12);border-left:5px solid #13294b;color:#13294b}
+.cab-ag.fait{opacity:.55;border-left-color:#1f7a4d}.cab-ag .h{font-weight:800;color:#c9971f;margin-right:6px}
+.cab-day{margin:14px 0 4px;font-weight:800;color:#13294b;font-size:.95rem;border-bottom:2px solid #c9971f;padding-bottom:2px}
+`; document.head.appendChild(s); }
+const CAB_STAR="<svg class='st' viewBox='-50 -50 100 100'><path fill='#f2c200' d='M0,-46 L13.5,-14.2 L43.7,-14.2 L19.1,6.3 L27,38.5 L0,19 L-27,38.5 L-19.1,6.3 L-43.7,-14.2 L-13.5,-14.2Z'/></svg>";
+/* ---------- agenda ---------- */
+const CAB_TY=[["aud","🤝","Audience"],["reu","🗂️","Réunion"],["cm","🏛️","Conseil des ministres"],["dep","🚙","Déplacement / mission"],["cer","🎖️","Cérémonie"],["tac","✅","Tâche"]];
+function cabAg(){ D.agenda=Array.isArray(D.agenda)?D.agenda:[]; return D.agenda; }
+function cabAgTri(L){ return L.slice().sort((a,b)=>(a.date+(a.h||"99:99")).localeCompare(b.date+(b.h||"99:99"))); }
+function cabAujourdhui(){ const t=cabIso(new Date()); return cabAg().filter(a=>a.date===t); }
+function cabProchain(){ const n=new Date(), t=cabIso(n), hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"); return cabAgTri(cabAg().filter(a=>!a.fait&&(a.date>t||(a.date===t&&(!a.h||a.h>=hm)))))[0]||null; }
+/* ---------- état de navigation ---------- */
+let CAB={reg:"",prov:"",et:"",q:""}, CABK=null;
+function cabRoleMin(){ try{ const c=dpCpt(); if(!c||NIV!=="min") return false; return (c.concepteur?DSES.role:c.role)==="min"; }catch(e){ return false; } }
+/* ---------- accueil ---------- */
+function cabAccueil(){ cabStyle(); const c=dpCpt(); const z=dpVue("Cabinet du Ministre"); const demo=cabDemo();
+  const h=cvEl("div",{className:"cab-hero"}); const nomMin=(c&&!c.concepteur?c.nom:(D.meta&&D.meta.minNom)||"");
+  h.innerHTML=CAB_STAR+"<small>BURKINA FASO</small><h2>Cabinet du Ministre</h2><p>"+cabEsc(D.meta.nom||"Ministère de l’Enseignement secondaire et de la Formation professionnelle et technique")+"</p><p>"+cabEsc((t=>t.charAt(0).toUpperCase()+t.slice(1))(cabLong(cabIso(new Date()))))+"</p><div class='min'>Bienvenue, <b>Camarade Ministre"+(nomMin?" "+cabEsc(nomMin):"")+"</b></div>";
+  const md=cvEl("div",{className:"cab-mode"}); [["0","● Données réelles"],["1","● Démonstration"]].forEach(([v,t])=>{ const b=cvEl("button",{textContent:t}); b.setAttribute("aria-pressed",String(demo)===String(v==="1")); b.onclick=()=>{ cabSetDemo(v==="1"); CAB={reg:"",prov:"",et:"",q:""}; cabAccueil(); }; md.appendChild(b); }); h.appendChild(md); z.appendChild(h);
+  if(demo) z.appendChild(cvEl("div",{className:"cab-demo",textContent:"MODE DÉMONSTRATION – établissements et chiffres d’exemple, aucun envoi réel"}));
+  const ets=cabEtabs(), regOk=CAB_REG.filter(([r])=>cabRegOk(r)).length, auj=cabAujourdhui();
+  const k=cvEl("div",{className:"cab-kpi"}); [[CAB_REG.length,"régions"],[CAB_REG.reduce((s,r)=>s+r[2].length,0),"provinces"],[ets.length,demo?"établissements (exemple)":"établissements inscrits"],[auj.length,"rendez-vous aujourd’hui"]].forEach(([n,t])=>{ const d=cvEl("div"); d.innerHTML="<b>"+n+"</b><span>"+t+"</span>"; k.appendChild(d); }); z.appendChild(k);
+  const nx=cabProchain(); if(nx){ const T=CAB_TY.find(t=>t[0]===nx.ty)||CAB_TY[5]; const d=cvEl("div",{className:"cab-next"}); d.innerHTML="<small style='color:#8a6a10;font-weight:800'>PROCHAIN RENDEZ-VOUS</small><br><b>"+T[1]+" "+cabEsc(nx.t)+"</b><br><span style='font-size:.85rem'>"+cabEsc(cabLong(nx.date))+(nx.h?" · "+nx.h.replace(":"," h "):"")+(nx.lieu?" · "+cabEsc(nx.lieu):"")+"</span>"; d.onclick=()=>cabTache("cag"); z.appendChild(d); }
+  const G=cvEl("div",{className:"cab-tiles"});
+  const tile=(ic,t,s,f,wide)=>{ const b=cvEl("button",{className:"cab-tile"+(wide?" wide":"")}); b.innerHTML="<span class='i'>"+ic+"</span><div><b>"+t+"</b><br><span>"+s+"</span></div>"; b.onclick=f; G.appendChild(b); };
+  tile("🗺️","Le Burkina éducatif",regOk+" région(s) reliée(s) sur 17 · provinces · établissements",()=>{ CAB={reg:"",prov:"",et:"",q:""}; cabTache("cmap"); },true);
+  tile("📢","Communiqué","À tous, ou aux régions, provinces, établissements choisis",()=>{ CABK=null; cabTache("ckib"); });
+  tile("🧳","Ordres de mission","Vos collaborateurs · numérotés, signés, QR",()=>cabMission());
+  tile("📅","Agenda","Audiences, réunions, déplacements, tâches",()=>cabTache("cag"));
+  tile("📤","Communiqués envoyés","Qui a lu, qui a dit « Bien reçu »",()=>{ try{ KV.onglet="env"; }catch(e){} kibVue(); });
+  tile("✍️","Cachet et signature","Posés sur vos documents",()=>{ try{ ouvrirSig(); }catch(e){} });
+  tile("💾","Sauvegarde","Copie de sécurité de cet espace",()=>dpTache("dsauv","Sauvegarde"));
+  z.appendChild(G);
+  cvP(z,"🔒 Espace personnel du Ministre : il s’ouvre seulement avec son code. SysGEPS-BF – système de gestion intégrée des établissements post-primaires et secondaires.","font-size:.75rem;text-align:center;color:#666"); }
+function cabTache(k){ cabStyle(); const titres={cmap:"Le Burkina éducatif",ckib:"Communiqué du Ministre",cag:"Agenda du Ministre"}; const z=dpVue(titres[k]||"",["Cabinet",cabAccueil]);
+  if(cabDemo()) z.appendChild(cvEl("div",{className:"cab-demo",textContent:"MODE DÉMONSTRATION – données d’exemple"}));
+  ({cmap:cabCarte,ckib:cabKib,cag:cabAgenda})[k](z); }
+/* ---------- la carte : régions → provinces → établissements ---------- */
+function cabCarte(z){ const ets=cabEtabs(), DR=cabDR(), dirs=cabDirReelles(), demo=cabDemo();
+  const go=o=>{ Object.assign(CAB,o); cabTache("cmap"); };
+  const path=[["🇧🇫 Burkina Faso",()=>go({reg:"",prov:"",et:""})]]; if(CAB.reg) path.push(["Région "+CAB.reg,()=>go({prov:"",et:""})]); if(CAB.prov) path.push(["Province "+CAB.prov,()=>go({et:""})]);
+  const pa=cvEl("div",{className:"cab-path"}); path.forEach(([t,f],i)=>{ if(i) pa.appendChild(document.createTextNode(" › ")); const a=cvEl("a",{href:"#",textContent:t}); a.onclick=e=>{ e.preventDefault(); f(); }; pa.appendChild(a); }); z.appendChild(pa);
+  const comm=(lab,sel)=>cvBtn(z,"📢 Communiqué "+lab,()=>{ CABK={mode:sel.mode,sel:new Set(sel.ids)}; cabTache("ckib"); },"gold");
+  /* fiche d’un établissement */
+  if(CAB.et){ const e=ets.find(x=>x.id===CAB.et); if(!e){ CAB.et=""; return cabCarte(z); } const c=cvEl("div",{className:"card"}); c.style.cssText="padding:14px;border-top:5px solid #009e49;margin:6px 0";
+    c.innerHTML="<h3 style='margin:0 0 4px;color:#13294b'>🏫 "+cabEsc(e.nom)+(e.demo?"<span class='cab-ex'>EXEMPLE</span>":"")+"</h3><p class='help' style='margin:2px 0'>Province : <b>"+cabEsc(e.prov||"?")+"</b> · Région : <b>"+cabEsc(e.reg||"?")+"</b></p>"+(e.chef?"<p class='help' style='margin:2px 0'>Chef : <b>"+cabEsc(e.chef)+"</b>"+(e.fonc?" ("+cabEsc(e.fonc)+")":"")+"</p>":"")+(e.demo?"<p class='help' style='margin:6px 0 0'>👩‍🎓 "+e.el+" élèves · 👨‍🏫 "+e.ens+" enseignants</p>":"<p class='help' style='margin:6px 0 0'>"+({inscrit:"✅ Inscrit sur SysGEPS-BF",valide:"✅ Inscrit et vérifié",drh:"✅ Vérifié par la DRH",attente:"⏳ Inscription en cours de vérification"}[e.etat]||"✅ Inscrit")+"</p>");
+    z.appendChild(c); comm("à cet établissement",{mode:"et",ids:[e.id]});
+    if(e.tel&&!e.demo){ const a=cvEl("a",{className:"btn alt",textContent:"📞 Appeler le chef d’établissement",href:"tel:+"+e.tel}); a.style.cssText="display:block;margin-top:8px"; z.appendChild(a); }
+    return; }
+  /* une province */
+  if(CAB.prov){ const L=ets.filter(e=>e.prov===CAB.prov); const R=CAB_REG.find(r=>r[0]===CAB.reg), P=R&&R[2].find(p=>p[0]===CAB.prov);
+    cvP(z,"<b style='font-size:1.1rem;color:#13294b'>Province "+cabEsc(CAB.prov)+"</b><br>Chef-lieu : "+cabEsc(P?P[1]:"")+" · "+L.length+" établissement(s)"+(demo?" d’exemple":" inscrit(s)")+(!demo&&dirs.prov[CAB.prov]?" · <span class='cab-ok'>● Direction provinciale reliée</span>":""),"color:inherit");
+    comm("à la province "+CAB.prov,{mode:"prov",ids:[CAB.prov]});
+    if(!L.length) cvP(z,"Aucun établissement de cette province n’est encore inscrit sur SysGEPS-BF.","color:#8a5a00");
+    L.sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).forEach(e=>{ const b=cvEl("button",{className:"cab-et"}); b.innerHTML="<b>🏫 "+cabEsc(e.nom)+"</b>"+(e.demo?"<span class='cab-ex'>EXEMPLE</span>":"")+"<br><small style='color:#555'>"+(e.demo?e.el+" élèves · "+e.ens+" enseignants":cabEsc(e.chef||"Chef d’établissement"))+"</small>"; b.onclick=()=>go({et:e.id}); z.appendChild(b); }); return; }
+  /* une région */
+  if(CAB.reg){ const R=CAB_REG.find(r=>r[0]===CAB.reg); if(!R){ CAB.reg=""; return cabCarte(z); } const ok=cabRegOk(R[0]), u=DR[R[0]];
+    cvP(z,"<b style='font-size:1.15rem;color:#13294b'>Région "+cabEsc(R[0])+"</b><br>Chef-lieu : "+cabEsc(R[1])+" · "+R[2].length+" province(s) · "+ets.filter(e=>e.reg===R[0]).length+" établissement(s)<br>"+(ok?"<span class='cab-ok'>● Direction régionale reliée"+(u&&u.nom?" ("+cabEsc(u.nom)+")":"")+"</span>":"<span class='cab-ko'>○ Direction régionale pas encore reliée</span>"),"color:inherit");
+    comm("à la région "+R[0],{mode:"reg",ids:[R[0]]});
+    const g=cvEl("div",{className:"cab-grid"}); R[2].forEach(([p,cl])=>{ const n=ets.filter(e=>e.prov===p).length; const b=cvEl("button",{className:"cab-reg"}); b.style.borderLeftColor="#009e49"; b.innerHTML="<b>"+cabEsc(p)+"</b><span>Chef-lieu : "+cabEsc(cl)+"</span><span>"+n+" établissement(s)</span>"; b.onclick=()=>go({prov:p}); g.appendChild(b); }); z.appendChild(g); return; }
+  /* le pays */
+  const q=cvEl("input",{placeholder:"🔍 Chercher un établissement, une province…",value:CAB.q}); z.appendChild(q); const res=cvEl("div"); z.appendChild(res);
+  const dessQ=()=>{ res.innerHTML=""; const v=cabN(q.value); if(!v) return; ets.filter(e=>cabN(e.nom+" "+e.prov+" "+e.reg).includes(v)).slice(0,25).forEach(e=>{ const b=cvEl("button",{className:"cab-et"}); b.innerHTML="<b>🏫 "+cabEsc(e.nom)+"</b>"+(e.demo?"<span class='cab-ex'>EXEMPLE</span>":"")+"<br><small>"+cabEsc(e.prov+" · "+e.reg)+"</small>"; b.onclick=()=>go({reg:e.reg,prov:e.prov,et:e.id,q:q.value}); res.appendChild(b); });
+    CAB_REG.forEach(([r,cl,P])=>P.forEach(([p])=>{ if(cabN(p).includes(v)){ const b=cvEl("button",{className:"cab-et"}); b.style.borderLeftColor="#13294b"; b.innerHTML="<b>📍 Province "+cabEsc(p)+"</b><br><small>Région "+cabEsc(r)+"</small>"; b.onclick=()=>go({reg:r,prov:p,q:q.value}); res.appendChild(b); } })); };
+  q.oninput=()=>{ CAB.q=q.value; dessQ(); }; dessQ();
+  comm("à tout le pays",{mode:"tout",ids:[]});
+  const g=cvEl("div",{className:"cab-grid"}); CAB_REG.forEach(([r,cl,P])=>{ const n=ets.filter(e=>e.reg===r).length, ok=cabRegOk(r); const b=cvEl("button",{className:"cab-reg"}); b.style.borderLeftColor=ok?"#009e49":"#c9971f"; b.innerHTML="<b>"+cabEsc(r)+"</b><span>Chef-lieu : "+cabEsc(cl)+"</span><span>"+P.length+" prov. · "+n+" étab.</span><span class='"+(ok?"cab-ok":"cab-ko")+"'>"+(ok?"● reliée":"○ pas encore reliée")+"</span>"; b.onclick=()=>go({reg:r}); g.appendChild(b); }); z.appendChild(g);
+  cvP(z,"<small>Carte officielle : 17 régions et 47 provinces (Conseil des ministres du 2 juillet 2025).</small>","text-align:center;color:#666"); }
+/* ---------- communiqué ciblé ---------- */
+function cabKib(z){ if(!CABK) CABK={mode:"tout",sel:new Set()}; const K0=CABK, ets=cabEtabs(), demo=cabDemo();
+  if(!K0.port) K0.port=K0.mode==="et"?"tous":"tous"; K0.t=K0.t||""; K0.txt=K0.txt||"";
+  const re=()=>cabTache("ckib");
+  cvP(z,"<b>1. À qui ?</b>","color:inherit;margin:4px 0"); const ch=cvEl("div",{className:"chips"}); [["tout","🇧🇫 Tout le pays"],["reg","🏛️ Des régions"],["prov","🏢 Des provinces"],["et","🏫 Des établissements"]].forEach(([k,t])=>{ const b=cvEl("button",{className:"chip",textContent:t}); b.setAttribute("aria-pressed",K0.mode===k); b.onclick=()=>{ K0.mode=k; K0.sel=new Set(); re(); }; ch.appendChild(b); }); z.appendChild(ch);
+  const box=cvEl("div"); box.style.cssText="max-height:300px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;padding:4px 8px;margin:6px 0 10px"; const coche=(lab,id,sub)=>{ const l=cvEl("label",{className:"cab-chk"}); const c=cvEl("input",{type:"checkbox"}); c.checked=K0.sel.has(id); c.onchange=()=>{ if(c.checked) K0.sel.add(id); else K0.sel.delete(id); maj(); }; const s=cvEl("span"); s.innerHTML=lab+(sub?"<br><small style='color:#666'>"+sub+"</small>":""); l.append(c,s); box.appendChild(l); };
+  if(K0.mode==="reg"){ CAB_REG.forEach(([r,cl,P])=>coche("<b>"+cabEsc(r)+"</b>",r,"Chef-lieu "+cabEsc(cl)+" · "+P.length+" province(s)"+(cabRegOk(r)?"":" · ⚠️ direction régionale pas encore reliée"))); z.appendChild(box); }
+  else if(K0.mode==="prov"){ CAB_REG.forEach(([r,cl,P])=>{ const t=cvEl("div",{className:"cab-day",textContent:"Région "+r}); t.style.margin="8px 0 2px"; box.appendChild(t); P.forEach(([p,c])=>coche(cabEsc(p),p,"Chef-lieu "+cabEsc(c))); }); z.appendChild(box); }
+  else if(K0.mode==="et"){ if(!ets.length){ cvP(z,"Aucun établissement inscrit pour l’instant"+(demo?"":" : passez en mode Démonstration pour la présentation")+".","color:#8a5a00"); }
+    else { const q=cvEl("input",{placeholder:"🔍 Chercher un établissement"}); z.appendChild(q); z.appendChild(box); const dess=()=>{ box.innerHTML=""; const v=cabN(q.value); ets.filter(e=>!v||cabN(e.nom+" "+e.prov+" "+e.reg).includes(v)).sort((a,b)=>(a.reg+a.prov+a.nom).localeCompare(b.reg+b.prov+b.nom,"fr")).slice(0,200).forEach(e=>coche(cabEsc(e.nom)+(e.demo?"<span class='cab-ex'>EXEMPLE</span>":""),e.id,cabEsc(e.prov+" · "+e.reg))); }; q.oninput=dess; dess(); } }
+  const resume=cvP(z,"","color:inherit;margin:4px 0 8px;background:#f3f6fb;border-radius:10px;padding:8px 10px");
+  /* portée */
+  const ports=K0.mode==="et"?[["","Les chefs d’établissement seulement"],["ens","Les chefs, puis tous leurs enseignants"],["tous","Les chefs, puis tout leur personnel"]]:[["","Les directions régionales seulement"],["dp","… puis les directions provinciales"],["chefs","… puis les chefs d’établissement"],["ens","… puis tous les enseignants"],["tous","… puis tout le personnel des établissements"]];
+  if(!ports.some(p=>p[0]===K0.port)) K0.port="tous";
+  cvP(z,"<b>2. Jusqu’où descend le communiqué ?</b>","color:inherit;margin:8px 0 2px"); const ps=cvEl("select"); ports.forEach(([v,t])=>ps.appendChild(cvEl("option",{value:v,textContent:t}))); ps.value=K0.port; ps.onchange=()=>{ K0.port=ps.value; maj(); }; z.appendChild(ps);
+  cvP(z,"<small>Chaque direction transmet toute seule, dès qu’elle a du réseau, et seulement à la partie choisie (province, établissement). Les « Bien reçu » de tous reviennent au Cabinet.</small>","color:inherit;margin:2px 0 6px");
+  function cible(){ const regs=new Set(), provs=new Set(), etN=[]; let ok=true;
+    if(K0.mode==="tout") CAB_REG.forEach(r=>regs.add(r[0]));
+    else if(K0.mode==="reg") K0.sel.forEach(r=>regs.add(r));
+    else if(K0.mode==="prov") K0.sel.forEach(p=>{ const x=cabProvDe(p); if(x){ provs.add(x.prov); regs.add(x.reg); } });
+    else K0.sel.forEach(id=>{ const e=ets.find(x=>x.id===id); if(e){ etN.push(e); if(e.reg) regs.add(e.reg); if(e.prov) provs.add(e.prov); } });
+    return {regs:[...regs],provs:[...provs],ets:etN,ok}; }
+  function maj(){ const c=cible(); const nP=K0.mode==="tout"||K0.mode==="reg"?CAB_REG.filter(r=>c.regs.includes(r[0])).reduce((s,r)=>s+r[2].length,0):c.provs.length; const nE=K0.mode==="et"?c.ets.length:ets.filter(e=>K0.mode==="prov"?c.provs.includes(e.prov):c.regs.includes(e.reg)).length;
+    const noms=K0.mode==="et"?c.ets.map(e=>e.nom):K0.mode==="prov"?c.provs:K0.mode==="reg"?c.regs:[]; resume.innerHTML=c.regs.length||c.ets.length?(noms.length?"✔️ Choisi : <b>"+cabEsc(noms.slice(0,8).join(", ")+(noms.length>8?"…":""))+"</b><br>":"")+"📍 Ce communiqué ira à <b>"+(K0.mode==="et"?c.ets.length+" établissement(s)":c.regs.length+" région(s), "+nP+" province(s)")+"</b>"+(K0.mode!=="et"&&nE?", soit "+nE+" établissement(s) "+(demo?"d’exemple":"inscrit(s)"):"")+".":"Choisissez au moins un destinataire."; }
+  maj();
+  cvP(z,"<b>3. Le communiqué</b>","color:inherit;margin:8px 0 2px");
+  cvInp(z,"Titre",K0.t,v=>K0.t=v,{ph:"ex. Organisation des examens du BEPC"}); cvInp(z,"Texte",K0.txt,v=>K0.txt=v,{area:1,ph:"ex. Le Ministre informe les chefs d’établissement que…"});
+  const pl=cvEl("label",{textContent:"PDF joint (facultatif, "+Math.round(KIB_PDF_MAX/1024)+" Ko au plus)"}); const pf=cvEl("input",{type:"file",accept:"application/pdf,.pdf"}); const pi=cvEl("div",{className:"help",textContent:K0.pdf?"📎 "+K0.pdf.n+" ("+Math.round(K0.pdf.s/1024)+" Ko)":""}); z.append(pl,pf,pi);
+  pf.onchange=()=>{ const f=pf.files&&pf.files[0]; if(!f) return; if(!/pdf$/i.test(f.name)&&f.type!=="application/pdf"){ pi.textContent="⚠️ Seuls les fichiers PDF sont acceptés."; pf.value=""; return; } if(f.size>KIB_PDF_MAX){ pi.textContent="⚠️ Trop lourd ("+Math.round(f.size/1024)+" Ko). Au plus "+Math.round(KIB_PDF_MAX/1024)+" Ko."; pf.value=""; K0.pdf=null; return; } const r=new FileReader(); r.onload=()=>{ K0.pdf={n:f.name,s:f.size,b:String(r.result).split(",")[1]}; pi.textContent="📎 "+f.name+" ("+Math.round(f.size/1024)+" Ko)"; }; r.readAsDataURL(f); };
+  const mz=cvEl("div",{className:"msg"});
+  cvBtn(z,demo?"📤 Envoyer (simulation)":"📤 Envoyer le communiqué",()=>cabEnvoyer(cible(),mz),"gold"); z.appendChild(mz);
+  const LD=cabDemoLog(); if(demo&&LD.length){ cvP(z,"<b>Communiqués simulés</b>","color:inherit;margin:12px 0 2px"); LD.slice(0,5).forEach(m=>cvP(z,"🧪 <b>"+cabEsc(m.t||"Communiqué")+"</b> – "+cabEsc(m.d)+"<br><small>"+cabEsc(m.grp)+"</small>","color:inherit;background:#fffaf0;border-radius:8px;padding:6px 8px")); } }
+function cabDemoLog(){ try{ return JSON.parse(localStorage.getItem(PFX+"moy-cab-demolog")||"[]")||[]; }catch(e){ return []; } }
+function cabEnvoyer(c,mz){ const K0=CABK; mz.className="msg bad";
+  if(!c.regs.length&&!c.ets.length){ mz.textContent="Choisissez au moins un destinataire."; return; }
+  if(!String(K0.t).trim()&&!String(K0.txt).trim()){ mz.textContent="Écrivez le titre ou le texte."; return; }
+  const portT={"":"",dp:"jusqu’aux directions provinciales",chefs:"jusqu’aux chefs d’établissement",ens:"jusqu’aux enseignants",tous:"jusqu’à tout le personnel"}[K0.port]||"";
+  const grp=(K0.mode==="tout"?"Tout le pays":K0.mode==="reg"?"Régions : "+c.regs.join(", "):K0.mode==="prov"?"Provinces : "+c.provs.join(", "):"Établissements : "+c.ets.map(e=>e.nom).slice(0,5).join(", ")+(c.ets.length>5?"…":""))+(portT?" ("+portT+")":"");
+  if(cabDemo()){ const L=cabDemoLog(); L.unshift({t:String(K0.t).trim(),d:kibNow(),grp}); try{ localStorage.setItem(PFX+"moy-cab-demolog",JSON.stringify(L.slice(0,30))); }catch(e){}
+    mz.className="msg ok"; mz.textContent="🧪 Simulation réussie : en mode réel, ce communiqué partirait vers « "+grp+" ». Aucun message n’a été envoyé."; CABK=Object.assign(CABK,{t:"",txt:"",pdf:null}); setTimeout(()=>cabTache("ckib"),2600); return; }
+  const x=kibCtx(); if(!x||!x.me||!x.me.tel){ mz.textContent="Le numéro WhatsApp du Ministre n’est pas dans son compte : il sert à recevoir les « Bien reçu ». Le concepteur doit l’ajouter."; return; }
+  const DR=cabDR(); let dest=[], horsRes=[];
+  if(K0.mode==="et"){ c.ets.forEach(e=>{ if(e.tel) dest.push({id:"e-"+e.id,nom:(e.chef||"Chef")+" – "+e.nom,tel:e.tel,info:e.nom}); else { const u=DR[e.reg]; if(u) dest.push({id:"u-"+u.id,nom:u.nom,tel:telWa(u.tel),info:"relais pour "+e.nom}); else horsRes.push(e.nom); } }); }
+  else c.regs.forEach(r=>{ const u=DR[r]; if(u) dest.push({id:"u-"+(u.id||r),nom:u.nom||("Direction régionale "+r),tel:telWa(u.tel),info:"Région "+r}); else horsRes.push("Région "+r); });
+  const v=new Set(); dest=dest.filter(p=>p.tel&&!v.has(p.tel)&&v.add(p.tel));
+  if(!dest.length){ mz.textContent="Aucun destinataire n’est encore relié : "+horsRes.slice(0,6).join(", ")+(horsRes.length>6?"…":"")+". Les directions régionales doivent d’abord envoyer leurs données (ou être saisies dans « Régions »)."; return; }
+  if(horsRes.length&&!confirm("Pas encore reliés (ne recevront rien) : "+horsRes.slice(0,8).join(", ")+(horsRes.length>8?"…":"")+"\n\nEnvoyer quand même aux "+dest.length+" destinataire(s) relié(s) ?")) return;
+  if(K0.mode==="et"&&!K0.port) K0.port="chefs";
+  const cib=K0.mode==="tout"||K0.mode==="reg"?null:(K0.mode==="prov"?{prov:c.provs}:{prov:c.provs,et:c.ets.map(e=>e.nom)});
+  const id=uid()+uid(), d=kibNow(), me=x.me; const base={app:"kib",id,de:{nom:me.nom,fn:me.fn,et:me.et,tel:me.tel},t:String(K0.t).trim(),txt:String(K0.txt).trim(),d,grp,port:K0.port||"",cib:cib||undefined};
+  const pdf=K0.pdf?{n:K0.pdf.n,b:K0.pdf.b}:null; const K=kibL(); K.env.unshift({id,par:me.id,t:base.t,txt:base.txt,d,grp,pdf:K0.pdf?{n:K0.pdf.n,s:K0.pdf.s}:null,dest:dest.map(p=>({id:p.id,nom:p.nom,tel:p.tel,info:p.info,net:false})),base}); kibS(K);
+  dest.forEach(p=>kibPousser(p.tel,Object.assign({},base,{to:p.tel,pdf}),ok=>{ if(!ok) return; const K2=kibL(), e=K2.env.find(y=>y.id===id&&!y.fw), dd=e&&e.dest.find(y=>y.tel===p.tel); if(dd&&!dd.net){ dd.net=true; kibS(K2); } }));
+  CABK={mode:K0.mode,sel:new Set(),port:K0.port,t:"",txt:"",pdf:null}; mz.className="msg ok"; mz.textContent="✅ Communiqué envoyé à "+dest.length+" destinataire(s) relié(s). Suivez les « Bien reçu » dans « Communiqués envoyés »."; }
+/* relais : chaque direction ne transmet qu’à la partie visée (provinces, établissements) */
+function cabCibleFiltre(o,N,L){ try{ const C=o&&o.cib; if(!C) return L; if(N.lv===1&&Array.isArray(C.prov)&&C.prov.length){ return L.filter(p=>{ const x=cabProvDe(p.nom); return x&&C.prov.includes(x.prov); }); }
+    if(N.lv===2&&Array.isArray(C.et)&&C.et.length){ const S0=new Set(C.et.map(cabN)); return L.filter(p=>S0.has(cabN((p.tags&&p.tags.et)||p.info||""))); }
+    if(N.lv===2&&Array.isArray(C.prov)&&C.prov.length){ const me=cabProvDe((N.d&&N.d.meta&&(N.d.meta.prov||N.d.meta.nom))||""); if(me&&!C.prov.includes(me.prov)) return []; } }catch(e){} return L; }
+/* ---------- agenda ---------- */
+let CAG={ed:null,passes:false};
+function cabAgenda(z){ const L=cabAg(), auj=cabIso(new Date()), dem=cabIso(new Date(Date.now()+864e5));
+  const f=CAG.ed||{id:"",date:auj,h:"",ty:"aud",t:"",lieu:"",note:""}; const det=cvEl("details"); det.open=!!CAG.ed; det.innerHTML="<summary style='cursor:pointer;padding:8px 0;font-weight:800;color:#13294b'>"+(f.id?"✏️ Modifier le rendez-vous":"➕ Nouveau rendez-vous ou tâche")+"</summary>"; z.appendChild(det);
+  const sty=cvEl("select"); CAB_TY.forEach(([v,i,t])=>sty.appendChild(cvEl("option",{value:v,textContent:i+" "+t}))); sty.value=f.ty; sty.onchange=()=>f.ty=sty.value; det.append(cvEl("label",{textContent:"Type"}),sty);
+  cvInp(det,"Objet",f.t,v=>f.t=v,{ph:"ex. Audience avec les partenaires techniques"}); cvInp(det,"Date",f.date,v=>f.date=v,{type:"date"}); cvInp(det,"Heure (facultatif)",f.h,v=>f.h=v,{type:"time"}); cvInp(det,"Lieu (facultatif)",f.lieu,v=>f.lieu=v,{ph:"ex. Salle de conférence du ministère"}); cvInp(det,"Note (facultatif)",f.note,v=>f.note=v,{area:1});
+  cvBtn(det,"✓ Enregistrer",()=>{ if(!String(f.t).trim()||!f.date){ alert("Écrivez l’objet et la date."); return; } const o={id:f.id||uid(),date:f.date,h:f.h||"",ty:f.ty,t:String(f.t).trim(),lieu:String(f.lieu||"").trim(),note:String(f.note||"").trim(),fait:f.fait||""}; const i=L.findIndex(a=>a.id===o.id); if(i>=0) L[i]=o; else L.push(o); dpSave(); CAG.ed=null; cabTache("cag"); },"gold");
+  if(f.id) cvBtn(det,"Annuler la modification",()=>{ CAG.ed=null; cabTache("cag"); });
+  const item=a=>{ const T=CAB_TY.find(t=>t[0]===a.ty)||CAB_TY[5]; const d=cvEl("div",{className:"cab-ag"+(a.fait?" fait":"")}); d.innerHTML="<div><span class='h'>"+(a.h?a.h.replace(":"," h "):"—")+"</span><b>"+T[1]+" "+cabEsc(a.t)+"</b></div>"+(a.lieu?"<small>📍 "+cabEsc(a.lieu)+"</small><br>":"")+(a.note?"<small style='color:#555'>"+cabEsc(a.note)+"</small>":"");
+    const r=cvEl("div"); r.style.cssText="display:flex;gap:6px;margin-top:6px"; const bt=(t,fn)=>{ const b=cvEl("button",{className:"btn alt",textContent:t}); b.style.cssText="padding:4px 10px;font-size:.82rem"; b.onclick=fn; r.appendChild(b); };
+    bt(a.fait?"↩️ À faire":"✅ Fait",()=>{ a.fait=a.fait?"":kibNow(); dpSave(); cabTache("cag"); }); bt("✏️",()=>{ CAG.ed=Object.assign({},a); cabTache("cag"); }); bt("🗑️",()=>{ if(confirm("Supprimer « "+a.t+" » ?")){ L.splice(L.indexOf(a),1); dpSave(); cabTache("cag"); } }); d.appendChild(r); return d; };
+  const tri=cabAgTri(L), fut=tri.filter(a=>a.date>=auj), pas=tri.filter(a=>a.date<auj);
+  if(!fut.length) cvP(z,"Aucun rendez-vous à venir. Touchez « ➕ Nouveau rendez-vous ou tâche ».","color:inherit;margin-top:10px");
+  let jour=""; fut.forEach(a=>{ if(a.date!==jour){ jour=a.date; z.appendChild(cvEl("div",{className:"cab-day",textContent:(a.date===auj?"Aujourd’hui – ":a.date===dem?"Demain – ":"")+cabLong(a.date)})); } z.appendChild(item(a)); });
+  if(pas.length){ const dp=cvEl("details"); dp.innerHTML="<summary style='cursor:pointer;padding:8px 0;color:#555'>Passés ("+pas.length+")</summary>"; pas.slice().reverse().slice(0,60).forEach(a=>{ const t=cvEl("div",{className:"cab-day",textContent:cabLong(a.date)}); t.style.fontSize=".85rem"; dp.appendChild(t); dp.appendChild(item(a)); }); z.appendChild(dp); } }
+/* ---------- ordres de mission (module « Délivrer un document » de la direction) ---------- */
+function cabMission(){ try{ dlvVue(true); setTimeout(()=>{ const b=[...document.querySelectorAll(".dlz .tuile")].find(x=>/Ordre de mission/i.test(x.textContent)); if(b) b.click(); },60); }catch(e){ alert("Module indisponible : "+(e&&e.message||e)); } }
+/* ---------- branchements ---------- */
+(function(){ try{
+  DNIV.min.esp.unshift(["min","🇧🇫 Cabinet du Ministre","Réservé au Ministre : code personnel remis par le concepteur"]); DROLES.min.min="Ministre"; if(NIV==="min") dpRoles();
+  const l0=dpLogin; dpLogin=function(role,info){ if(NIV==="min"&&role==="min"&&!ecOk()&&!D.comptes.some(c=>!c.off&&c.role==="min")){ const z=dpVue("Cabinet du Ministre",[nv().t,()=>dpAccueil(NIV)]); cabStyle(); const h=cvEl("div",{className:"cab-hero"}); h.innerHTML=CAB_STAR+"<small>BURKINA FASO</small><h2>Cabinet du Ministre</h2><p>Espace réservé au Ministre.</p>"; z.appendChild(h); cvP(z,"Cet espace s’ouvre avec le <b>code personnel du Ministre</b>, remis en main propre par le concepteur de SysGEPS-BF. Touchez d’abord le lien reçu, puis tapez le code.","color:inherit"); const ta=cvInp(z,"Collez ici le message reçu (lien d’accès)","",()=>{},{area:1}); cvBtn(z,"Lire le message",()=>{ const m=(ta.value||"").match(/#dpacc=([A-Za-z0-9_-]+)/); const o=m&&b64d(m[1]); if(!o||o.app!=="dpacc"){ dpMsg("Je ne trouve pas l’accès dans ce message.",false); return; } dpNiveau(o.niv||"min"); dpRecevoirAcces(o); },"gold"); return; } return l0.apply(this,arguments); };
+  const m0=dpMenu; dpMenu=function(){ if(cabRoleMin()) return cabAccueil(); return m0.apply(this,arguments); };
+  const c0=dpComptes; dpComptes=function(z){ c0.apply(this,arguments); try{ const me=dpCpt(); if(NIV!=="min"||!me||!me.concepteur) return; cabStyle(); const st={nom:"",tel:""}; const box=cvEl("div",{className:"card"}); box.style.cssText="padding:12px;margin:12px 0;border:2px solid #c9971f"; z.insertBefore(box,z.children[1]||null);
+      box.appendChild(cvEl("h3",{textContent:"🇧🇫 Code du Ministre (réservé au concepteur)"})).style.cssText="margin:0 0 6px;color:#13294b";
+      const ex=D.comptes.find(c=>!c.off&&c.role==="min"); cvP(box,ex?"Compte actuel : <b>"+cabEsc(ex.nom)+"</b>"+(ex.tel?" · "+cabEsc(ex.tel):"")+". Un nouveau compte remplace l’ancien.":"Créez le compte du Ministre. Le code part dans WhatsApp ; remettez-le aussi en main propre.","color:inherit");
+      cvInp(box,"Nom et prénom du Ministre","",v=>st.nom=v,{ph:"ex. OUEDRAOGO Jean"}); cvInp(box,"Téléphone (WhatsApp) du Ministre","",v=>st.tel=v,{ph:"ex. 70 00 00 00",im:"tel"});
+      cvBtn(box,"🔐 Créer le code du Ministre",()=>{ const nom=st.nom.replace(/\s+/g," ").trim(); if(!nom){ dpMsg("Écrivez le nom du Ministre.",false); return; } D.comptes.filter(c=>c.role==="min").forEach(c=>{ c.off=true; c.maj=Date.now(); }); const code=lxvCode4(); const c={id:uid(),nom,tel:st.tel.trim(),role:"min",ch:pinH(code),maj:Date.now()}; D.comptes.push(c); D.meta.minNom=nom; dpSave(); dpTache("dcomptes","Personnel de la direction et codes"); dpEnvoyerAcces(c,code); },"gold"); }catch(e){} };
+  const r0=kibRelayer; kibRelayer=function(o){ try{ if(o&&o.cib){ const N=kibNoeud(o.to); if(N&&N.lv===2&&Array.isArray(o.cib.prov)&&o.cib.prov.length&&!(Array.isArray(o.cib.et)&&o.cib.et.length)){ const me=cabProvDe((N.d&&N.d.meta&&(N.d.meta.prov||N.d.meta.nom))||""); if(me&&!o.cib.prov.includes(me.prov)) return; } } }catch(e){} return r0.apply(this,arguments); };
+}catch(e){ console.log("cabinet",e); } })();
+
 try{ const im=sessionStorage.getItem("moy-info"); if(im){ sessionStorage.removeItem("moy-info"); setTimeout(()=>alert(im),300); } }catch(e){}
 })();
 </script>
