@@ -241,7 +241,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 10/12/2026 (J)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 10/12/2026 (K)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -7528,7 +7528,7 @@ function renderPeda(){ const z=$("pgZone"); if(!z) return; z.innerHTML=""; $("pg
   if(S.mode==="admin") return pgDirVue(z);
   const C=pgMesCours(); if(!C.length){ finH(z,"📚 Volet pédagogique"); cvP(z,"Vos classes et vos matières ne sont pas encore connues : demandez à l’administration de vous renvoyer votre accès.","color:#b3261e;font-weight:700"); return; }
   if(!PGV.cl||!C.some(([c,m])=>c===PGV.cl&&m===PGV.mat)){ PGV.cl=C[0][0]; PGV.mat=C[0][1]; }
-  const V={sea:pgSeanceVue,prog:pgProgVue,dev:pgDevVue,liste:pgListeVue,edt:pgEdtVue,ins:pgInsVue}; if(V[PGV.vue]) return V[PGV.vue](z);
+  const V={sea:pgSeanceVue,prog:pgProgVue,dev:pgDevVue,liste:pgListeVue,edt:pgEdtVue,ins:pgInsVue,en:enVue}; if(V[PGV.vue]) return V[PGV.vue](z);
   finH(z,"📚 Volet pédagogique");
   const AR=pgAremplir(); if(AR.length){ const bx=cvEl("div",{className:"card"}); bx.style.cssText="border:2px solid var(--gold);padding:8px 10px;margin-bottom:10px"; bx.appendChild(cvEl("b",{textContent:"📝 Séances à remplir ("+AR.length+")"}));
     AR.slice(-8).reverse().forEach(c=>{ const r=cvEl("div"); r.style.cssText="display:flex;gap:6px;margin-top:6px"; const b=cvEl("button",{className:"tuile",textContent:pgJour(c.d)+" · "+pgHFr(c.h1)+" à "+pgHFr(c.h2)+" · "+c.cl+" – "+c.mat}); b.style.cssText="margin:0;padding:8px 10px;font-size:.9rem;flex:1"; b.onclick=()=>pgNouvelle(c);
@@ -7542,13 +7542,161 @@ function renderPeda(){ const z=$("pgZone"); if(!z) return; z.innerHTML=""; $("pg
   ceGros(z,"📖","Mon cahier de texte","Les séances déjà validées, en PDF",go("liste"));
   ceGros(z,"📈","Ma progression","PDF ou photo – "+(P.prog.some(x=>x.cl===PGV.cl&&x.mat===PGV.mat)?"✓ déposée":"pas encore déposée"),go("prog"));
   ceGros(z,"📄","Mes devoirs","Photos ou PDF du sujet (recto-verso)",go("dev"));
+  if(C.some(([c,m])=>/ANGLAIS|ENGLISH/.test(norm(m)))) ceGros(z,"📘","My English Class","Leçons, fiches complètes et devoirs d’anglais prêts · PDF à votre en-tête",()=>{ ENV.sea=false; ENV.u=null; ENV.doc=null; go("en")(); },true);
   ceGros(z,"🗓️","Mon emploi du temps",pgEdt().length?pgEdt().length+" cours":"Pas encore mis",go("edt"));
   const nI=(P.ins||[]).length; ceGros(z,"🔍","Partager avec l’inspecteur",nI?nI+" visite(s) ou appréciation(s) reçue(s)":"Cahier de texte, cahier d’absence, emploi du temps",go("ins"));
   cvP(z,att?"⏳ "+att+" envoi(s) en attente : ils partent tout seuls dès qu’il y a Internet.":"✓ Tout est parti chez le Directeur.",att?"color:#8a5a00":"color:#1f7a4d");
   if(att&&!pgNet()) riBtn(z,"📲 Pas d’Internet pour l’application : envoyer par WhatsApp",()=>pgSecoursWa()); }
+/* ===== MY ENGLISH CLASS (C) : leçons, fiches pour l'inspecteur et devoirs d'anglais, en-tête de chaque établissement, PDF avec QR signé ===== */
+const EN_COL={"6e":["#1f7a4d","#e7f5ee"],"5e":["#1565c0","#e8f0fc"],"4e":["#c45f00","#fdf0e3"],"3e":["#7b1fa2","#f4e9f8"]};
+const EN_TAB=[["L","📗","My Lessons","Fiches de séance (55 mn)"],["I","🧑‍🏫","Lesson plans","Fiches complètes pour l’inspecteur"],["T","📝","My Tests","Devoirs et corrigés"]];
+const ENV={cl:"",u:null,tab:"L",i:0,sea:false}; const EN_MEM={};
+function enCol(cl){ return EN_COL[String(cl||"").slice(0,2)]||["#13294b","#eef2f8"]; }
+async function enGet(f){ if(EN_MEM[f]) return EN_MEM[f]; let j=null;
+  try{ const r=await fetch("en/"+f,{cache:"no-cache"}); if(r.ok){ j=await r.json(); try{ await idbSet(PFX+"en:"+f,j); }catch(e){} } }catch(e){}
+  if(!j){ try{ j=await idbGet(PFX+"en:"+f); }catch(e){} }
+  if(j) EN_MEM[f]=j; return j; }
+function enCss(){ if($("enCss")) return; const s=document.createElement("style"); s.id="enCss"; s.textContent=`
+.enCls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
+.enCls button{border:0;border-radius:16px;padding:16px 10px;color:#fff;font-weight:900;font-size:1.5rem;box-shadow:0 3px 10px rgba(0,0,0,.18);cursor:pointer;line-height:1.1}
+.enCls button small{display:block;font-size:.78rem;font-weight:600;opacity:.92;margin-top:4px}
+.enCls button[aria-pressed=true]{outline:4px solid var(--gold,#c9a227);outline-offset:2px}
+.enBan{border-radius:16px;padding:14px 14px 12px;color:#fff;margin:6px 0 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.enBan b{display:block;font-size:1.15rem;letter-spacing:.3px}.enBan span{font-size:.85rem;opacity:.95}
+.enUnit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;padding:12px;margin:7px 0;cursor:pointer;color:#1a1a1a;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.enUnit .n{flex:none;width:46px;height:46px;border-radius:50%;color:#fff;font-weight:900;font-size:1.2rem;display:flex;align-items:center;justify-content:center}
+.enUnit b{display:block;font-size:1rem}.enUnit span{font-size:.8rem;color:#444}
+.enTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
+.enTabs button{border:2px solid transparent;border-radius:12px;padding:9px 4px;font-weight:800;font-size:.82rem;cursor:pointer;background:#f1f1f1;color:#333}
+.enTabs button[aria-pressed=true]{color:#fff}
+.enItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;color:#1a1a1a;border:1px solid #e2e2e2;border-left:6px solid;border-radius:12px;padding:10px;margin:6px 0;cursor:pointer}
+.enItem i{font-style:normal;flex:none;min-width:30px;height:30px;border-radius:9px;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.enItem b{font-size:.93rem}.enItem small{display:block;color:#555;font-size:.78rem;margin-top:2px}
+.enBar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.enBar button{flex:1;min-width:110px;margin:0}
+.enSheet{background:#fff;color:#111;border-radius:6px;padding:14px 12px;box-shadow:0 2px 12px rgba(0,0,0,.18);font-family:"Times New Roman",Times,serif;font-size:1.02rem;line-height:1.42;overflow-wrap:anywhere}
+.enSheet .hd{display:grid;grid-template-columns:1fr auto;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:8px;font-size:.9rem}
+.enSheet .hd b.cl{font-size:1.25rem}.enSheet .hd .r{text-align:right}
+.enSheet .tt{text-align:center;font-weight:700}
+.enSheet h1{font-size:1.12rem;text-align:center;margin:10px 0 6px;text-decoration:underline}
+.enSheet h2{font-size:1.06rem;margin:14px 0 6px;padding:6px 8px;border-radius:6px;color:#fff}
+.enSheet h3{font-size:1rem;margin:12px 0 4px;text-decoration:underline}
+.enSheet p{margin:5px 0}.enSheet ul,.enSheet ol{margin:4px 0;padding-left:22px}.enSheet li{margin:2px 0}
+.enSheet table{border-collapse:collapse;width:100%;margin:6px 0;font-size:.93rem;table-layout:auto}.enSheet .tw{overflow-x:auto;margin:6px 0}
+.enSheet th,.enSheet td{border:1px solid #333;padding:4px 5px;vertical-align:top;text-align:left;white-space:normal!important;word-break:normal;overflow-wrap:anywhere;min-width:0!important;max-width:none!important;color:#111}
+.enSheet th{background:#f3f3f3}
+.enSheet blockquote{margin:8px 0;padding:8px 10px;border:2px solid #111;border-radius:4px;background:#fffdf3}
+.enSheet .cx{margin:8px 0;padding:6px 10px;border-radius:8px;border:2px solid}
+.enSheet .cx.rule{border-color:#111;background:#fff}
+.enSheet .cx.cdt{border-color:#c9a227;background:#fffaf0}
+.enSheet .cx.note{border-color:#888;background:#f7f7f7;font-size:.92rem}
+.enSheet .cx.hw{border-color:#1f7a4d;background:#f1faf5}
+.enSheet hr{border:0;border-top:1px dashed #999;margin:12px 0}
+`; document.head.appendChild(s); }
+/* --- lecture du format des fiches (markdown simple) --- */
+function enNet(t){ return String(t||"").replace(/\\"/g,"\""); }
+function enRuns(t){ const R=[]; let b=0,i=0; enNet(t).split(/(\*\*\*|\*\*|\*|`)/).forEach(x=>{ if(x==="***"){ b^=1; i^=1; } else if(x==="**") b^=1; else if(x==="*") i^=1; else if(x==="`"){} else if(x) R.push({t:x,b,i}); }); return R; }
+function enInl(t){ return enRuns(t).map(r=>{ let h=regX(r.t); if(r.i) h="<i>"+h+"</i>"; if(r.b) h="<b>"+h+"</b>"; return h; }).join(""); }
+function enCx(l){ const s=l.replace(/^\s*(\d+\.|-)\s*/,"").replace(/\*/g,"").trim().toLowerCase();
+  if(/^cahier de texte/.test(s)) return "cdt"; if(/^note (enseignant|pour l)/.test(s)) return "note"; if(/^(homework|devoir de maison)/.test(s)) return "hw"; if(/^i draw the rule/.test(s)) return "rule"; return ""; }
+function enBlocs(md){ const L=String(md||"").replace(/\r/g,"").split("\n"), B=[]; let i=0;
+  const cell=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+  while(i<L.length){ const l=L[i];
+    if(!l.trim()){ B.push({k:"gap"}); i++; continue; }
+    if(/^\s*---+\s*$/.test(l)){ B.push({k:"hr"}); i++; continue; }
+    const h=l.match(/^(#{1,4})\s+(.*)$/); if(h){ B.push({k:"h"+Math.min(3,h[1].length),t:h[2]}); i++; continue; }
+    if(/^\s*\|/.test(l)){ const rows=[]; while(i<L.length&&/^\s*\|/.test(L[i])){ if(!/^\s*\|?\s*:?-{2,}/.test(L[i])) rows.push(cell(L[i])); i++; } B.push({k:"tab",rows}); continue; }
+    if(/^\s*>/.test(l)){ const q=[]; while(i<L.length&&/^\s*>/.test(L[i])){ q.push(L[i].replace(/^\s*>\s?/,"")); i++; } B.push({k:"q",lines:q}); continue; }
+    const li=l.match(/^(\s*)(-|\d+\.|[a-e]\.)\s+(.*)$/); if(li){ B.push({k:"li",lv:li[1].length>=2?1:0,m:li[2]==="-"?"•":li[2],t:li[3],cx:enCx(l)}); i++; continue; }
+    B.push({k:"p",t:l.trim(),cx:enCx(l)}); i++; }
+  /* regroupe les encadrés (règle, cahier de texte, note, devoir) avec ce qui les suit tout de suite */
+  const O=[]; for(let j=0;j<B.length;j++){ const b=B[j]; if(b.cx){ const g={k:"cx",cx:b.cx,kids:[b]}; if(b.cx!=="note"&&b.cx!=="hw") while(j+1<B.length&&["li","tab","q"].includes(B[j+1].k)&&!(B[j+1].cx)){ g.kids.push(B[++j]); } O.push(g); } else O.push(b); }
+  return O; }
+function enHtml(md,col){ const one=b=>{ switch(b.k){ case "gap": return ""; case "hr": return "<hr>";
+    case "h1": return "<h1>"+enInl(b.t)+"</h1>"; case "h2": return "<h2 style='background:"+col+"'>"+enInl(b.t)+"</h2>"; case "h3": return "<h3>"+enInl(b.t)+"</h3>";
+    case "tab": return "<div class='tw'><table>"+b.rows.map((r,i)=>"<tr>"+r.map(c=>(i?"<td>":"<th>")+enInl(c)+(i?"</td>":"</th>")).join("")+"</tr>").join("")+"</table></div>";
+    case "q": return "<blockquote>"+b.lines.map(x=>enInl(x)).join("<br>")+"</blockquote>";
+    case "li": return "<div style='margin:2px 0 2px "+(b.lv?34:12)+"px;text-indent:-12px'>"+regX(b.m)+" "+enInl(b.t)+"</div>";
+    case "cx": return "<div class='cx "+b.cx+"'>"+b.kids.map(one).join("")+"</div>";
+    default: return "<p>"+enInl(b.t)+"</p>"; } };
+  return enBlocs(md).map(one).join(""); }
+/* --- en-tête : celui de l'établissement et du professeur qui ouvre la fiche (jamais modifiable ici) --- */
+function enEnt(cl){ let et=""; try{ et=joliEtab(); }catch(e){} const nom=(typeof CPT!=="undefined"&&CPT&&CPT.nom)||(S.doc&&S.doc.prof)||"";
+  return {et:et||"Établissement",cl:cl,prof:nom}; }
+/* --- vues --- */
+function enVue(z){ enCss(); if(ENV.u!=null) return ENV.doc!=null?enDocVue(z):enUnitVue(z); return enMainVue(z); }
+async function enMainVue(z){ finRet(z,ENV.sea?"Retour à la séance":"Volet pédagogique",()=>{ PGV.vue=ENV.sea?"sea":"main"; ENV.sea=false; renderPeda(); });
+  const ban=cvEl("div",{className:"enBan"}); ban.style.background="linear-gradient(135deg,#13294b,#2c4f86)"; ban.innerHTML="<b>📘 My English Class</b><span>Lessons, lesson plans and tests — Pupil’s Book first · 6e to 3e</span>"; z.appendChild(ban);
+  if(ENV.sea) cvP(z,"Choisissez la séance : son « Texte » et ses « Exercices à faire » iront dans votre cahier de texte.","color:#8a5a00;font-weight:700");
+  if(!ENV.cl){ const m=String(PGV.cl||"").match(/[3-6]e/); ENV.cl=m?m[0]:"6e"; }
+  const g=cvEl("div",{className:"enCls"}); ["6e","5e","4e","3e"].forEach(c=>{ const b=cvEl("button"); const k=enCol(c); b.style.background="linear-gradient(135deg,"+k[0]+","+k[0]+"cc)"; b.innerHTML=c+"<small>"+({"6e":"Sixième","5e":"Cinquième","4e":"Quatrième","3e":"Troisième"})[c]+"</small>"; b.setAttribute("aria-pressed",c===ENV.cl); b.onclick=()=>{ ENV.cl=c; renderPeda(); }; g.appendChild(b); }); z.appendChild(g);
+  const w=cvEl("div"); z.appendChild(w); w.appendChild(cvEl("p",{className:"help",textContent:"Chargement…"}));
+  const I=await enGet("index.json"); w.innerHTML=""; const L=(I&&I.units||[]).filter(x=>x.cl===ENV.cl).sort((a,b)=>a.u-b.u), k=enCol(ENV.cl);
+  if(!I){ cvP(w,"Pas encore de contenu sur ce téléphone : ouvrez une fois cette page avec Internet. Ensuite, tout marche sans réseau.","color:#b3261e;font-weight:700"); return; }
+  if(!L.length){ cvP(w,"Les leçons de la "+ENV.cl+" arrivent bientôt.","color:#8a5a00"); return; }
+  L.forEach(u=>{ const b=cvEl("button",{className:"enUnit"}); b.style.background=k[1]; const n=(u.n||{}); b.innerHTML="<span class='n' style='background:"+k[0]+"'>"+u.u+"</span><div><b>Unit "+u.u+" — "+regX(u.t)+"</b><span>"+[n.L?n.L+" séances":"",n.I?n.I+" fiches complètes":"",n.T?n.T+" devoirs":""].filter(Boolean).join(" · ")+(u.p?" · Book "+regX(u.p):"")+"</span></div>"; b.onclick=()=>{ ENV.u=u.u; ENV.f=u.f; ENV.doc=null; ENV.tab=n.L?"L":n.I?"I":"T"; renderPeda(); window.scrollTo(0,0); }; w.appendChild(b); }); }
+async function enUnitVue(z){ finRet(z,"My English Class – "+ENV.cl,()=>{ ENV.u=null; renderPeda(); window.scrollTo(0,0); }); const k=enCol(ENV.cl), P=await enGet(ENV.f);
+  if(!P){ cvP(z,"Cette unit n’est pas encore sur ce téléphone : ouvrez-la une fois avec Internet.","color:#b3261e;font-weight:700"); return; }
+  const ban=cvEl("div",{className:"enBan"}); ban.style.background="linear-gradient(135deg,"+k[0]+","+k[0]+"bb)"; ban.innerHTML="<b>"+regX(ENV.cl)+" · Unit "+P.u+" — "+regX(P.t)+"</b><span>"+regX(P.book||"")+"</span>"; z.appendChild(ban);
+  const tb=cvEl("div",{className:"enTabs"}); EN_TAB.forEach(([id,ic,t])=>{ const n=(P[id]||[]).length; const b=cvEl("button",{textContent:ic+" "+t+(n?" ("+n+")":"")}); b.setAttribute("aria-pressed",ENV.tab===id); if(ENV.tab===id){ b.style.background=k[0]; } b.disabled=!n; if(!n) b.style.opacity=".45"; b.onclick=()=>{ ENV.tab=id; renderPeda(); }; tb.appendChild(b); }); z.appendChild(tb);
+  const T=EN_TAB.find(x=>x[0]===ENV.tab); cvP(z,T[3],"margin:0 0 4px;color:#555");
+  (P[ENV.tab]||[]).forEach((d,i)=>{ const b=cvEl("button",{className:"enItem"}); b.style.borderLeftColor=k[0]; b.innerHTML="<i style='background:"+k[0]+"'>"+(i+1)+"</i><div><b>"+enInl(d.t)+"</b>"+(d.s?"<small>"+enInl(d.s)+"</small>":"")+"</div>"; b.onclick=()=>{ ENV.doc=i; renderPeda(); window.scrollTo(0,0); }; z.appendChild(b); }); }
+function enCdt(md){ const L=String(md||"").split("\n"); let tx="",ex=""; L.forEach(l=>{ const a=l.replace(/\*/g,"").replace(/^\s*-\s*/,"").trim(); let m=a.match(/^Texte\s*:\s*(.*)$/i); if(m) tx=m[1]; m=a.match(/^Exercices à faire\s*:\s*(.*)$/i); if(m) ex=m[1]; }); return {tx:enNet(tx),ex:enNet(ex)}; }
+async function enDocVue(z){ const k=enCol(ENV.cl), P=await enGet(ENV.f); if(!P){ ENV.doc=null; return enUnitVue(z); } const L=P[ENV.tab]||[], d=L[ENV.doc]; if(!d){ ENV.doc=null; return enUnitVue(z); }
+  finRet(z,"Unit "+P.u+" — "+(EN_TAB.find(x=>x[0]===ENV.tab)||[])[2],()=>{ ENV.doc=null; renderPeda(); window.scrollTo(0,0); });
+  const bar=cvEl("div",{className:"enBar"}), msg=cvEl("p",{className:"msg"});
+  const bP=cvEl("button",{className:"btn",textContent:"⬇️ PDF"}); bP.onclick=()=>enPdf(P,d,msg); bar.appendChild(bP);
+  const C=enCdt(d.md); if(ENV.tab==="L"&&C.tx){ const bc=cvEl("button",{className:"btn alt",textContent:"📝 Mettre dans mon cahier de texte"}); bc.onclick=()=>enVersCahier(C,msg); bar.appendChild(bc); }
+  if(ENV.doc>0){ const b=cvEl("button",{className:"btn alt",textContent:"◀ Précédente"}); b.onclick=()=>{ ENV.doc--; renderPeda(); window.scrollTo(0,0); }; bar.appendChild(b); }
+  if(ENV.doc<L.length-1){ const b=cvEl("button",{className:"btn alt",textContent:"Suivante ▶"}); b.onclick=()=>{ ENV.doc++; renderPeda(); window.scrollTo(0,0); }; bar.appendChild(b); }
+  z.append(bar,msg);
+  const H=enEnt(ENV.cl), sh=cvEl("div",{className:"enSheet"});
+  sh.innerHTML="<div class='hd'><div><b>"+regX(H.et.toUpperCase())+"</b><br>Subject: English</div><div class='r'><b class='cl'>CLASS: "+regX(ENV.cl)+"</b><br>Teacher: "+regX(H.prof||"…")+"</div></div>"+
+    "<div class='tt' style='color:"+k[0]+"'>UNIT "+P.u+" — "+regX(String(P.t).toUpperCase())+"</div>"+enHtml(d.md,k[0]);
+  z.appendChild(sh); }
+function enVersCahier(C,msg){ const mine=pgMesCours().filter(([c,m])=>ncl(c).startsWith(ENV.cl)&&/ANGLAIS|ENGLISH/.test(norm(m)));
+  if(ENV.sea&&PGV.f){ PGV.f.cont=C.tx; if(C.ex) PGV.f.trav=C.ex; ENV.sea=false; ENV.u=null; ENV.doc=null; PGV.vue="sea"; renderPeda(); window.scrollTo(0,0); pgMsg("✓ Texte et exercices mis dans la séance : vérifiez, puis validez.",1); return; }
+  if(!mine.length){ msg.className="msg bad"; msg.textContent="Vous n’avez pas de classe de "+ENV.cl+" en anglais dans votre emploi du temps."; return; }
+  const c=pgEdt().find(c=>c.j===pgJr(finToday())&&mine.some(([x])=>x===c.cl))||{}; PGV.cl=c.cl||mine[0][0]; PGV.mat=mine.find(([x])=>x===PGV.cl)[1];
+  PGV.f={d:finToday(),h1:c.h1||"07:00",h2:c.h2||"09:00",tit:"",cont:C.tx,trav:C.ex,pour:"",cor:"",abs:{},mo:{},ok:false}; ENV.u=null; ENV.doc=null; PGV.vue="sea"; renderPeda(); window.scrollTo(0,0); pgMsg("✓ Nouvelle séance remplie depuis My English Class : vérifiez la date et les heures, puis validez.",1); }
+/* --- PDF noir et blanc, même présentation, en-tête du professeur, QR signé (anti-partage) --- */
+const EN_HW={r:"278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,556,556,556,222,556,333,1000,556,556,333,1000,667,333,1000,556,611,556,556,222,222,333,333,350,556,1000,333,1000,500,333,944,556,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500",b:"278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,556,556,556,278,556,500,1000,556,556,333,1000,667,333,1000,556,611,556,556,278,278,500,500,350,556,1000,333,1000,556,333,944,556,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556"};
+function enTw(t,sz,f){ const k=(f===true||f==="bi")?"b":"r"; if(!EN_HW[k+"a"]) EN_HW[k+"a"]=EN_HW[k].split(",").map(Number); const A=EN_HW[k+"a"]; let w=0; for(const ch of String(t)){ let c=ch in WIN?WIN[ch]:ch.charCodeAt(0); if(c<32||c>255) c=63; w+=A[c-32]||556; } return w*sz/1000; }
+function enPdfTxt(t){ return enNet(t).replace(/→/g,"->").replace(/←/g,"<-").replace(/≠/g,"<>").replace(/−/g,"-").replace(/≈/g,"~").replace(/✓/g,"v").replace(/[←-⇿☀-➿\u{1F000}-\u{1FAFF}️]/gu,"").replace(/[  ]/g," "); }
+function enPdf(P,d,msg){ try{ const pdf=PDF(), H=enEnt(ENV.cl), M=42, W0=595.28-2*M, BOT=800; let y=0;
+  const np=()=>{ pdf.page(); y=40; pdf.text(M,y,H.et+" · English · "+ENV.cl,8,false); pdf.text(595.28-M,y,"Unit "+P.u+" — "+P.t,8,false,"right"); pdf.line(M,y+4,595.28-M,y+4,0.4); y+=20; };
+  const room=h=>{ if(y+h>BOT) np(); };
+  const font=r=>r.b&&r.i?"bi":r.b?true:r.i?"i":false;
+  /* découpe des morceaux (gras / italique) en lignes */
+  const wrap=(runs,wd,sz)=>{ const lines=[[]]; let x=0; runs.forEach(r=>{ const f=font(r); enPdfTxt(r.t).split(/(\s+)/).forEach(w=>{ if(!w) return; const sp=/^\s+$/.test(w); const ww=enTw(sp?" ":w,sz,f);
+      if(!sp&&x+ww>wd&&x>0){ lines.push([]); x=0; } if(sp&&x===0) return; lines[lines.length-1].push({t:sp?" ":w,f,w:ww}); x+=ww; }); }); return lines; };
+  /* une ligne = des morceaux de même police écrits d'un seul tenant (espaces gérés par le lecteur PDF) */
+  const seg=ln=>{ const G=[]; ln.forEach(a=>{ const g=G[G.length-1]; if(g&&g.f===a.f){ g.t+=a.t; g.w+=a.w; } else G.push({t:a.t,f:a.f,w:a.w}); }); return G; };
+  const put=(ln,x,yy,sz)=>{ seg(ln).forEach(g=>{ const t=g.t.replace(/\s+$/,""); if(t.trim()) pdf.text(x,yy,t,sz,g.f); x+=g.w; }); };
+  const draw=(lines,x0,sz,lh,al)=>{ lines.forEach(ln=>{ room(lh); let x=x0; if(al==="center"){ const t=ln.reduce((s,a)=>s+a.w,0); x=x0+(W0-t)/2; } put(ln,x,y+sz*0.92,sz); y+=lh; }); };
+  const para=(t,o)=>{ o=o||{}; const sz=o.sz||10.5, x0=M+(o.ind||0); const runs=enRuns(t).map(r=>o.b?Object.assign({},r,{b:1}):r); draw(wrap(runs,W0-(o.ind||0),sz),x0,sz,sz*1.32,o.al); };
+  const table=(rows,x0,wd)=>{ const n=Math.max(...rows.map(r=>r.length)); const len=c=>Math.min(60,Math.max(6,...rows.map(r=>enPdfTxt(r[c]||"").length))); const tot=[...Array(n).keys()].reduce((s,c)=>s+len(c),0); const cw=[...Array(n).keys()].map(c=>wd*len(c)/tot); const sz=9.5,lh=12;
+    rows.forEach((r,ri)=>{ const cells=cw.map((w,c)=>wrap(enRuns(r[c]||"").map(x=>ri===0?Object.assign({},x,{b:1}):x),w-6,sz)); const h=Math.max(...cells.map(c=>c.length))*lh+5; if(y+h>BOT) np();
+      if(ri===0) pdf.box(x0,y-1,wd,h,[0.93,0.93,0.93]); let x=x0; cells.forEach((c,ci)=>{ let yy=y+sz+1; c.forEach(ln=>{ put(ln,x+3,yy,sz); yy+=lh; }); pdf.rect(x,y-1,cw[ci],h); x+=cw[ci]; }); y+=h; }); y+=6; };
+  const boxed=(fn)=>{ const pg=pdf.nb_(), y0=y; y+=5; fn(); y+=3; if(pdf.nb_()===pg) pdf.rect(M-5,y0,W0+10,y-y0); y+=7; };
+  const one=b=>{ switch(b.k){ case "gap": y+=4; break; case "hr": room(10); pdf.line(M,y,M+W0,y,0.3); y+=10; break;
+    case "h1": room(30); y+=6; para(b.t,{sz:13,b:1,al:"center"}); y+=4; break;
+    case "h2": room(34); y+=8; para(b.t,{sz:11.5,b:1}); pdf.line(M,y+1,M+W0,y+1,0.8); y+=6; break;
+    case "h3": room(26); y+=6; para(b.t,{sz:11,b:1}); y+=2; break;
+    case "tab": room(30); table(b.rows,M,W0); break;
+    case "q": room(30); boxed(()=>b.lines.forEach(l=>para(l,{ind:6}))); break;
+    case "li": para(b.m+" "+b.t,{ind:b.lv?28:10}); break;
+    case "cx": room(40); boxed(()=>b.kids.forEach(one)); break;
+    default: para(b.t); } };
+  np(); pdf.text(M,y,H.et.toUpperCase(),10.5,true); pdf.text(595.28-M,y,"CLASS: "+ENV.cl,15,true,"right"); y+=15; pdf.text(M,y,"Subject: English",10,false); pdf.text(595.28-M,y,"Teacher: "+(H.prof||"…"),10,false,"right"); y+=6; pdf.line(M,y,595.28-M,y,1.2); y+=18;
+  pdf.text(297.64,y,"UNIT "+P.u+" — "+enPdfTxt(String(P.t).toUpperCase()),11.5,true,"center"); y+=4;
+  enBlocs(d.md).forEach(one);
+  pdf.qrTitre=enPdfTxt(String(d.t).replace(/\*/g,"")).slice(0,90); pdf.qrInfo=["Délivré à : "+(H.prof||"?"),H.et,"Classe : "+ENV.cl+" · Unit "+P.u];
+  const nm=(ENV.cl+" U"+P.u+" - "+String(d.t).replace(/\*/g,"")).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,90)+".pdf";
+  telecharger(nm,pdf.blob(pdf.qrTitre,H.prof||H.et),msg,"✓ PDF prêt : "+nm); }
+  catch(e){ msg.className="msg bad"; msg.textContent="PDF impossible : "+e.message; } }
 function pgSeanceVue(z){ finRet(z,"Volet pédagogique",()=>{ PGV.vue="main"; renderPeda(); }); if(!PGV.f){ const c=pgEdt().find(c=>c.j===pgJr(finToday())&&c.cl===PGV.cl&&c.mat===PGV.mat); PGV.f={d:finToday(),h1:c?c.h1:"07:00",h2:c?c.h2:"09:00",tit:"",cont:pgSuite(PGV.cl,PGV.mat),trav:"",pour:"",cor:"",abs:{},mo:{},ok:false}; } const f=PGV.f;
   if(!sigLire()) cvP(z,"✍️ Pour que votre signature se pose toute seule dans chaque case du cahier : une seule fois, menu > <b>Mon cachet et ma signature</b> (photo de votre signature sur une feuille blanche).","color:#8a5a00");
-  finH(z,"📝 "+PGV.cl+" – "+PGV.mat); const lab=t=>z.appendChild(cvEl("label",{textContent:t}));
+  finH(z,"📝 "+PGV.cl+" – "+PGV.mat); const lab=t=>z.appendChild(cvEl("label",{textContent:t})); if(/ANGLAIS|ENGLISH/.test(norm(PGV.mat))){ const be=cvBtn(z,"📘 Remplir depuis My English Class",()=>{ ENV.sea=true; ENV.u=null; ENV.doc=null; const m=String(PGV.cl).match(/[3-6]e/); if(m) ENV.cl=m[0]; PGV.vue="en"; renderPeda(); window.scrollTo(0,0); }); be.style.marginBottom="8px"; }
   lab("Date"); const d=cvEl("input",{type:"date",value:f.d,max:finToday()}); d.onchange=()=>f.d=d.value; z.appendChild(d);
   const w=cvEl("div"); w.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px"; const mk=(k,l)=>{ const c=cvEl("div"); c.appendChild(cvEl("label",{textContent:l})); const s=cvEl("select"); pgHeures.forEach(h=>s.appendChild(cvEl("option",{value:h,textContent:pgHFr(h)}))); s.value=f[k]; s.onchange=()=>{ f[k]=s.value; du.textContent="Durée : "+pgDur(pgMin(f.h1,f.h2)); }; c.appendChild(s); w.appendChild(c); }; mk("h1","De"); mk("h2","À"); z.appendChild(w);
   const du=cvEl("p",{textContent:"Durée : "+pgDur(pgMin(f.h1,f.h2))}); du.style.cssText="color:#b3261e;font-weight:800;font-size:1.1rem;margin:6px 0"; z.appendChild(du);
