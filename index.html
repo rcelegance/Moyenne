@@ -187,6 +187,7 @@ main h2{color:var(--esp)}
 .grp{color:var(--esp)!important;border-color:var(--esp)!important}
 .tuile{border-left:5px solid var(--esp)!important} .tuile .ic{color:var(--esp)}
 .esp{border-left:6px solid var(--c,#13294b)!important} .esp b{color:var(--c,#13294b)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .esp b{color:color-mix(in srgb,var(--c,#13294b) 30%,#ffffff)}}
 .esp[data-esp="admin"]{--c:#13294b} .esp[data-esp="pp"]{--c:#6a1b9a} .esp[data-esp="prof"]{--c:#1565c0} .esp[data-esp="vs"]{--c:#c2410c} .esp[data-esp="eco"]{--c:#1f7a4d} .esp[data-esp="ce"]{--c:#0f766e}
 .bienv{background:linear-gradient(160deg,#13294b,#0b1a33);color:#fff;border-radius:16px;padding:16px 12px;margin-top:8px;border-bottom:4px solid #c9971f}
 .bienv h2{color:#fff!important} .bienv .help{color:#f3d27a!important}
@@ -240,7 +241,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Économat</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 05/12/2026 (XCIX)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 10/12/2026 (B)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -2446,13 +2447,70 @@ async function sgRegEcrire(col,kid,champ,val){ const id=await srvIdent(); const 
 const sgCache=()=>{ try{ return JSON.parse(localStorage.getItem("moy-sgcache")||"{}"); }catch(e){ return {}; } };
 async function sgChaine(kid,prof){ prof=prof||0; if(prof>5) return {err:"chaîne trop longue"}; if(kid==="ROOT"){ const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB; return {ok:true,pl:{k:"ROOT",x:R0.x,y:R0.y,r:"root",n:"SysGEPS-BF (concepteur)"}}; }
   const C=sgCache(); let L=C[kid]?[C[kid]]:[]; let net=true; if(!L.length){ try{ L=await sgRegListe("certs",kid); }catch(e){ net=false; } }
+  if(!L.length){ try{ const G=await rgCharger(2); if(G&&G.c[kid]) L=G.c[kid].slice(); }catch(e){} } /* Firebase muet ou coupé : registre de secours (GitHub / copie du téléphone) */
   if(!L.length) return {err:net?"inconnu":"internet"};
   for(const c of L){ const z=sgCertLire(c); if(!z||z.pl.k!==kid) continue; const I=await sgChaine(z.pl.i,prof+1); if(!I.ok){ if(I.err==="internet") return I; continue; }
     if(!sgDroit(I.pl.r==="root"?null:I.pl,z.pl)) continue; if(!(await sgVerif(I.pl.x,I.pl.y,z.t,z.sig))) continue;
-    const res={ok:true,pl:z.pl,parent:I}; try{ const R=await sgRegListe("rev",kid); for(const rv of R){ const m=String(rv).match(/^(R1\.[A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) continue; const o=JSON.parse(new TextDecoder().decode(sgUnB64(m[1].slice(3)))); if(o.k!==kid) continue;
-        const qui=o.i===kid?z.pl:o.i===z.pl.i?I.pl:null; if(qui&&await sgVerif(qui.x,qui.y,m[1],m[2])){ res.rev=o.d; break; } } }catch(e){}
+    const res={ok:true,pl:z.pl,parent:I};
+    const rvVoir=async R=>{ for(const rv of R){ const m=String(rv).match(/^(R1\.[A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) continue; let o=null; try{ o=JSON.parse(new TextDecoder().decode(sgUnB64(m[1].slice(3)))); }catch(e){ continue; } if(!o||o.k!==kid) continue;
+        const qui=o.i===kid?z.pl:o.i===z.pl.i?I.pl:null; if(qui&&await sgVerif(qui.x,qui.y,m[1],m[2])){ res.rev=o.d; return true; } } return false; };
+    let rnet=true; try{ await rvVoir(await sgRegListe("rev",kid)); }catch(e){ rnet=false; }
+    if(!res.rev&&(RGX||!rnet)){ try{ const G=RGX||await rgCharger(); if(G&&G.r[kid]) await rvVoir(G.r[kid]); }catch(e){} }
     if(!res.rev){ C[kid]=c; try{ localStorage.setItem("moy-sgcache",JSON.stringify(C)); }catch(e){} } return res; }
   return {err:"faux"}; }
+/* ===== REGISTRE DE SECOURS (racine KOASAFANDE n° 2 pour les signatures) =====
+   Fichier « registre.txt » posé sur GitHub à côté de index.html : tous les certificats et révocations, signé par le concepteur.
+   Chaque téléphone en garde une copie : si Firebase est coupé (ou sans Internet), la vérification des QR continue. */
+const RG_URL=()=>window.__RG_URL||"https://rcelegance.github.io/Moyenne/registre.txt";
+let RGX=null, RG_P=null, RG_ESSAI=0;
+async function rgVerifier(txt){ const L=String(txt||"").replace(/\r/g,"").split("\n").filter(x=>x.length); if(L.length<3||L[0]!=="SYSGEPS-REGISTRE-1") return null;
+  const m=L[L.length-1].match(/^S (C1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+) ([A-Za-z0-9_-]+)$/); if(!m) return null; const body=L.slice(0,-1).join("\n");
+  const z=sgCertLire(m[1]); if(!z||z.pl.r!=="conc") return null; const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB;
+  if(!(await sgVerif(R0.x,R0.y,z.t,z.sig))) return null; if(!(await sgVerif(z.pl.x,z.pl.y,body,m[2]))) return null;
+  const dm=(L[1]||"").match(/^D (\S+)/), o={d:dm?dm[1]:"",c:{},r:{},n:0,nr:0};
+  for(const l of L.slice(2,-1)){ if(/^C1\./.test(l)){ const q=sgCertLire(l); if(q){ (o.c[q.pl.k]=o.c[q.pl.k]||[]).push(l); o.n++; } } else if(/^R1\./.test(l)){ try{ const p=JSON.parse(new TextDecoder().decode(sgUnB64(l.split(".")[1]))); if(p&&p.k){ (o.r[p.k]=o.r[p.k]||[]).push(l); o.nr++; } }catch(e){} } }
+  return o; }
+async function rgCharger(force){ if(RG_P) return RG_P; RG_P=(async()=>{
+    if(!RGX){ try{ const s=localStorage.getItem("moy-rg"); if(s){ const o=JSON.parse(s); const v=await rgVerifier(o.txt); if(v){ v.t=o.t||0; RGX=v; } } }catch(e){} }
+    if(navigator.onLine&&(force===true||((!RGX||Date.now()-(RGX.t||0)>12*36e5)&&Date.now()-RG_ESSAI>(force===2?6e4:36e5)))){ RG_ESSAI=Date.now(); const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),9000);
+      try{ const r=await fetch(RG_URL()+"?t="+Date.now(),{cache:"no-store",signal:ac.signal}); if(r.ok){ const txt=await r.text(); const v=await rgVerifier(txt);
+          if(v&&(!RGX||v.d>=RGX.d)){ v.t=Date.now(); RGX=v; try{ if(txt.length<1500000) localStorage.setItem("moy-rg",JSON.stringify({t:v.t,txt})); }catch(e){} } } }catch(e){} finally{ clearTimeout(tm); } }
+    return RGX; })(); try{ return await RG_P; } finally{ RG_P=null; } }
+/* chaque certificateur (chef, directeur, DRH) envoie au concepteur, par Internet chiffré, les certificats qu’il a donnés */
+async function rgContribuer(cp,K){ try{ if(!["chef","dir","drh"].includes(cp.r)||!K.cert) return; const Em=JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]"); let ch=false;
+    for(const o of Em.slice(0,300)){ if(o.c) continue; try{ const L=await sgRegListe("certs",o.k); const c=L.find(x=>{ const z=sgCertLire(x); return z&&z.pl.k===o.k&&z.pl.i===K.kid; }); if(c){ o.c=c; ch=true; } }catch(e){ break; } }
+    if(ch) localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(Em));
+    const pk={c:[K.cert].concat(Em.map(o=>o.c).filter(Boolean)),r:Em.map(o=>o.rv).filter(Boolean)}, h=hcode(JSON.stringify(pk)); let st={}; try{ st=JSON.parse(localStorage.getItem(PFX+"moy-rgs")||"{}"); }catch(e){}
+    if(st.h===h&&Date.now()-(st.t||0)<30*864e5) return;
+    const c=await annLire("concepteur"); if(c&&srvDirect(c,"#rgs="+lzC(JSON.stringify(pk)),CONC_TEL)) localStorage.setItem(PFX+"moy-rgs",JSON.stringify({h,t:Date.now()})); }catch(e){} }
+function rgsRecu(pk){ try{ const cp=sgCompte(); if(!pk||!cp||cp.r!=="conc") return; let A={c:{},r:{}}; try{ A=JSON.parse(localStorage.getItem(PFX+"moy-rg-acc")||"null")||A; }catch(e){}
+    (pk.c||[]).forEach(x=>{ if(/^C1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(x)) A.c[x]=1; }); (pk.r||[]).forEach(x=>{ if(/^R1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(x)) A.r[x]=1; });
+    localStorage.setItem(PFX+"moy-rg-acc",JSON.stringify(A)); }catch(e){} }
+/* le concepteur fabrique le fichier : chaque certificat est vérifié jusqu’à la racine, sans Internet ; les faux sont écartés */
+async function rgFabriquer(){ const cp=sgCompte(); if(!cp||cp.r!=="conc") return {err:"Réservé au concepteur."}; const K=sgCle(cp); if(!K||!K.cert) return {err:"Votre clé de concepteur n’est pas encore certifiée."};
+  let A={c:{},r:{}}; try{ A=JSON.parse(localStorage.getItem(PFX+"moy-rg-acc")||"null")||A; }catch(e){}
+  const pool=new Set(Object.keys(A.c)), rv=new Set(Object.keys(A.r)); pool.add(K.cert);
+  try{ JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]").forEach(o=>{ if(o.c) pool.add(o.c); if(o.rv) rv.add(o.rv); }); }catch(e){}
+  Object.values(sgCache()).forEach(c=>pool.add(c)); const G=await rgCharger(true).catch(()=>null); if(G){ Object.values(G.c).forEach(a=>a.forEach(c=>pool.add(c))); Object.values(G.r).forEach(a=>a.forEach(c=>rv.add(c))); }
+  const par={}; for(const c of pool){ const z=sgCertLire(c); if(z) (par[z.pl.k]=par[z.pl.k]||[]).push(z); }
+  const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB, memo={};
+  const ok=async(kid,d)=>{ if(kid==="ROOT") return {r:"root",x:R0.x,y:R0.y}; if(d>6) return null; if(kid in memo) return memo[kid]; memo[kid]=null; let bon=null;
+    for(const z of par[kid]||[]){ const I=await ok(z.pl.i,d+1); if(!I) continue; if(!sgDroit(I.r==="root"?null:I,z.pl)) continue; if(await sgVerif(I.x,I.y,z.t,z.sig)){ z.bon=1; bon=bon||z.pl; } } memo[kid]=bon; return bon; };
+  for(const k in par) await ok(k,0);
+  const good=[]; let rejet=0; for(const k in par) for(const z of par[k]){ if(z.bon) good.push(z.t+"."+z.sig); else rejet++; }
+  const rvs=[]; for(const t of rv){ const m=t.match(/^(R1\.[A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) continue; let o=null; try{ o=JSON.parse(new TextDecoder().decode(sgUnB64(m[1].slice(3)))); }catch(e){ continue; } if(!o||!o.k||!memo[o.k]) continue;
+    if(!(o.i===o.k||(par[o.k]||[]).some(z=>z.bon&&z.pl.i===o.i))) continue; const S=memo[o.i]; if(S&&await sgVerif(S.x,S.y,m[1],m[2])) rvs.push(t); }
+  const body=["SYSGEPS-REGISTRE-1","D "+new Date().toISOString().replace(/\.\d+Z$/,"Z")+" N "+good.length+" R "+rvs.length].concat(good.sort(),rvs.sort()).join("\n");
+  const txt=body+"\nS "+K.cert+" "+sgSigner(K,body)+"\n"; const v=await rgVerifier(txt); if(!v) return {err:"Le fichier fabriqué ne se vérifie pas : rien n’a été produit."};
+  return {txt,n:good.length,r:rvs.length,rejet}; }
+async function rgEcran(){ const {v,b}=srvVoile("🌿 Registre de secours (GitHub)"); const et=srvP(b,"⏳ Fabrication et vérification…","font-weight:700"); const R=await rgFabriquer();
+  if(R.err){ et.textContent="❌ "+R.err; et.style.color="#b00020"; srvBtn(b,"Fermer",()=>v.remove()); return; }
+  et.textContent="✅ Registre prêt et vérifié : "+R.n+" certificat(s), "+R.r+" révocation(s)"+(R.rejet?" · "+R.rejet+" écarté(s) (non valables)":"")+"."; et.style.color="#0a6b2d";
+  srvP(b,"Il permet de vérifier les QR même si Firebase est coupé. À mettre en ligne à côté de index.html, sous le nom exact « registre.txt » : 1) touchez « Télécharger » ; 2) ouvrez github.com/rcelegance/Moyenne/upload/main ; 3) choisissez le fichier ; 4) « Commit changes ». Refaites-le de temps en temps (nouveaux téléphones certifiés).");
+  const bl=new Blob([R.txt],{type:"text/plain"}), f=new File([bl],"registre.txt",{type:"text/plain"});
+  srvBtn(b,"⬇️ Télécharger registre.txt",()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download="registre.txt"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); },"gold");
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})) srvBtn(b,"📤 Partager le fichier",()=>navigator.share({files:[f],title:"registre.txt"}).catch(()=>{})); }catch(e){}
+  srvBtn(b,"Fermer",()=>v.remove()); }
 /* signer un document : lien de vérification à mettre dans le QR */
 function sgDocLien(data){ return sgCarteLien(data); }
 /* ===== SysGEPS-BF : QR compact des cartes (format V2, « #vc= ») ===== */
@@ -2600,7 +2658,7 @@ async function sgEnvoyerTel(tel,txt){ if(!tel) return false; if(srvPousser(tel,t
 function sgCrq(cp,K){ return {k:K.kid,x:K.x,y:K.y,r:cp.r,n:cp.n,s:cp.s,p:cp.p,g:cp.g,f:cp.f,a:cp.a,tel:cp.tel||"",mat:cp.mat||"",de:srvBx()}; }
 async function sgTour(){ try{ if(ENVF||ENVC||!navigator.onLine||!srvActif()) return; const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); if(!K) return;
     if(K.cert&&!K.pub){ try{ await sgRegEcrire("certs",K.kid,"c",K.cert); K.pub=1; sgSave(cp.a,K); }catch(e){} }
-    if(K.cert) sgFileTraiter(); if(K.cert||cp.r==="conc") { sgBanniere(); return; } if(K.crqT&&Date.now()-K.crqT<6*3600e3) return;
+    if(K.cert){ sgFileTraiter(); rgContribuer(cp,K); } if(K.cert||cp.r==="conc") { sgBanniere(); return; } if(K.crqT&&Date.now()-K.crqT<6*3600e3) return;
     await srvIdent(); const txt="#crq="+lzC(JSON.stringify(sgCrq(cp,K))); let n=0;
     if(cp.r==="staff"&&cp.a.startsWith("e:")){ const d=(E.decl&&E.decl.d)||{}; const H=E.comptes.filter(c=>!c.off&&c.tel&&c.roles&&c.roles.admin&&("e:"+c.id)!==cp.a&&(!d.nom||norm(c.nom).includes(norm(d.nom)))); for(const h of H) if(await sgEnvoyerTel(h.tel,txt)) n++; }
     else if(cp.r==="staff"||cp.r==="drh"){ const H=(D.comptes||[]).filter(c=>!c.off&&c.tel&&c.role==="dir"); for(const h of H) if(await sgEnvoyerTel(h.tel,txt)) n++; }
@@ -2614,7 +2672,7 @@ function sgAuto(cp,o){ if(cp.r==="chef") return o.r==="staff"&&o.s===cp.s&&(E.co
   if(cp.r==="drh"&&o.r==="chef") return nrmA(o.p)===nrmA(cp.p)&&!!o.mat&&(D.chefs||[]).some(c=>nrmA(c.mat)===nrmA(o.mat)); return false; }
 function sgAccorder(o){ const cp=sgCompte(), K=sgCle(cp); if(!K||!K.cert&&cp.r!=="conc") return false; if(cp.r==="conc"&&!K.cert) return false;
   const cert=sgCertFaire(K,o); if(o.de) srvDirect(o.de,"#crt="+cert,o.tel); sgRegEcrire("certs",o.k,"c",cert).catch(()=>{});
-  const E2=JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]"); E2.unshift({k:o.k,n:o.n,f:o.f,s:o.s,d:dateFR()}); try{ localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(E2.slice(0,500))); }catch(e){} return true; }
+  const E2=JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]"); E2.unshift({k:o.k,n:o.n,f:o.f,s:o.s,d:dateFR(),c:cert}); try{ localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(E2.slice(0,500))); }catch(e){} return true; }
 function crqRecu(o){ if(!o||!o.k||!o.x) return; const cp=sgCompte(); if(!cp) return; if(!sgDroit(cp.r==="conc"?{r:"conc"}:{r:cp.r,s:cp.s,p:cp.p},o)) return;
   const F=sgFile().filter(x=>x.k!==o.k); F.unshift(Object.assign({},o,{recu:dateFR()})); try{ localStorage.setItem(sgFK(),JSON.stringify(F.slice(0,200))); }catch(e){} sgFileTraiter(); }
 function sgFileTraiter(){ const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); if(!K||!K.cert) { sgBanniere(); return; } let F=sgFile(); const reste=[]; F.forEach(o=>{ if(sgAuto(cp,o)&&sgAccorder(o)) return; reste.push(o); }); try{ localStorage.setItem(sgFK(),JSON.stringify(reste)); }catch(e){} sgBanniere(); }
@@ -2633,7 +2691,7 @@ function sgEcran(){ const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); cons
       srvBtn(c,"Refuser",()=>{ localStorage.setItem(sgFK(),JSON.stringify(sgFile().filter(x=>x.k!==o.k))); v.remove(); sgBanniere(); sgEcran(); }); }); }
   const Em=JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]"); if(Em.length){ sgP(b,"<b>Téléphones certifiés par vous</b> (téléphone perdu ou volé : révoquez sa clé) :"); Em.slice(0,40).forEach(o=>{ const c=document.createElement("div"); c.style.cssText="border-top:1px solid #e3e7ef;padding:6px 0"; b.appendChild(c);
       sgP(c,dpEsc(o.n)+" – "+dpEsc(o.f||"")+" · "+dpEsc(o.d)+(o.rev?" · <b style='color:#b00020'>révoquée le "+dpEsc(o.rev)+"</b>":""),"margin:2px 0;font-size:.9rem");
-      if(!o.rev) srvBtn(c,"🚫 Révoquer (téléphone perdu)",async()=>{ if(!confirm("Révoquer la clé du téléphone de "+o.n+" ? Ses documents futurs seront signalés.")) return; const t="R1."+sgB64(sgU8(JSON.stringify({k:o.k,i:K.kid,d:dateFR()}))); try{ await sgRegEcrire("rev",o.k,"r",t+"."+sgSigner(K,t)); o.rev=dateFR(); localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(Em)); v.remove(); sgEcran(); }catch(e){ alert("Il faut Internet pour révoquer."); } }); }); }
+      if(!o.rev) srvBtn(c,"🚫 Révoquer (téléphone perdu)",async()=>{ if(!confirm("Révoquer la clé du téléphone de "+o.n+" ? Ses documents futurs seront signalés.")) return; const t="R1."+sgB64(sgU8(JSON.stringify({k:o.k,i:K.kid,d:dateFR()}))); try{ const rvt=t+"."+sgSigner(K,t); await sgRegEcrire("rev",o.k,"r",rvt); o.rev=dateFR(); o.rv=rvt; localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(Em)); v.remove(); sgEcran(); }catch(e){ alert("Il faut Internet pour révoquer."); } }); }); }
   srvBtn(b,"Fermer",()=>v.remove()); }
 /* signature manuscrite des collègues (photo une fois) : envoyée aux PP et à l’administration */
 function sigDiffuser(){ try{ if(!CPT||CPT.concepteur) return 0; const o=JSON.parse(localStorage.getItem(sigCle())||"null"); if(!o||!o.c) return 0; const txt="#sgi="+JSON.stringify({id:CPT.id,c:o.c,m:o.m||"",pw:o.pw,ph:o.ph,d:o.d||dateFR()}); let n=0;
@@ -10943,10 +11001,14 @@ const FONC_ETAB=["Directeur","Directrice","Proviseur","Proviseure","Censeur assu
 const nrmA=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const provCle=p=>"p_"+nrmA(p);
 /* annuaire sur le serveur : province → boîte de la DRH ; « concepteur » → boîte du concepteur */
-async function annLire(cle){ if(ENVC||ENVF) return null; try{ const id=await srvIdent(); const j=await srvF(srvDB()+"/annuaire/"+cle,{headers:{Authorization:"Bearer "+id.it}}); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,nom:(f.nom||{}).stringValue||"",tel:(f.tel||{}).stringValue||""}:null; }catch(e){ return null; } }
+/* nom et téléphone des responsables masqués sur le serveur (« ~ » + chiffré) ; les anciennes fiches en clair restent lisibles */
+let ANN_K=null; async function annCle(){ if(!ANN_K){ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("KOASAFANDE|SysGEPS-BF|annuaire|1")); ANN_K=await crypto.subtle.importKey("raw",h,{name:"AES-GCM"},false,["encrypt","decrypt"]); } return ANN_K; }
+async function annCach(t){ t=String(t||""); if(!t) return ""; const iv=crypto.getRandomValues(new Uint8Array(12)); const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await annCle(),new TextEncoder().encode(t)); return "~"+u8b(iv)+"."+u8b(c); }
+async function annDecach(t){ t=String(t||""); if(t[0]!=="~") return t; try{ const [a,b]=t.slice(1).split("."); return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:bu8(a)},await annCle(),bu8(b))); }catch(e){ return ""; } }
+async function annLire(cle){ if(ENVC||ENVF) return null; try{ const id=await srvIdent(); const j=await srvF(srvDB()+"/annuaire/"+cle,{headers:{Authorization:"Bearer "+id.it}}); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,nom:await annDecach((f.nom||{}).stringValue||""),tel:await annDecach((f.tel||{}).stringValue||"")}:null; }catch(e){ return null; } }
 let ANN_ERR="";
 async function annEcrire(cle,nom,tel){ ANN_ERR=""; if(ENVC||ENVF){ ANN_ERR=ENVC?"vous êtes dans EC":"vous êtes en formation"; return false; } try{ const id=await srvIdent(); ANN_ERR="boîte "+id.u+" : "; const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+cle;
-  await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y},nom:{stringValue:nom||""},tel:{stringValue:telWa(tel||"")||""}}}}]})}); ANN_ERR=""; return true; }catch(e){ ANN_ERR+=String(e&&e.message||e); return false; } }
+  await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y},nom:{stringValue:await annCach(nom||"")},tel:{stringValue:await annCach(telWa(tel||"")||"")}}}}]})}); ANN_ERR=""; return true; }catch(e){ ANN_ERR+=String(e&&e.message||e); return false; } }
 /* envoi direct (sans geste de l'utilisateur) vers une boîte connue */
 function srvDirect(dest,txt,tel){ if(!dest||!dest.u) return false; const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(txt),n:telWa(tel||"")||"",u:dest.u,x:dest.x,y:dest.y,txt,url:tel?lienWa(tel,txt):"",etat:"att",t:Date.now(),d:dateFR()}); srvS("out",srvGarde(O)); srvVider(); return true; }
 const lienApp=(k,o)=>location.href.split("#")[0]+"#"+k+"="+b64e(o);
@@ -11013,6 +11075,7 @@ function concRecevoir(o,copie){ const L=concL(); const cle=d=>norm((d&&(d.etab||
 function concVue(){ const z=ebox(); $("errBox").hidden=false; const L=concL(); mkP(z,"<b>🏫 Établissements et directions déclarés ("+L.length+")</b><br>Vérifiez par un appel si besoin, puis validez. Quand la DRH de la province utilise l’application, elle vérifie à votre place (« vérifié par la DRH »).");
   if(!SRVID||!SRVID.u) mkP(z,"⚠️ Ce téléphone n’est pas encore relié au serveur : ouvrez-le avec Internet.","msg bad"); else mkP(z,"Votre numéro de boîte (à coller dans les règles Firebase, une seule fois) : <b style='user-select:all'>"+SRVID.u+"</b>");
   mkB(z,"📌 Publier ma boîte de concepteur",async()=>{ const ok=await annEcrire("concepteur","Concepteur",CONC_TEL); $("errMsg").className="msg "+(ok?"ok":"bad"); $("errMsg").textContent=ok?"✓ Boîte publiée : les déclarations arriveront ici.":"Refusé. Raison : "+ANN_ERR; });
+  mkB(z,"🌿 Registre de secours (GitHub)",()=>rgEcran());
   const P={essai:"🎁 Essai gratuit",t2:"⏳ Pas encore payé",paye:"✅ Payé"};
   L.forEach(it=>{ const b=document.createElement("div"); b.className="card"; b.style.cssText="padding:8px;margin:8px 0;border:2px solid "+(it.etat==="bloque"?"#b42318":it.etat==="attente"?"#c9971f":"#0a6b2d"); z.appendChild(b);
     b.innerHTML="<b>"+String(it.d.etab||it.d.dir||"").replace(/[<>&]/g,"")+"</b> ("+(it.niv==="etab"?"établissement":it.niv)+")<br>"+String(it.d.nom+" "+(it.d.pre||"")).replace(/[<>&]/g,"")+" · mat. "+String(it.d.mat||"").replace(/[<>&]/g,"")+" · "+String(it.d.fonc||"").replace(/[<>&]/g,"")+"<br>"+String((it.d.province||"")+" · "+(it.d.region||"")+" · "+(it.d.tel||"")).replace(/[<>&]/g,"")+"<br><small>Reçu le "+it.recu+" · "+({attente:"⏳ à vérifier",valide:"✅ validé",bloque:"🚫 bloqué",drh:"✅ vérifié par la DRH"}[it.etat]||it.etat)+" · "+(P[it.paie]||it.paie)+"</small>";
@@ -11102,7 +11165,7 @@ async function ecJumeler(){ const ov=document.createElement("div"); ov.style.css
   P("<b style='color:#13294b;font-size:1.05rem'>📱 Jumeler un téléphone de test</b>");
   const pa=ecPart(); if(pa) P("✅ Déjà jumelé"+(pa.d?" le "+pa.d:"")+". Tout ce que vous envoyez ici part sur l’autre téléphone (et lui vers vous).","color:#0a6b2d;font-weight:700");
   const st=P("⏳ Connexion à Internet…"); let id=null; try{ localStorage.setItem("C~moy-ec-jum","1"); id=await srvIdent(); }catch(e){ st.innerHTML="❌ Il faut Internet pour jumeler. Réessayez avec une connexion."; st.style.color="#b00020"; }
-  if(id){ const lien=baseURL()+"#ecj="+lzC(JSON.stringify({u:id.u,x:id.x,y:id.y,d:dateFR()}));
+  if(id){ const lien=baseURL()+"#ecj="+lzC(JSON.stringify({u:id.u,x:id.x,y:id.y,nk:nsMaCle().np,d:dateFR()}));
     st.innerHTML="Sur le <b>téléphone de test</b> : ouvrez l’appareil photo, scannez ce QR, puis touchez le lien. (Ou envoyez-lui le lien.)"; st.style.color="#13294b";
     const cv=document.createElement("canvas"); cv.style.cssText="width:240px;height:240px;margin:6px auto;display:block;image-rendering:pixelated"; b.appendChild(cv); try{ scanQRDessin(cv,lien); }catch(e){}
     const sh=document.createElement("button"); sh.className="btn alt"; sh.style.cssText="display:block;width:100%;margin:6px 0"; sh.textContent="📤 Envoyer le lien (WhatsApp, SMS…)"; sh.onclick=async()=>{ try{ if(navigator.share) await navigator.share({text:"Lien de jumelage EC (téléphone de test SysGEPS-BF) :\n"+lien}); else { await navigator.clipboard.writeText(lien); alert("Lien copié."); } }catch(e){} }; b.appendChild(sh);
@@ -11111,12 +11174,12 @@ async function ecJumeler(){ const ov=document.createElement("div"); ov.style.css
 window.ecJumeler=ecJumeler;
 function ecJumRecu(z){ const o=lzJ(z); if(!o||!o.u||!o.x||!o.y) return alert("❌ Lien de jumelage abîmé.");
   if(!confirm("Faire de CE téléphone un téléphone de TEST (EC) ?\n\nIl entre dans l’espace d’essai, sans aucune vraie donnée. Ce qu’il envoie arrive sur le téléphone du concepteur, marqué SPÉCIMEN.")) return;
-  try{ localStorage.setItem("C~moy-ec-part",JSON.stringify({u:o.u,x:o.x,y:o.y,d:dateFR()})); localStorage.setItem("C~moy-ec-test","1"); localStorage.removeItem("C~moy-ec-ack"); localStorage.setItem("moy-env","ec"); localStorage.setItem("moy-env-choisi","1"); sessionStorage.setItem("moy-ec","1"); sessionStorage.removeItem("moy-session"); sessionStorage.removeItem("moy-dp-ses"); sessionStorage.setItem("moy-info","✅ Téléphone de TEST jumelé.\n\nTouchez « 🎬 Démo » en haut et choisissez qui vous êtes (Ministre, DR, DP, Directeur, PP…)."); }catch(e){}
+  try{ localStorage.setItem("C~moy-ec-part",JSON.stringify({u:o.u,x:o.x,y:o.y,nk:o.nk||"",d:dateFR()})); localStorage.setItem("C~moy-ec-test","1"); localStorage.removeItem("C~moy-ec-ack"); localStorage.setItem("moy-env","ec"); localStorage.setItem("moy-env-choisi","1"); sessionStorage.setItem("moy-ec","1"); sessionStorage.removeItem("moy-session"); sessionStorage.removeItem("moy-dp-ses"); sessionStorage.setItem("moy-info","✅ Téléphone de TEST jumelé.\n\nTouchez « 🎬 Démo » en haut et choisissez qui vous êtes (Ministre, DR, DP, Directeur, PP…)."); }catch(e){}
   location.href=location.pathname+location.search; }
 /* le téléphone de test donne sa boîte au téléphone du concepteur (une fois) */
-async function ecJumRetour(){ try{ if(!ENVC||!ecTest()||localStorage.getItem("C~moy-ec-ack")==="1"||!navigator.onLine) return; const P0=ecPart(); if(!P0) return; const id=await srvIdent(); const tx="#ecq="+lzC(JSON.stringify({u:id.u,x:id.x,y:id.y,d:dateFR()}));
-    const O=srvL0("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(tx),n:"ec",u:P0.u,x:P0.x,y:P0.y,txt:tx,url:"",noWa:1,etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)}); srvS("out",O); await srvVider(); localStorage.setItem("C~moy-ec-ack","1"); }catch(e){} }
-function ecJumAck(z){ const o=lzJ(z); if(!ENVC||!o||!o.u) return; try{ localStorage.setItem("C~moy-ec-part",JSON.stringify({u:o.u,x:o.x,y:o.y,d:o.d||dateFR()})); }catch(e){} setTimeout(()=>alert("📱 Téléphone de test jumelé.\n\nTout ce que vous envoyez dans EC part maintenant sur ce téléphone, et lui vers vous."),200); }
+async function ecJumRetour(){ try{ if(!ENVC||!ecTest()||localStorage.getItem("C~moy-ec-ack")==="1"||!navigator.onLine) return; const P0=ecPart(); if(!P0) return; const id=await srvIdent(); const tx="#ecq="+lzC(JSON.stringify({u:id.u,x:id.x,y:id.y,nk:nsMaCle().np,d:dateFR()}));
+    const O=srvL0("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(tx),n:"ec",u:P0.u,x:P0.x,y:P0.y,nk:P0.nk||"",txt:tx,url:"",noWa:1,etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)}); srvS("out",O); await srvVider(); localStorage.setItem("C~moy-ec-ack","1"); }catch(e){} }
+function ecJumAck(z){ const o=lzJ(z); if(!ENVC||!o||!o.u) return; try{ localStorage.setItem("C~moy-ec-part",JSON.stringify({u:o.u,x:o.x,y:o.y,nk:o.nk||"",d:o.d||dateFR()})); }catch(e){} setTimeout(()=>alert("📱 Téléphone de test jumelé.\n\nTout ce que vous envoyez dans EC part maintenant sur ce téléphone, et lui vers vous."),200); }
 /* données de démonstration : directions et unités avec des numéros fictifs (ils mènent tous au téléphone jumelé) */
 function ecDemoGraines(){ try{ if(localStorage.getItem("C~moy-ec-seed")==="2") return; const n0=NIV;
     const pose=(niv,meta,unites)=>{ dpNiveau(niv); D.meta=D.meta||{}; Object.assign(D.meta,meta); D.unites=Array.isArray(D.unites)?D.unites:[]; unites.forEach(u=>{ if(!D.unites.some(x=>telWa(x.tel)===telWa(u.tel))) D.unites.push(Object.assign({id:uid()},u)); }); dpSave(); };
@@ -11131,6 +11194,8 @@ function ecDemo(){ ecDemoGraines(); const ov=document.createElement("div"); ov.s
   const dp=(niv,role)=>{ ov.remove(); try{ sessionStorage.removeItem("moy-session"); }catch(e){} dpNiveau(niv); DSES={id:"concepteur",role,niv}; try{ sessionStorage.setItem("moy-dp-ses",JSON.stringify(DSES)); }catch(e){} dpMenu(); };
   const et=mode=>{ try{ sessionStorage.removeItem("moy-dp-ses"); sessionStorage.setItem("moy-session",JSON.stringify({id:"concepteur",mode})); }catch(e){} location.reload(); };
   G.forEach(([ic,t,s2,col,f])=>{ const x=document.createElement("button"); x.style.cssText="display:flex;align-items:center;gap:10px;width:100%;border:none;border-left:6px solid "+col+";border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(19,41,75,.15);padding:10px;margin:6px 0;text-align:left;color:#13294b"; x.innerHTML="<span style='font-size:1.5rem'>"+ic+"</span><span><b>"+t+"</b><br><small style='color:#555'>"+s2+"</small></span>"; x.onclick=f; b.appendChild(x); });
+  const r=document.createElement("button"); r.className="btn alt"; r.style.cssText="display:block;width:100%;margin-top:8px"; const rt=()=>{ r.textContent=nsForce()?"🌿 Route de secours SEULE : activée (Firebase ignoré) – toucher pour arrêter":"🌿 Tester la route de secours (comme si Firebase était coupé)"; }; rt();
+  r.onclick=()=>{ try{ if(nsForce()) localStorage.removeItem("C~moy-ns-force"); else localStorage.setItem("C~moy-ns-force","1"); }catch(e){} rt(); alert(nsForce()?"🌿 Test activé sur CE téléphone : ses envois et ses relèves passent uniquement par les relais de secours (Nostr).\n\nActivez-le aussi sur l’autre téléphone, puis envoyez un message.":"Test arrêté : Firebase redevient la route principale."); }; b.appendChild(r);
   const k=document.createElement("button"); k.className="btn alt"; k.style.cssText="display:block;width:100%;margin-top:8px"; k.textContent="Fermer"; k.onclick=()=>ov.remove(); b.appendChild(k); }
 window.ecDemo=ecDemo;
 /* téléphone du concepteur : il a déjà tapé le code concepteur une fois (connexion concepteur) ou ouvert EC avec le code */
@@ -11272,7 +11337,7 @@ const SRV={key:"AIzaSyA2DZjwGAFnCAjZt-KmE6zUJYXzEbZx3tU",proj:"sysgeps-bf",wo:nu
 const srvK=k=>PFX+"moy-srv-"+k;
 const srvL0=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(srvK(k))||"null"); return v==null?d:v; }catch(e){ return d; } };
 /* EC jumelé : tout numéro inconnu du carnet mène au téléphone jumelé (jamais à un vrai téléphone) */
-const srvL=(k,d)=>{ const v=srvL0(k,d); if(ENVC&&k==="book"){ const P=ecPart(); if(P&&v&&typeof v==="object") return new Proxy(v,{get:(t,q)=>(typeof q==="string"&&/^\d{8,15}$/.test(q))?(t[q]||{u:P.u,x:P.x,y:P.y}):t[q]}); } return v; };
+const srvL=(k,d)=>{ const v=srvL0(k,d); if(ENVC&&k==="book"){ const P=ecPart(); if(P&&v&&typeof v==="object") return new Proxy(v,{get:(t,q)=>(typeof q==="string"&&/^\d{8,15}$/.test(q))?(t[q]||{u:P.u,x:P.x,y:P.y,nk:P.nk||""}):t[q]}); } return v; };
 function ecPart(){ if(!ENVC) return null; try{ const o=JSON.parse(localStorage.getItem("C~moy-ec-part")||"null"); return o&&o.u&&o.x&&o.y?o:null; }catch(e){ return null; } }
 const srvS=(k,v)=>{ try{ localStorage.setItem(srvK(k),JSON.stringify(v)); }catch(e){} };
 let SRVID=srvL("id",null);
@@ -11295,9 +11360,57 @@ async function srvIdent(essai){ if(!window.crypto||!crypto.subtle) throw new Err
       id.it=j.id_token; id.rt=j.refresh_token||id.rt; id.u=j.user_id||id.u; id.exp=Date.now()+(+j.expires_in||3600)*1000-120000; }
   }catch(e){ if(!essai&&id.u&&/TOKEN|USER|INVALID/i.test(String(e.message))){ delete id.u; delete id.rt; delete id.it; SRVID=id; return srvIdent(1); } throw e; }
   SRVID=id; srvS("id",id); return id; }
-function srvBx(){ try{ const id=SRVID; if(!id||!id.u||!id.x) return null; const t=telWa(srvMonTel()); return t?{u:id.u,x:id.x,y:id.y,t}:null; }catch(e){ return null; } }
+function srvBx(){ try{ try{ nsMaCle(); }catch(e){} const id=SRVID; if(!id||!id.u||!id.x) return null; const t=telWa(srvMonTel()); return t?{u:id.u,x:id.x,y:id.y,t,nk:id.np||""}:null; }catch(e){ return null; } }
 function srvApprendre(o){ try{ const b=o&&o.bx; if(!b||!b.u||!b.x||!b.y||!b.t) return; const t=telWa(b.t); if(!t) return; const B=srvL("book",{}); const v=B[t];
-    if(!v||v.u!==b.u||v.x!==b.x){ B[t]={u:b.u,x:b.x,y:b.y,m:Date.now()}; srvS("book",B); } }catch(e){} }
+    const nk=/^[0-9a-f]{64}$/.test(b.nk||"")?b.nk:(v&&v.u===b.u?v.nk||"":"");
+    if(!v||v.u!==b.u||v.x!==b.x||(nk&&v.nk!==nk)){ B[t]={u:b.u,x:b.x,y:b.y,m:Date.now()}; if(nk) B[t].nk=nk; srvS("book",B); } }catch(e){} }
+/* ===== ROUTE DE SECOURS KOASAFANDE : relais Nostr (sans compte, sans carte) =====
+   Si Firebase est coupé, le message (déjà chiffré de bout en bout, comme sur Firebase) part sur plusieurs relais Nostr
+   répartis dans le monde ; chaque envoi est signé par une clé jetable : l’expéditeur reste caché. */
+const KS_P=0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn, KS_N=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n,
+  KS_G=[0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n,1n];
+const ksM=a=>{ const r=a%KS_P; return r<0n?r+KS_P:r; };
+function ksDbl(P){ if(!P||P[1]===0n) return null; const [X,Y,Z]=P; const A=ksM(X*X), B=ksM(Y*Y), C=ksM(B*B), D=ksM(2n*(ksM((X+B)*(X+B))-A-C)), E=ksM(3n*A), F=ksM(E*E); const X3=ksM(F-2n*D); return [X3,ksM(E*(D-X3)-8n*C),ksM(2n*Y*Z)]; }
+function ksAdd(P,Q){ if(!P) return Q; if(!Q) return P; const [X1,Y1,Z1]=P,[X2,Y2,Z2]=Q; const Z1Z1=ksM(Z1*Z1), Z2Z2=ksM(Z2*Z2), U1=ksM(X1*Z2Z2), U2=ksM(X2*Z1Z1), S1=ksM(Y1*Z2*Z2Z2), S2=ksM(Y2*Z1*Z1Z1);
+  if(U1===U2){ if(S1!==S2) return null; return ksDbl(P); } const H=ksM(U2-U1), R=ksM(S2-S1), HH=ksM(H*H), HHH=ksM(H*HH), V=ksM(U1*HH); const X3=ksM(R*R-HHH-2n*V); return [X3,ksM(R*(V-X3)-S1*HHH),ksM(Z1*Z2*H)]; }
+function ksMul(k,P){ let R=null,A=P; while(k>0n){ if(k&1n) R=ksAdd(R,A); A=ksDbl(A); k>>=1n; } return R; }
+function ksAff(P){ const zi=sgInv(P[2],KS_P), z2=ksM(zi*zi); return [ksM(P[0]*z2),ksM(P[1]*z2*zi)]; }
+const ksHex=b=>Array.from(b).map(x=>x.toString(16).padStart(2,"0")).join(""), ksUnhex=h=>new Uint8Array(String(h).match(/../g).map(x=>parseInt(x,16)));
+function ksTag(tag,...parts){ const th=sgSha(sgU8(tag)); let L=64; parts.forEach(p=>L+=p.length); const b=new Uint8Array(L); b.set(th,0); b.set(th,32); let o=64; parts.forEach(p=>{ b.set(p,o); o+=p.length; }); return sgSha(b); }
+function ksPub(dHex){ const d=sgB2I(ksUnhex(dHex)); return ksHex(sgI2B(ksAff(ksMul(d,KS_G))[0],32)); }
+function ksSigner(dHex,m,aux){ let d=sgB2I(ksUnhex(dHex)); const P=ksAff(ksMul(d,KS_G)); if(P[1]&1n) d=KS_N-d; const px=sgI2B(P[0],32);
+  aux=aux||crypto.getRandomValues(new Uint8Array(32)); const ta=ksTag("BIP0340/aux",aux), db=sgI2B(d,32), t=new Uint8Array(32); for(let i=0;i<32;i++) t[i]=db[i]^ta[i];
+  let k=sgB2I(ksTag("BIP0340/nonce",t,px,m))%KS_N; if(!k) throw new Error("nonce"); const R=ksAff(ksMul(k,KS_G)); if(R[1]&1n) k=KS_N-k; const rx=sgI2B(R[0],32);
+  const e=sgB2I(ksTag("BIP0340/challenge",rx,px,m))%KS_N; const s=(k+e*d)%KS_N; const o=new Uint8Array(64); o.set(rx); o.set(sgI2B(s,32),32); return ksHex(o); }
+function ksVerif(pxHex,m,sigHex){ try{ const x=sgB2I(ksUnhex(pxHex)); if(x>=KS_P) return false; const y2=ksM(x*x*x+7n); let y=1n,b=y2,ex=(KS_P+1n)/4n; while(ex>0n){ if(ex&1n) y=ksM(y*b); b=ksM(b*b); ex>>=1n; } if(ksM(y*y)!==y2) return false; if(y&1n) y=KS_P-y;
+    const sg=ksUnhex(sigHex), r=sgB2I(sg.slice(0,32)), s=sgB2I(sg.slice(32)); if(r>=KS_P||s>=KS_N) return false; const e=sgB2I(ksTag("BIP0340/challenge",sg.slice(0,32),ksUnhex(pxHex),m))%KS_N;
+    const R=ksAdd(ksMul(s,KS_G),ksMul(KS_N-e,[x,y,1n])); if(!R) return false; const A=ksAff(R); return !(A[1]&1n)&&A[0]===r; }catch(e){ return false; } }
+/* événement Nostr signé par une clé jetable */
+const NS_KIND=30078, NS_RELAIS=["wss://relay.damus.io","wss://nos.lol","wss://nostr.mom","wss://relay.primal.net","wss://offchain.pub"];
+function nsRelais(){ return (window.__NS_RELAIS||NS_RELAIS).slice(); }
+function nsAlea(){ let d; do{ d=crypto.getRandomValues(new Uint8Array(32)); }while(!(sgB2I(d)>0n&&sgB2I(d)<KS_N)); return ksHex(d); }
+function nsEvenement(dest,contenu){ const sk=nsAlea(), pk=ksPub(sk), ca=Math.floor(Date.now()/1000), tags=[["d",nsAlea().slice(0,24)],["p",dest]];
+  const id=ksHex(sgSha(sgU8(JSON.stringify([0,pk,ca,NS_KIND,tags,contenu])))); return {id,pubkey:pk,created_at:ca,kind:NS_KIND,tags,content:contenu,sig:ksSigner(sk,ksUnhex(id))}; }
+function nsValide(ev){ try{ if(!ev||ev.kind!==NS_KIND) return false; const id=ksHex(sgSha(sgU8(JSON.stringify([0,ev.pubkey,ev.created_at,ev.kind,ev.tags,ev.content])))); return id===ev.id&&ksVerif(ev.pubkey,ksUnhex(id),ev.sig); }catch(e){ return false; } }
+/* ma clé de boîte Nostr (gardée dans le téléphone) */
+function nsMaCle(){ let id=SRVID||srvL0("id",null)||{}; if(!id.nk){ id=Object.assign({},id,{nk:nsAlea()}); SRVID=id; srvS("id",id); } if(!id.np){ id.np=ksPub(id.nk); SRVID=id; srvS("id",id); } return id; }
+function nsWs(url,ms,surOuvert,surMsg){ return new Promise(res=>{ let w=null, fini=false; const fin=v=>{ if(fini) return; fini=true; clearTimeout(t); try{ w&&w.close(); }catch(e){} res(v); }; const t=setTimeout(()=>fin(null),ms||8000);
+    try{ w=new WebSocket(url); }catch(e){ return fin(null); } w.onerror=()=>fin(null); w.onclose=()=>fin(null); w.onopen=()=>{ try{ surOuvert(w); }catch(e){ fin(null); } }; w.onmessage=m=>{ let a=null; try{ a=JSON.parse(m.data); }catch(e){ return; } try{ surMsg(a,fin,w); }catch(e){} }; }); }
+/* envoyer : réussi si au moins un relais confirme */
+async function nsPublier(dest,env){ const contenu=JSON.stringify(env); if(contenu.length>60000) throw new Error("trop lourd pour la route de secours"); const ev=nsEvenement(dest,contenu);
+  const R=await Promise.all(nsRelais().map(u=>nsWs(u,9000,w=>w.send(JSON.stringify(["EVENT",ev])),(a,fin)=>{ if(a[0]==="OK"&&a[1]===ev.id) fin(a[2]===true||/duplicate/i.test(String(a[3]||""))); })));
+  const n=R.filter(x=>x===true).length; if(!n) throw new Error("aucun relais de secours joignable"); return n; }
+/* relever : messages arrivés sur les relais (sans doublon) */
+async function nsRelever(){ const me=nsMaCle(); const st=srvL0("ns-st",{t:0,vus:[]}); const since=Math.max(0,(st.t||0)-3*3600)||Math.floor(Date.now()/1000)-14*86400; const sid="k"+uid();
+  const L=await Promise.all(nsRelais().map(u=>{ const E=[]; return nsWs(u,9000,w=>w.send(JSON.stringify(["REQ",sid,{kinds:[NS_KIND],"#p":[me.np],since,limit:200}])),(a,fin,w)=>{ if(a[0]==="EVENT"&&a[1]===sid) E.push(a[2]); else if(a[0]==="EOSE"&&a[1]===sid){ try{ w.send(JSON.stringify(["CLOSE",sid])); }catch(e){} fin(E); } }).then(r=>r||E); }));
+  const vus=new Set(st.vus||[]), out=[]; L.flat().forEach(ev=>{ if(!ev||vus.has(ev.id)) return; if(!(ev.tags||[]).some(t=>t[0]==="p"&&t[1]===me.np)) return; if(!nsValide(ev)) return; vus.add(ev.id); try{ out.push(JSON.parse(ev.content)); }catch(e){} });
+  srvS("ns-st",{t:Math.floor(Date.now()/1000),vus:Array.from(vus).slice(-600)}); return out; }
+/* EC : forcer la route de secours (comme si Firebase était coupé), pour tester entre les deux téléphones */
+const nsForce=()=>{ try{ return ENVC&&localStorage.getItem("C~moy-ns-force")==="1"; }catch(e){ return false; } };
+/* apprendre la clé de secours d’un correspondant (sa boîte Firebase = nu) */
+function srvNkApprendre(nu,nk){ try{ if(!nu||!/^[0-9a-f]{64}$/.test(nk||"")) return; const B=srvL0("book",{}); let ch=false; Object.keys(B).forEach(t=>{ if(B[t]&&B[t].u===nu&&B[t].nk!==nk){ B[t].nk=nk; ch=true; } }); if(ch) srvS("book",B);
+    if(ENVC){ const P=ecPart(); if(P&&P.u===nu&&P.nk!==nk){ P.nk=nk; localStorage.setItem("C~moy-ec-part",JSON.stringify(P)); } } }catch(e){} }
+function srvNkDe(it){ try{ if(it.nk) return it.nk; const B=srvL("book",{}); if(it.n&&B[it.n]&&B[it.n].nk) return B[it.n].nk; const P=ENVC?ecPart():null; if(P&&P.u===it.u&&P.nk) return P.nk; const t=Object.keys(B).find(k=>B[k]&&B[k].u===it.u&&B[k].nk); return t?B[t].nk:""; }catch(e){ return ""; } }
 /* chiffrement de bout en bout */
 async function srvCle(xy,priv){ const pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:xy.x,y:xy.y,ext:true},{name:"ECDH",namedCurve:"P-256"},false,[]);
   return crypto.subtle.deriveKey({name:"ECDH",public:pub},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
@@ -11320,22 +11433,24 @@ function srvIntercepter(url){ if(!srvActif()||!SRVID||!SRVID.u) return false; co
   const it={id:uid()+uid(),mid:srvMid(w.t),n:w.n,u:d.u,x:d.x,y:d.y,txt:w.t,url,etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)};
   const O=srvL("out",[]); O.unshift(it); srvS("out",srvGarde(O)); srvFenetre(it); srvVider(); return true; }
 async function srvVider(){ if(SRV.occ) return; SRV.occ=true;
-  try{ let O=srvL("out",[]); const att=O.filter(x=>x.etat==="att"); if(!att.length) return; await srvIdent();
-    for(const it of att){ try{ const obj=it.ack?{v:1,ack:it.ack,de:srvBx()}:{v:1,txt:it.txt,mid:it.mid,de:srvBx(),nom:srvMonNom()}; if(it.big){ const bg=srvBigLire(it.big); if(!bg){ throw new Error("pièce jointe introuvable"); } obj.big=bg; }
-        const env=await srvChiffrer({x:it.x,y:it.y},obj); await srvDeposer(it.u,env);
-        O=srvL("out",[]); const z=O.find(x=>x.id===it.id); if(z){ z.etat="dep"; z.dep=dateFR(); delete z.err; } srvS("out",O); if(it.big) srvBigMenage(); }
+  try{ let O=srvL("out",[]); const att=O.filter(x=>x.etat==="att"); if(!att.length) return; let fb=!nsForce(); if(fb){ try{ await srvIdent(); }catch(e){ if(!navigator.onLine) throw e; fb=false; } } const me=nsMaCle();
+    for(const it of att){ try{ const obj=it.ack?{v:1,ack:it.ack,de:srvBx()}:{v:1,txt:it.txt,mid:it.mid,de:srvBx(),nom:srvMonNom()}; obj.nu=(SRVID&&SRVID.u)||""; obj.nk=me.np; if(it.big){ const bg=srvBigLire(it.big); if(!bg){ throw new Error("pièce jointe introuvable"); } obj.big=bg; }
+        const env=await srvChiffrer({x:it.x,y:it.y},obj); let via=null;
+        if(fb){ try{ await srvDeposer(it.u,env); via="fb"; }catch(e){ if(!navigator.onLine) throw e; } }
+        if(!via){ const nk=srvNkDe(it); if(!nk) throw new Error("serveur principal indisponible ; ce destinataire n’a pas encore de route de secours"); await nsPublier(nk,env); via="ns"; }
+        O=srvL("out",[]); const z=O.find(x=>x.id===it.id); if(z){ z.etat="dep"; z.dep=dateFR(); z.via=via; delete z.err; } srvS("out",O); if(it.big) srvBigMenage(); }
       catch(e){ O=srvL("out",[]); const z=O.find(x=>x.id===it.id); if(z){ z.err=String(e.message||e).slice(0,90); srvS("out",O); } if(!navigator.onLine) break; } } }
   catch(e){} finally{ SRV.occ=false; srvMajUI(); } }
 /* arrivée : relever la boîte aux lettres */
-async function srvRelever(){ if(SRV.rel||!srvActif()||!navigator.onLine) return; SRV.rel=true;
-  try{ const id=await srvIdent(); const j=await srvF(srvDB()+"/boites/"+id.u+"/msgs?pageSize=30",{headers:{Authorization:"Bearer "+id.it}});
-    for(const d of (j.documents||[])){ const f=d.fields||{};
-      try{ const o=await srvDechiffrer(id,{c:f.c&&f.c.stringValue,iv:f.iv&&f.iv.stringValue,k:f.k&&f.k.stringValue}); if(o.de) srvApprendre({bx:o.de});
+/* traiter un message reçu (Firebase ou route de secours) */
+async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env); if(o.de) srvApprendre({bx:o.de}); if(o.nu&&o.nk) srvNkApprendre(o.nu,o.nk);
+        if(o.mid&&!o.ack){ const T=srvL("trt",{}); if(src==="ns"&&T[o.mid]) return; T[o.mid]=Date.now(); const ks=Object.keys(T); if(ks.length>400) ks.sort((x,y)=>T[x]-T[y]).slice(0,ks.length-400).forEach(x=>delete T[x]); srvS("trt",T); }
         if(o.ack){ const O=srvL("out",[]); O.forEach(x=>{ if(!x.ack&&x.mid===o.ack&&x.etat!=="recu"){ x.etat="recu"; x.recu=dateFR(); } }); srvS("out",O); }
         else if(o.txt&&/^#sv[ps]=/.test(o.txt)){ try{ await svPhotoRecu(o); }catch(e){} }
         else if(o.txt&&/^#sv[gqra]=/.test(o.txt)){ try{ await sauvRecu(o); }catch(e){} }
         else if(o.txt&&/^#ann=/.test(o.txt)){ try{ annRecu(o); }catch(e){} }
         else if(o.txt&&/^#ecq=/.test(o.txt)){ try{ ecJumAck(o.txt.slice(5)); }catch(e){} }
+        else if(o.txt&&/^#rgs=/.test(o.txt)){ try{ rgsRecu(lzJ(o.txt.slice(5))); }catch(e){} }
         else if(o.txt&&/^#crq=/.test(o.txt)){ try{ crqRecu(lzJ(o.txt.slice(5))); }catch(e){} }
         else if(o.txt&&/^#crt=/.test(o.txt)){ try{ crtRecu(o.txt.slice(5).trim()); }catch(e){} }
         else if(o.txt&&/^#sgi=/.test(o.txt)){ try{ sigRecu(o.txt.slice(5)); }catch(e){} }
@@ -11371,11 +11486,17 @@ async function srvRelever(){ if(SRV.rel||!srvActif()||!navigator.onLine) return;
         else if(o.txt&&(()=>{ const l=srvLien(o.txt); if(!l||(l.k!=="dcl"&&l.k!=="dclr")) return false; const ob=b64d(l.p); if(!ob) return false; srvApprendre(ob); return dclAuto(l.k,ob,false,/copie/.test(o.txt))!==null; })()){}
         else if(o.txt){ const I=srvL("in",[]); if(!I.some(x=>x.mid===o.mid)){ I.unshift({id:uid()+uid(),mid:o.mid,txt:o.txt,de:o.de||null,nom:o.nom||"",recu:dateFR()+" "+new Date().toTimeString().slice(0,5),etat:"nv"}); srvS("in",I.slice(0,80)); } o.__in=1; }
         if(o.txt&&!o.__in&&o.mid&&o.de&&!/^#(sva|ann)=/.test(o.txt)) srvAccuser({de:o.de,mid:o.mid}); }
-      catch(e){}
-      try{ await srvF("https://firestore.googleapis.com/v1/"+d.name,{method:"DELETE",headers:{Authorization:"Bearer "+id.it}}); }catch(e){} } }
+      catch(e){} }
+async function srvRelever(){ if(SRV.rel||!srvActif()||!navigator.onLine) return; SRV.rel=true;
+  try{ let id=null, fbok=false; if(!nsForce()){ try{ id=await srvIdent(); }catch(e){ id=null; } }
+    if(id){ try{ const j=await srvF(srvDB()+"/boites/"+id.u+"/msgs?pageSize=30",{headers:{Authorization:"Bearer "+id.it}}); fbok=true;
+      for(const d of (j.documents||[])){ const f=d.fields||{}; await srvTraiter(id,{c:f.c&&f.c.stringValue,iv:f.iv&&f.iv.stringValue,k:f.k&&f.k.stringValue},"fb");
+      try{ await srvF("https://firestore.googleapis.com/v1/"+d.name,{method:"DELETE",headers:{Authorization:"Bearer "+id.it}}); }catch(e){} } }catch(e){} }
+    /* route de secours : à chaque relève si Firebase ne répond pas, sinon toutes les 3 minutes */
+    if(!fbok||Date.now()-(SRV.nsT||0)>18e4){ SRV.nsT=Date.now(); try{ const me=nsMaCle(); if(me&&me.pv){ for(const env of await nsRelever()) await srvTraiter(me,env,"ns"); } }catch(e){} } }
   catch(e){} finally{ SRV.rel=false; srvMajUI(); if(SRV.nmOk&&SRV.nmOk.length){ const T=SRV.nmOk; SRV.nmOk=[]; setTimeout(async()=>{ const r=await recevoirNotesMsg(T); if(r) alert("📥 Notes reçues par Internet :\n"+r.out.join("\n")); },300); }
     if(SRV.lstOk&&SRV.lstOk.length){ const t=SRV.lstOk; SRV.lstOk=[]; setTimeout(()=>{ alert("📥 Listes reçues par Internet : "+t.join(", ")+"."); try{ if(CPT) ouvrirMenu(); }catch(e){} },200); } } }
-function srvAccuser(it){ if(!it.de||!it.de.u||!it.de.x) return; const O=srvL("out",[]); O.unshift({id:uid()+uid(),ack:it.mid,u:it.de.u,x:it.de.x,y:it.de.y,etat:"att",t:Date.now()}); srvS("out",srvGarde(O)); srvVider(); }
+function srvAccuser(it){ if(!it.de||!it.de.u||!it.de.x) return; const O=srvL("out",[]); O.unshift({id:uid()+uid(),ack:it.mid,u:it.de.u,x:it.de.x,y:it.de.y,nk:it.de.nk||"",etat:"att",t:Date.now()}); srvS("out",srvGarde(O)); srvVider(); }
 /* fenêtres */
 function srvVoile(titre){ const v=document.createElement("div"); v.className="srvVoile"; v.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
   const b=document.createElement("div"); b.style.cssText="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px;border-top:4px solid #c9971f";
@@ -11391,7 +11512,7 @@ function srvToast(t){ try{ const d=document.createElement("div"); d.textContent=
 /* ===== ANNUAIRE PAR NUMÉRO (comme l'e-mail) : chaque téléphone s'inscrit sous son numéro WhatsApp ===== */
 const annTelCle=t=>(ENVF?"f_":"t_")+telWa(t);
 SRV.nf=SRV.nf||{};
-async function annTelLire(t,ms){ if(ENVC){ const P=ecPart(); return P?{u:P.u,x:P.x,y:P.y,t:telWa(t)}:null; } const n=telWa(t); if(!n) return null; const id=await srvIdent();
+async function annTelLire(t,ms){ if(ENVC){ const P=ecPart(); return P?{u:P.u,x:P.x,y:P.y,nk:P.nk||"",t:telWa(t)}:null; } const n=telWa(t); if(!n) return null; const id=await srvIdent();
   try{ const j=await srvF(srvDB()+"/annuaire/"+annTelCle(n),{headers:{Authorization:"Bearer "+id.it}},ms||8000); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,t:n,old:!!(f.nom||f.tel)}:null; }
   catch(e){ if(/NOT_FOUND|not found|404/i.test(String(e&&e.message))) return null; throw e; } }
 async function annTelInscrire(force){ try{ if(!srvActif()||!navigator.onLine) return; let c=null; try{ c=CPT||dpCpt(); }catch(e){ c=CPT; } if(!c||c.concepteur) return; const t=telWa(srvMonTel()); if(!t) return;
@@ -11473,8 +11594,8 @@ function srvMajUI(){ try{ const n=srvL("in",[]).filter(x=>x.etat==="nv").length;
       if(rr){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="❌ "+rr+" envoi(s) pas arrivé(s) en 24 h – WhatsApp"; ch.style.background="#fde8e6"; ch.style.color="#b42318"; SRV.outA=rr; }
       else if(a){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;background:#fff6dc;color:#7a5600;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="⏳ "+a+" envoi(s) en cours"; ch.style.background="#fff6dc"; ch.style.color="#7a5600"; SRV.outA=a; }
       else if(ch){ if(SRV.outA){ ch.textContent="✓ Tout est parti"; ch.style.background="#e6f4ea"; ch.style.color="#0a6b2d"; SRV.outA=0; setTimeout(()=>{ const c2=document.getElementById("srvOut"); if(c2&&!SRV.outA) c2.remove(); },4000); } } }catch(e){}
-    const st=document.getElementById("srvEtat"); if(st){ const it=srvL("out",[]).find(x=>x.id===st.dataset.id); if(it) st.textContent=SRVET[it.etat]+(it.err&&it.etat==="att"?" (réseau : "+it.err+")":""); st.style.color=it&&it.etat==="recu"?"#0a6b2d":it&&it.etat==="dep"?"#16305c":it&&it.etat==="nr"?"#b42318":"#8a5a00"; } }catch(e){} }
-function srvTour(){ if(document.visibilityState==="hidden") return; let ok=false; try{ ok=!!(CPT||dpCpt()); }catch(e){} if(!ok||!srvActif()) return; srvVider(); srvRelever(); try{ annTelInscrire(); }catch(e){} try{ sgTour(); }catch(e){} try{ srvChercherTout(); }catch(e){} try{ svArmer().then(()=>{ try{ sauvAuto(); }catch(e){} try{ svPhotos(); }catch(e){} }); }catch(e){} try{ annPousser(); }catch(e){} try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)) chefsConnus().forEach(x=>srvBonjour(x.d)); }catch(e){} try{ lxvCopie(); }catch(e){}
+    const st=document.getElementById("srvEtat"); if(st){ const it=srvL("out",[]).find(x=>x.id===st.dataset.id); if(it) st.textContent=SRVET[it.etat]+(it.via==="ns"&&it.etat!=="att"?" · par la route de secours KOASAFANDE":"")+(it.err&&it.etat==="att"?" (réseau : "+it.err+")":""); st.style.color=it&&it.etat==="recu"?"#0a6b2d":it&&it.etat==="dep"?"#16305c":it&&it.etat==="nr"?"#b42318":"#8a5a00"; } }catch(e){} }
+function srvTour(){ if(document.visibilityState==="hidden") return; try{ rgCharger(); }catch(e){} let ok=false; try{ ok=!!(CPT||dpCpt()); }catch(e){} if(!ok||!srvActif()) return; srvVider(); srvRelever(); try{ annTelInscrire(); }catch(e){} try{ sgTour(); }catch(e){} try{ srvChercherTout(); }catch(e){} try{ svArmer().then(()=>{ try{ sauvAuto(); }catch(e){} try{ svPhotos(); }catch(e){} }); }catch(e){} try{ annPousser(); }catch(e){} try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)) chefsConnus().forEach(x=>srvBonjour(x.d)); }catch(e){} try{ lxvCopie(); }catch(e){}
   try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)&&SRVID&&SRVID.u){ const B=srvL("book",{}); E.comptes.filter(c=>!c.off&&c.id!==CPT.id&&c.roles&&(c.roles.admin||c.roles.vs)).forEach(c=>{ const t=telWa(c.tel), d=t&&B[t]; if(d) srvBonjour({u:d.u,x:d.x,y:d.y}); }); } }catch(e){}
   try{ if(!SRV.ann&&SRVID&&SRVID.u){ if(NIV==="dp"&&dpCpt()&&dpRole()==="drh"&&D.meta.prov){ SRV.ann=1; annEcrire(provCle(D.meta.prov),dpNom(),dpCpt().tel); } else if(CPT&&CPT.concepteur){ SRV.ann=1; annEcrire("concepteur","Concepteur",CONC_TEL); } } }catch(e){}
   try{ if(E.decl&&!E.decl.envoye) declEnvoyer(); if(NIV!=="dp"||true){ const X=D.meta&&D.meta.decl; if(X&&!X.envoye) dirDeclEnvoyer(); } }catch(e){} }
