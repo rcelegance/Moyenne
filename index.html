@@ -1081,7 +1081,7 @@ async function integrerRecus(files,silencieux){ const out=[]; let bad=0;
     const sans=D.eleves.filter(e=>!e.abandon).length-j.eleves.filter(x=>x&&typeof x.m==="number").length;
     out.push("✓ "+nomC+" – "+m.nom+" – "+trim+" ("+(j.prof||"prof ?")+") : "+nN+" notes."+(sgOk===true?" ✍️ Notes signées numériquement.":sgOk===false?" ⚠️ Signature numérique NON valable : demandez au professeur de renvoyer.":"")+(ajE.length?" Élèves ajoutés (absents de la liste) : "+ajE.join(", ")+".":"")+(horsL.length?" ⚠️ Pas dans votre liste (notes NON mises, vérifiez l’orthographe ou envoyez votre liste au professeur) : "+horsL.join(", ")+".":"")+(ajM?" Matière ajoutée avec le coefficient 2 : vérifiez-le dans Réglages.":"")+(sans>0?" "+sans+" élève(s) sans note.":"")+(ajAb.length?" Abandon signalé : "+ajAb.join(", ")+".":""));
   }
-  save(); try{ header(); renderSaisie(); }catch(e){} const msg=$("recusMsg"); if(msg){ msg.className="msg "+(bad?"bad":"ok"); msg.innerText=out.join("\n"); } return {out,bad};
+  save(); if(!silencieux){ try{ header(); renderSaisie(); }catch(e){} } const msg=$("recusMsg"); if(msg){ msg.className="msg "+(bad?"bad":"ok"); msg.innerText=out.join("\n"); } return {out,bad};
 }
 function nomDeRef(r){ for(const c of (E.classes||[])){ const e=c.eleves.find(x=>x.id===r); if(e) return e.nom; } for(const k of Object.keys(S.dossiers||{})){ const e=(dossier(k).eleves||[]).find(x=>x.id===r||x.aid===r); if(e) return e.nom; } const e=(S.eleves||[]).find(x=>x.id===r||x.aid===r); return e?e.nom:""; }
 function notesMsgVersFichier(o,nom){ o.eleves=(o.eleves||[]).map(x=>x&&!x.nom?Object.assign({nom:nomDeRef(x.ref)||"?"},x,{prov:!!x.prov,ab:!!x.ab}):x); return {name:nom||("Notes "+(o.matiere||"")+" "+(o.classe||"")),text:async()=>JSON.stringify(o)}; }
@@ -3312,7 +3312,7 @@ function nsObjet(c,t){ if(!c||!c.eleves||!c.eleves.length) return null;
   return o; }
 /* envoie UNE classe signée : direct si je suis le PP, sinon par Internet ; renvoie {ok, wa:{nom,tel,txt}} */
 async function nsEnvoyer(c,t){ const o=nsObjet(c,t); if(!o) return {ok:false,skip:1};
-  if(ppMoiMeme(c)){ const r=await recevoirNotesMsg([JSON.parse(JSON.stringify(o))]); const ok=!!(r&&!r.bad); if(ok) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); return {ok}; }
+  if(ppMoiMeme(c)){ /* directement dans mes bulletins, SANS changer d’espace ni d’écran */ const m0=S.mode; const r=await integrerRecus([notesMsgVersFichier(JSON.parse(JSON.stringify(o)))],true); try{ if(S.mode!==m0) setMode(m0); }catch(e){} const ok=!!(r&&!r.bad); if(ok) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); return {ok}; }
   const dst=destNotes(c); if(!dst) return {ok:false,err:"PP de la "+c.nom+" pas encore désigné"};
   o.eleves=o.eleves.map(x=>x.ref?{ref:x.ref,m:x.m,prov:x.prov?1:0,ab:x.ab?1:0}:x); try{ const fm=curFm(); if(fm) o.fm=fm; }catch(e){} try{ const bx=srvBx(); if(bx) o.bx=bx; }catch(e){}
   const txt="📊 Notes de "+o.matiere+" – "+c.nom+" – "+o.trimestre+" ("+o.prof+") ✍️ signées\n\nCamarade "+dst.nom+", touchez ce lien (entrez d’abord dans votre espace PP) :\n"+baseURL()+"#nmz="+lzC(JSON.stringify(o));
@@ -3323,7 +3323,7 @@ function nsAFaire(filtre){ nsReprendre(); const R=nsRecs(), L=[]; ((P&&P.classes
     if(filtre&&!filtre(c,t)) return; const k=nsCle(c.nom,c.mat||"Anglais",t); if(R[k]&&R[k].sg) return; if(nsObjet(c,t)) L.push({c,t}); }); }); return L; }
 async function nsToutEnvoyer(L,silence){ let ok=0; const WA=[], ER=[];
   for(const x of L){ try{ const r=await nsEnvoyer(x.c,x.t); if(r.ok) ok++; else if(r.wa) WA.push(Object.assign({cl:x.c.nom+" ("+NS_T[x.t]+")"},r.wa)); else if(r.err) ER.push(r.err); }catch(e){} }
-  try{ localStorage.removeItem(PFX+"moy-nsq"); }catch(e){} try{ nsBanniere(); }catch(e){} try{ if(typeof pRenderRes==="function") pRenderRes(); }catch(e){}
+  try{ localStorage.removeItem(PFX+"moy-nsq"); }catch(e){} try{ nsBanniere(); }catch(e){} try{ const tb=$("pTableau"); if(typeof pRenderRes==="function"&&tb&&tb.offsetParent!==null) pRenderRes(); }catch(e){}
   if(silence&&!WA.length) return;
   const z=nsBox();
   mkP(z,"<b>✍️ Signature numérique</b><br>"+(ok?"✅ "+ok+" envoi(s) signé(s) parti(s). Vous verrez « arrivée chez le PP » dans « Moyennes et envoi au PP ».":"Aucun envoi n’a pu partir par Internet.")+(ER.length?"<br>⚠️ "+ER.join(" ; "):""),"");
