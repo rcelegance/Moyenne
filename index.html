@@ -982,13 +982,16 @@ function renderPPBar(){ const sel=$("ppClasse"); if(!sel) return; sel.innerHTML=
 
 /* ---------- saisie ---------- */
 function ordre(){ return sortedAlpha(); }
-function renderRecus(){ const t=$("recusTable"); if(!t) return;
+function renderRecus(){ const t=$("recusTable"); if(!t) return; try{ autoFusionTout(); }catch(e){}
   const v=S.valid&&S.valid[S.trimestre]; $("validInfo").textContent=v?"✓ Classe validée par le PP "+(v.pp||"")+" le "+v.date+".":(S.mode==="admin"?"Classe pas encore validée par le PP pour ce trimestre.":""); t.innerHTML="<tr><th>Matière</th><th>Notes</th><th>Professeur</th><th></th></tr>";
-  S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const tr=document.createElement("tr");
+  const totR=S.eleves.filter(e=>!e.abandon).length; S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>!e.abandon&&typeof e.notes[m.nom]==="number").length; const tr=document.createElement("tr");
     const ns=(S.nsig||{})[S.trimestre+"|"+m.nom], st=ns?(ns.bad?" ⚠️ signature non valable":" ✍️ signées"):(n?" (pas encore signées)":"");
-    [[m.nom+" (coef "+m.coef+")",""],[n+" / "+S.eleves.length,n&&n===S.eleves.length?"ok":"ko"],[((S.profs&&S.profs[m.nom])||"–")+st,ns&&!ns.bad?"ok":""]].forEach(([v,c])=>{ const td=document.createElement("td"); td.textContent=v; if(c) td.className=c; tr.appendChild(td); });
+    [[m.nom+" (coef "+m.coef+")",""],[n+" / "+totR,n&&n===totR?"ok":"ko"],[((S.profs&&S.profs[m.nom])||"–")+st,ns&&!ns.bad?"ok":""]].forEach(([v,c])=>{ const td=document.createElement("td"); td.textContent=v; if(c) td.className=c; tr.appendChild(td); });
     const tdv=document.createElement("td"); if(n){ const bv=document.createElement("button"); bv.className="btn alt"; bv.style.cssText="padding:4px 8px;font-size:.8rem"; bv.textContent="👁 Voir"; bv.onclick=()=>voirNotesMat(m.nom); tdv.appendChild(bv); } tr.appendChild(tdv); t.appendChild(tr); });
-  try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return n&&!(ns&&!ns.bad); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque; }catch(e){} }
+  try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return n&&!(ns&&!ns.bad); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque;
+    let fb=$("dblFus"); const P=doublons(S.eleves); if(!fb){ fb=document.createElement("button"); fb.id="dblFus"; fb.className="btn"; fb.style.cssText="margin:0 0 8px;width:100%;background:#b42318;color:#fff"; fb.onclick=fusionDoublons; rb.parentNode.insertBefore(fb,rb.nextSibling); } fb.hidden=!P.length; fb.textContent="🧹 Fusionner les élèves en double ("+P.length+")";
+    let ms=$("sansNote"); if(!ms){ ms=document.createElement("p"); ms.id="sansNote"; ms.className="help"; ms.style.margin="0 0 8px"; fb.parentNode.insertBefore(ms,fb.nextSibling); }
+    const LS=[]; S.matieres.forEach(m=>{ const sn=S.eleves.filter(e=>!e.abandon&&typeof e.notes[m.nom]!=="number"); if(sn.length&&sn.length<=3&&sn.length<totR) LS.push(m.nom+" : "+sn.map(e=>e.nom).join(", ")); }); ms.textContent=LS.length?"Sans note → "+LS.join(" · "):""; ms.hidden=!LS.length; }catch(e){} }
 function voirNotesMat(mat){ const z=ebox(); $("errBox").hidden=false; const ns=(S.nsig||{})[S.trimestre+"|"+mat];
   mkP(z,"<b>"+dpEsc(mat)+" – "+dpEsc(S.classe)+" – "+dpEsc(S.trimestre)+"</b><br>Professeur : "+dpEsc((S.profs&&S.profs[mat])||"–")+(ns?(ns.bad?"<br>⚠️ Signature numérique non valable.":"<br>✍️ Notes signées numériquement par "+dpEsc(ns.n||"")+(ns.d?" ("+dpEsc(ns.d)+")":"")+"."):"<br>Pas encore signées numériquement."));
   const tb=document.createElement("table"); tb.className="recu"; tb.innerHTML="<tr><th>Élève</th><th>Moyenne</th></tr>";
@@ -1063,8 +1066,11 @@ async function integrerRecus(files,silencieux){ const out=[]; let bad=0;
       bad++; out.push("✗ "+f.name+" : refusé ("+m.nom+" est déjà envoyé par "+ancien+")."); continue; }
     D.profs[m.nom]=j.prof||D.profs[m.nom]||"";
     let nN=0; const ajE=[], ajAb=[];
+    const vide0=!D.eleves.length, pris=new Set(), horsL=[];
     j.eleves.forEach(x=>{ if(!x||!x.nom) return; let e=(x.ref&&D.eleves.find(y=>y.id===x.ref))||D.eleves.find(y=>norm(y.nom)===norm(x.nom));
-      if(!e){ e={id:uid(),nom:x.nom,sexe:x.sexe||"",notes:{}}; D.eleves.push(e); ajE.push(x.nom); }
+      if(!e&&!vide0) e=eleveProche(D.eleves,x.nom,pris); /* Q : même élève écrit autrement → pas de doublon */
+      if(!e&&!vide0){ horsL.push(x.nom); return; } /* Q : un nom absent de la liste du PP n’est plus ajouté (il créait des doublons) */
+      if(!e){ e={id:uid(),nom:x.nom,sexe:x.sexe||"",notes:{}}; D.eleves.push(e); ajE.push(x.nom); } pris.add(e);
       if(!e.sexe&&x.sexe) e.sexe=x.sexe;
       if(x.ab&&!e.abandon){ e.abandon=true; ajAb.push(e.nom); }
       if(typeof x.m!=="number") return;
@@ -1073,7 +1079,7 @@ async function integrerRecus(files,silencieux){ const out=[]; let bad=0;
     let sgOk=null; if(j.ns&&j.ns.s&&j.ns.x){ try{ sgOk=await sgVerif(j.ns.x,j.ns.y,notesSigTxt(j),j.ns.s); }catch(e){ sgOk=false; } }
     D.nsig=D.nsig||{}; const kS=trim+"|"+m.nom; if(sgOk===true) D.nsig[kS]={n:j.ns.n||j.prof||"",d:j.date||"",k:j.ns.k}; else if(sgOk===false) D.nsig[kS]={bad:1,n:j.prof||""}; else delete D.nsig[kS];
     const sans=D.eleves.filter(e=>!e.abandon).length-j.eleves.filter(x=>x&&typeof x.m==="number").length;
-    out.push("✓ "+nomC+" – "+m.nom+" – "+trim+" ("+(j.prof||"prof ?")+") : "+nN+" notes."+(sgOk===true?" ✍️ Notes signées numériquement.":sgOk===false?" ⚠️ Signature numérique NON valable : demandez au professeur de renvoyer.":"")+(ajE.length?" Élèves ajoutés (absents de la liste) : "+ajE.join(", ")+".":"")+(ajM?" Matière ajoutée avec le coefficient 2 : vérifiez-le dans Réglages.":"")+(sans>0?" "+sans+" élève(s) sans note.":"")+(ajAb.length?" Abandon signalé : "+ajAb.join(", ")+".":""));
+    out.push("✓ "+nomC+" – "+m.nom+" – "+trim+" ("+(j.prof||"prof ?")+") : "+nN+" notes."+(sgOk===true?" ✍️ Notes signées numériquement.":sgOk===false?" ⚠️ Signature numérique NON valable : demandez au professeur de renvoyer.":"")+(ajE.length?" Élèves ajoutés (absents de la liste) : "+ajE.join(", ")+".":"")+(horsL.length?" ⚠️ Pas dans votre liste (notes NON mises, vérifiez l’orthographe ou envoyez votre liste au professeur) : "+horsL.join(", ")+".":"")+(ajM?" Matière ajoutée avec le coefficient 2 : vérifiez-le dans Réglages.":"")+(sans>0?" "+sans+" élève(s) sans note.":"")+(ajAb.length?" Abandon signalé : "+ajAb.join(", ")+".":""));
   }
   save(); try{ header(); renderSaisie(); }catch(e){} const msg=$("recusMsg"); if(msg){ msg.className="msg "+(bad?"bad":"ok"); msg.innerText=out.join("\n"); } return {out,bad};
 }
@@ -1969,6 +1975,35 @@ function pPP(c,apres){ const z=$("pPPinfo"); if(!z) return; const pp=c&&CPT?ppDe
   const a=bouton("💬 WhatsApp du PP",pp.tel?lienWa(pp.tel,msg):"","gold"); z.appendChild(a);
   if(!telWa(pp.tel)){ const w=document.createElement("p"); w.className="help"; w.style.margin="6px 0 0"; w.textContent="Son numéro n’est pas encore enregistré : l’administration doit l’ajouter, puis renvoyer les listes."; z.appendChild(w); } }
 /* signature numérique des notes d’un professeur (texte canonique, identique chez l’expéditeur et chez le PP) */
+/* ===== Q : élèves en double – rapprochement des noms (orthographe, accents, ordre des prénoms) ===== */
+function nomCle(n){ return norm(n||"").toLowerCase().split(" ").filter(Boolean).sort().join(" "); }
+function levR(a,b){ if(a===b) return 1; const m=a.length,n=b.length; if(!m||!n) return 0; let p=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return 1-p[n]/Math.max(m,n); }
+function nomSim(a,b){ const A=nomCle(a),B=nomCle(b); if(!A||!B) return 0; if(A===B) return 1; const ta=A.split(" "),tb=B.split(" "); const inc=(x,y)=>x.every(w=>y.includes(w)); if((inc(ta,tb)||inc(tb,ta))&&Math.min(ta.length,tb.length)>=2) return 0.93; return 0; } /* pas de rapprochement « à une lettre près » : Issa / Aïssa sont deux élèves différents */
+function eleveProche(L,nom,pris){ const C=L.map(y=>({y,s:nomSim(y.nom,nom)})).filter(o=>o.s>=0.88&&!(pris&&pris.has(o.y))).sort((a,b)=>b.s-a.s); if(!C.length) return null; if(C.length>1&&C[1].s>=C[0].s-0.02) return null; return C[0].y; }
+function nbNotesEl(e){ let k=Object.values(e.notes||{}).filter(v=>typeof v==="number").length; Object.values(e.nt||{}).forEach(o=>{ k+=Object.values(o||{}).filter(v=>typeof v==="number").length; }); return k; }
+function doublons(L){ const P=[], vu=new Set(); for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i],b=L[j]; if(vu.has(a)||vu.has(b)) continue; if(nomSim(a.nom,b.nom)>=0.88){ const k=nbNotesEl(a)>=nbNotesEl(b)?[a,b]:[b,a]; P.push(k); vu.add(a); vu.add(b); } } return P; }
+function fusionEl(g,x){ g.notes=g.notes||{}; Object.entries(x.notes||{}).forEach(([k,v])=>{ if(typeof v==="number"&&typeof g.notes[k]!=="number") g.notes[k]=v; });
+  Object.entries(x.nt||{}).forEach(([t,o])=>{ g.nt=g.nt||{}; g.nt[t]=g.nt[t]||{}; Object.entries(o||{}).forEach(([k,v])=>{ if(typeof v==="number"&&typeof g.nt[t][k]!=="number") g.nt[t][k]=v; }); });
+  ["sexe","dn","ln","tel","red"].forEach(k=>{ if(!g[k]&&x[k]) g[k]=x[k]; }); if(x.abs&&!g.abs) g.abs=x.abs; if(x.mt) g.mt=Object.assign({},x.mt,g.mt||{}); }
+
+/* Q : correction AUTOMATIQUE des doublons (sans rien demander) : on fusionne seulement si les deux fiches ne se contredisent pas
+   (jamais deux notes pour la même matière et le même trimestre : un professeur ne met qu’une note par élève) */
+function elConflit(a,b){ const n1=a.notes||{},n2=b.notes||{}; if(Object.keys(n1).some(k=>typeof n1[k]==="number"&&typeof n2[k]==="number")) return true;
+  for(const t of Object.keys(a.nt||{})){ const x=(a.nt||{})[t]||{}, y=((b.nt||{})[t])||{}; if(Object.keys(x).some(k=>typeof x[k]==="number"&&typeof y[k]==="number")) return true; } return false; }
+function autoFusionDossier(D,cl){ if(!D||!Array.isArray(D.eleves)||D.eleves.length<2) return 0; let n=0;
+  let OFF=new Set(); try{ const c=(E.classes||[]).find(k=>ncl(k.nom)===ncl(cl)); if(c) OFF=new Set((c.eleves||[]).map(e=>norm(e.nom))); }catch(e){}
+  doublons(D.eleves).forEach(([g,x])=>{ /* garder la fiche dont le nom est celui de la liste officielle */
+    if(OFF.has(norm(x.nom))&&!OFF.has(norm(g.nom))) [g,x]=[x,g];
+    const memeNom=nomCle(g.nom)===nomCle(x.nom); /* mêmes lettres (accents, majuscules, ordre) : c’est sûrement le même élève */
+    if(!memeNom&&elConflit(g,x)) return; fusionEl(g,x); D.eleves=D.eleves.filter(e=>e!==x); n++; }); return n; }
+function autoFusionTout(){ try{ let n=0; (typeof nomsClasses==="function"?nomsClasses():[S.classe]).forEach(c=>{ n+=autoFusionDossier(dossier(c),c); }); if(n){ try{ save(); }catch(e){} try{ localStorage.setItem(PFX+"moy-autofus",dateFR()+" : "+n); }catch(e){} } return n; }catch(e){ return 0; } }
+setTimeout(()=>{ try{ if(autoFusionTout()){ try{ renderRecus(); }catch(e){} try{ header(); }catch(e){} } }catch(e){} },2500);
+
+function fusionDoublons(){ const P=doublons(S.eleves); if(!P.length){ alert("✅ Aucun élève en double dans la "+S.classe+"."); return; }
+  if(!confirm("Élèves en double dans la "+S.classe+" ("+P.length+") :\n\n"+P.map(([g,x])=>"• garder « "+g.nom+" »  ←  « "+x.nom+" »").join("\n")+"\n\nLes notes du second nom passent sur le premier (sans rien écraser), puis le second nom est retiré.\nFusionner ?")) return;
+  P.forEach(([g,x])=>{ fusionEl(g,x); S.eleves=S.eleves.filter(e=>e!==x); }); try{ save(); }catch(e){} try{ renderRecus(); }catch(e){} try{ renderSaisie(); }catch(e){}
+  alert("✅ "+P.length+" doublon(s) fusionné(s). La "+S.classe+" compte maintenant "+S.eleves.length+" élèves."); }
+
 function notesSigTxt(j){ return ["NOTES",j.classe||"",norm(j.matiere||""),j.trimestre||""].join("|")+"|"+(j.eleves||[]).filter(Boolean).map(x=>(x.ref||norm(x.nom||""))+"="+(typeof x.m==="number"?Math.round(x.m*100):"")+(x.ab?"a":"")).join(","); }
 function notesParts(o){ const MAX=1200, z0=lzC(JSON.stringify(o)); if(z0.length<=MAX) return [z0]; const gid=uid(); let n=2;
   for(;n<20;n++){ const k=Math.ceil(o.eleves.length/n), P2=[]; for(let i=0;i<n;i++){ const q=Object.assign({},o,{gid,pi:i,np:n,eleves:o.eleves.slice(i*k,(i+1)*k)}); P2.push(lzC(JSON.stringify(q))); } if(P2.every(x=>x.length<=MAX)) return P2; } return [z0]; }
