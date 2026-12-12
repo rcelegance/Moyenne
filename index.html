@@ -989,7 +989,7 @@ function renderRecus(){ const t=$("recusTable"); if(!t) return; try{ autoFusionT
     [[m.nom+" (coef "+m.coef+")",""],[n+" / "+totR,n&&n===totR?"ok":"ko"],[((S.profs&&S.profs[m.nom])||"–")+st,ns&&!ns.bad?"ok":""]].forEach(([v,c])=>{ const td=document.createElement("td"); td.textContent=v; if(c) td.className=c; tr.appendChild(td); });
     const tdv=document.createElement("td"); if(n){ const bv=document.createElement("button"); bv.className="btn alt"; bv.style.cssText="padding:4px 8px;font-size:.8rem"; bv.textContent="👁 Voir"; bv.onclick=()=>voirNotesMat(m.nom); tdv.appendChild(bv); } tr.appendChild(tdv); t.appendChild(tr); });
   try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return n&&!(ns&&!ns.bad); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque;
-    let fb=$("dblFus"); const P=doublons(S.eleves); if(!fb){ fb=document.createElement("button"); fb.id="dblFus"; fb.className="btn"; fb.style.cssText="margin:0 0 8px;width:100%;background:#b42318;color:#fff"; fb.onclick=fusionDoublons; rb.parentNode.insertBefore(fb,rb.nextSibling); } fb.hidden=!P.length; fb.textContent="🧹 Fusionner les élèves en double ("+P.length+")";
+    let fb=$("dblFus"); const P=doublons(S.eleves); if(!fb){ fb=document.createElement("button"); fb.id="dblFus"; fb.className="btn"; fb.style.cssText="margin:0 0 8px;width:100%;background:#b42318;color:#fff"; fb.onclick=fusionDoublonsPP; rb.parentNode.insertBefore(fb,rb.nextSibling); } fb.hidden=!P.length; fb.textContent="🧹 Fusionner les élèves en double ("+P.length+")";
     let ms=$("sansNote"); if(!ms){ ms=document.createElement("p"); ms.id="sansNote"; ms.className="help"; ms.style.margin="0 0 8px"; fb.parentNode.insertBefore(ms,fb.nextSibling); }
     const LS=[]; S.matieres.forEach(m=>{ const sn=S.eleves.filter(e=>!e.abandon&&typeof e.notes[m.nom]!=="number"); if(sn.length&&sn.length<=3&&sn.length<totR) LS.push(m.nom+" : "+sn.map(e=>e.nom).join(", ")); }); ms.textContent=LS.length?"Sans note → "+LS.join(" · "):""; ms.hidden=!LS.length; }catch(e){} }
 function voirNotesMat(mat){ const z=ebox(); $("errBox").hidden=false; const ns=(S.nsig||{})[S.trimestre+"|"+mat];
@@ -1617,7 +1617,7 @@ $("apCode").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("apOk")
   const estCode=i=>!!i&&i.tagName==="INPUT"&&!i.dataset.kpNon&&((i.type==="password"&&/numeric/.test(i.inputMode||i.getAttribute("inputmode")||""))||/disc/.test((i.style&&i.style.webkitTextSecurity)||"")||i.id==="vCode"||i.id==="vCode2");
   const vis=x=>!!x&&x.isConnected&&x.offsetParent!==null;
   const liste=()=>[...document.querySelectorAll("input[data-kp]")].filter(vis);
-  const maj=()=>{ if(!V) return; const n=C?C.value.length:0; V.textContent=n?("●".repeat(n)+"  ("+n+" chiffre"+(n>1?"s":"")+")"):"Tapez le code avec ces touches"; liste().forEach(x=>x.style.boxShadow=x===C?"0 0 0 3px #c9971f":""); };
+  const maj=()=>{ if(!V) return; const n=C?C.value.length:0, lab=(C&&(C.placeholder||C.getAttribute("aria-label")))||"Code"; V.textContent=n?(lab+" : "+"●".repeat(n)+"  ("+n+" chiffre"+(n>1?"s":"")+")"):lab+" : tapez avec ces touches"; liste().forEach(x=>x.style.boxShadow=x===C?"0 0 0 3px #c9971f":""); };
   const evt=x=>{ x.dispatchEvent(new Event("input",{bubbles:true})); x.dispatchEvent(new Event("change",{bubbles:true})); };
   function cacher(){ if(P) P.style.display="none"; document.body.style.paddingBottom=""; liste().forEach(x=>x.style.boxShadow=""); C=null; }
   function montrer(){ const deja=!!P&&P.style.display==="grid";
@@ -1625,16 +1625,17 @@ $("apCode").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("apOk")
       P.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:100010;background:#13294b;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:6px;box-shadow:0 -4px 16px rgba(0,0,0,.3);max-width:560px;margin:0 auto";
       V=document.createElement("div"); V.style.cssText="grid-column:1/4;color:#fff;text-align:center;font-size:1.2rem;letter-spacing:2px;padding:4px 0;min-height:1.6em"; P.appendChild(V);
       const t=(lab,fn,fond,aria)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=lab; if(aria) b.setAttribute("aria-label",aria); b.style.cssText="font-size:1.5rem;font-weight:800;min-height:54px;border:0;border-radius:10px;background:"+(fond||"#fff")+";color:#13294b;touch-action:manipulation;margin:0";
-        b.addEventListener("click",ev=>{ ev.preventDefault(); ev.stopPropagation(); if(Date.now()-T<400) return; fn(); try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }); P.appendChild(b); };
+        b.addEventListener("pointerdown",()=>{ b._dn=Date.now(); });
+        b.addEventListener("click",ev=>{ ev.preventDefault(); ev.stopPropagation(); /* Q : un clic « fantôme » (le doigt qui a ouvert le pavé) n’a pas de pointerdown sur la touche ; un vrai toucher en a un : on ne perd plus le 1er chiffre */ if(!(b._dn&&b._dn>=T)&&Date.now()-T<400) return; b._dn=0; fn(); try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }); P.appendChild(b); };
       const ecrire=d=>{ if(!C) return; if(C.value.length<20) C.value+=d; evt(C); maj(); };
       ["1","2","3","4","5","6","7","8","9"].forEach(d=>t(d,()=>ecrire(d)));
       t("⌫",()=>{ if(!C) return; C.value=C.value.slice(0,-1); evt(C); maj(); },"#e9ecf2","Effacer"); t("0",()=>ecrire("0"));
       t("✓",()=>{ if(!C) return; const L=liste(), k=L.indexOf(C), x=C, nx=k>=0?L[k+1]:null, box=e=>e&&e.closest("section,.card,.formule,.dpvue,#errBox"); if(nx&&!nx.value&&box(nx)===box(x)){ C=nx; try{ C.scrollIntoView({block:"center"}); }catch(e){} maj(); return; }
-        cacher(); x.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); },"#c9971f","Valider");
+        x._kpOk=1; cacher(); x.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); },"#c9971f","Valider");
       document.body.appendChild(P); }
     if(!deja) T=Date.now(); P.style.display="grid"; document.body.style.paddingBottom="320px"; maj(); try{ C.scrollIntoView({block:"center"}); }catch(e){} }
   function brancher(i){ if(i.dataset.kp) return; i.dataset.kp="1"; i.style.color="#13294b"; i.style.webkitTextFillColor="#13294b"; if(!TACT) return; i.readOnly=true; i.setAttribute("inputmode","none"); i.style.caretColor="transparent";
-    const ouvrir=()=>{ C=i; montrer(); }; i.addEventListener("pointerdown",ouvrir); i.addEventListener("focus",ouvrir); }
+    const ouvrir=()=>{ const ferme=!P||P.style.display!=="grid"; if(ferme&&i.value&&i._kpOk){ i.value=""; evt(i); } i._kpOk=0; C=i; montrer(); }; i.addEventListener("pointerdown",ouvrir); i.addEventListener("focus",ouvrir); }
   const scan=r=>{ try{ if(r.tagName==="INPUT"){ if(estCode(r)) brancher(r); return; } (r.querySelectorAll?r.querySelectorAll("input"):[]).forEach(i=>{ if(estCode(i)) brancher(i); }); }catch(e){} };
   new MutationObserver(M=>{ M.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) scan(n); })); if(C&&!vis(C)) cacher(); }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","style","class"]});
   window.kpScan=()=>scan(document); setTimeout(()=>scan(document),0); setInterval(()=>{ scan(document); if(C&&!vis(C)) cacher(); },1500);
@@ -1854,7 +1855,7 @@ function reparerDoublons(){
   nomsClasses().forEach(k=>{ const D=dossier(k); D.eleves=D.eleves.filter(e=>!intrus(k,e,e.aid||e.id)); });
   P.classes.forEach(c=>{ c.eleves=c.eleves.filter(e=>!intrus(c.nom,e,e.ref)); });
   saveE(); }
-function syncE(){ reparerDoublons();
+function syncE(){ try{ (typeof nomsClasses==="function"?nomsClasses():[]).forEach(k=>{ const D=dossier(k); if(D&&!Array.isArray(D.eleves)) D.eleves=[]; }); ((P&&P.classes)||[]).forEach(c=>{ if(c&&!Array.isArray(c.eleves)) c.eleves=[]; }); }catch(e){} reparerDoublons();
   /* nettoyage : élève absent de la liste officielle de sa classe et sans aucune note -> retiré (ex. liste collée dans la mauvaise classe) */
   E.classes.forEach(ec=>{ const ids=new Set(ec.eleves.map(x=>x.id)), noms=new Set(ec.eleves.map(x=>norm(x.nom)));
     const k=trouverClasse(ec.nom); if(k){ const D=dossier(k); D.eleves=D.eleves.filter(e=>ids.has(e.aid||e.id)||noms.has(norm(e.nom))||aDesNotes(e)); }
@@ -1999,7 +2000,7 @@ function autoFusionDossier(D,cl){ if(!D||!Array.isArray(D.eleves)||D.eleves.leng
 function autoFusionTout(){ try{ let n=0; (typeof nomsClasses==="function"?nomsClasses():[S.classe]).forEach(c=>{ n+=autoFusionDossier(dossier(c),c); }); if(n){ try{ save(); }catch(e){} try{ localStorage.setItem(PFX+"moy-autofus",dateFR()+" : "+n); }catch(e){} } return n; }catch(e){ return 0; } }
 setTimeout(()=>{ try{ if(autoFusionTout()){ try{ renderRecus(); }catch(e){} try{ header(); }catch(e){} } }catch(e){} },2500);
 
-function fusionDoublons(){ const P=doublons(S.eleves); if(!P.length){ alert("✅ Aucun élève en double dans la "+S.classe+"."); return; }
+function fusionDoublonsPP(){ const P=doublons(S.eleves); if(!P.length){ alert("✅ Aucun élève en double dans la "+S.classe+"."); return; }
   if(!confirm("Élèves en double dans la "+S.classe+" ("+P.length+") :\n\n"+P.map(([g,x])=>"• garder « "+g.nom+" »  ←  « "+x.nom+" »").join("\n")+"\n\nLes notes du second nom passent sur le premier (sans rien écraser), puis le second nom est retiré.\nFusionner ?")) return;
   P.forEach(([g,x])=>{ fusionEl(g,x); S.eleves=S.eleves.filter(e=>e!==x); }); try{ save(); }catch(e){} try{ renderRecus(); }catch(e){} try{ renderSaisie(); }catch(e){}
   alert("✅ "+P.length+" doublon(s) fusionné(s). La "+S.classe+" compte maintenant "+S.eleves.length+" élèves."); }
