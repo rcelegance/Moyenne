@@ -255,7 +255,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (X3)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (X5)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -2853,7 +2853,11 @@ function sigDe(id){ try{ if(CPT&&CPT.id===id) return sigLire(); const o=JSON.par
 /* X : le professeur d’une matière : par ses affectations (même si la matière est écrite autrement), sinon par le nom reçu avec ses notes */
 function profCompte(cl,mat){ try{ const mm=x=>norm(ALIAS[norm(x)]||x); const L=(E.comptes||[]).filter(c=>!c.off);
     let p=L.find(c=>c.aff&&Object.keys(c.aff).some(k=>ncl(k)===ncl(cl)&&(c.aff[k]||[]).some(x=>mm(x)===mm(mat)))); if(p) return p;
-    const k=trouverClasse(cl), D=k?dossier(k):null, nom=((D&&D.profs)||{})[mat]||((D&&D.profs)||{})[ALIAS[norm(mat)]||mat]||""; if(nom) p=L.find(c=>norm(c.nom)===norm(nom)); return p||null; }catch(e){ return null; } }
+    const k=trouverClasse(cl), D=k?dossier(k):null, nom=((D&&D.profs)||{})[mat]||((D&&D.profs)||{})[ALIAS[norm(mat)]||mat]||""; if(nom) p=L.find(c=>norm(c.nom)===norm(nom))||L.find(c=>nomSim(c.nom,nom)>=0.93); if(p) return p;
+    /* X5 : sinon, le seul professeur de cette matière dans l’établissement (toutes classes) ; ou le seul compte dont le nom de famille correspond */
+    const M=L.filter(c=>c.aff&&Object.values(c.aff).some(ms=>(ms||[]).some(x=>mm(x)===mm(mat)))); if(M.length===1) return M[0];
+    if(nom){ const t=norm(nom).split(" ").filter(w=>w.length>2); const N=L.filter(c=>{ const u=norm(c.nom).split(" "); return t.length&&t.every(w=>u.includes(w))||(u.length>=1&&u.every(w=>w.length>2&&t.includes(w))); }); if(N.length===1) return N[0]; }
+    return null; }catch(e){ return null; } }
 function sigProf(cl,mat){ const p=profCompte(cl,mat); return p?sigDe(p.id):null; }
 
 /* ================= CARTE PROFESSIONNELLE (photo, signature, validation, planche A4 de 10, QR signé) ================= */
@@ -3328,7 +3332,7 @@ function sigGarder(o){ const k=sigCle(); if(!k||!o||!o.c) return false; try{ loc
   try{ localStorage.removeItem(PFX+"moy-sgq"); localStorage.setItem(PFX+"moy-sigdif",String(Date.now())); }catch(e){} let n=0; try{ n=sigDiffuser(); }catch(e){} try{ sigBanniere(); }catch(e){} return n||true; }
 /* les PP qui n'ont pas encore la signature d'un collègue */
 function sigManquants(cl){ const L=[]; try{ const k=trouverClasse(cl), D=k?dossier(k):S; (S.matieres||[]).forEach(m=>{ const p=profCompte(cl,m.nom); if(p){ if(!sigDe(p.id)) L.push({mat:m.nom,p}); return; }
-    const aN=(D.eleves||[]).some(e=>typeof (e.notes||{})[m.nom]==="number"); if(aN) L.push({mat:m.nom,p:{id:"",nom:((D.profs||{})[m.nom])||"Professeur",tel:""},sans:1}); }); }catch(e){} return L; }
+    /* X4 : pas de compte retrouvé : on n’affiche pas d’alerte (rien à demander au Directeur) */ }); }catch(e){} return L; }
 function sigDemander(p,cl){ const txt="#sgq="+JSON.stringify({de:(CPT&&CPT.nom)||"Le professeur principal",cl,d:dateFR()}); let ok=false;
   try{ ok=srvPousser(p.tel,txt); }catch(e){} if(!ok) try{ annTelLire(p.tel).then(bx=>{ if(bx) srvDirect(bx,txt,p.tel); }); ok=true; }catch(e){} return ok; }
 function sigRelance(go){ const cl=S.classe, M=sigManquants(cl); if(!M.length) return go();
