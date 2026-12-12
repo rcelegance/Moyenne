@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Q : FILET DE SÉCURITÉ AU DÉMARRAGE – si KOASKOL n’a pas pu démarrer (écran figé), un bouton permet de recharger la dernière version en ligne */
-(function(){ var E0=[]; window.addEventListener("error",function(e){ try{ E0.push(String(e.message||e)); }catch(x){} });
+(function(){ var E0=[]; window.addEventListener("error",function(e){ try{ E0.push(String(e.message||e)+(e.lineno?" (l."+e.lineno+")":"")); }catch(x){} });
   function secours(){ try{ if(window.__ev||document.getElementById("kqSecours")) return; var d=document.createElement("div"); d.id="kqSecours";
     d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#13294b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif";
     d.innerHTML="<div style='font-size:1.4rem;font-weight:800;margin-bottom:10px'>KOASKOL n’a pas pu s’ouvrir</div><div style='font-size:1rem;opacity:.9;margin-bottom:18px'>Vos notes et vos données sont gardées dans ce téléphone.<br>Touchez le bouton : la dernière version est rechargée depuis Internet.</div>";
@@ -196,6 +196,7 @@ header .top h1{color:#fff} header .top span,#sousTitre{color:rgba(255,255,255,.8
 header .top .home{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
 nav button[aria-selected="true"]{color:var(--esp);border-color:var(--esp)}
 main h2{color:var(--esp)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) #vTitre{color:var(--gold)!important} } :root[data-theme="dark"] #vTitre{color:var(--gold)!important}
 .grp{color:var(--esp)!important;border-color:var(--esp)!important}
 .tuile{border-left:5px solid var(--esp)!important} .tuile .ic{color:var(--esp)}
 .esp{border-left:6px solid var(--c,#13294b)!important} .esp b{color:var(--c,#13294b)}
@@ -254,7 +255,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (Q)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (R)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -877,11 +878,26 @@ if(S.matieres&&JSON.stringify(S.matieres.map(m=>m.nom))===JSON.stringify(["Fran�
 S.dossiers=S.dossiers||{}; S.profs=S.profs||{};
 S.seuils=Object.assign({faible:5,insuf:7,passable:10,ab:12,bien:14,tb:16,exc:18},S.seuils||{});
 S.annuel=Object.assign({t1:1,t2:1,t3:1,rachat:9.75},S.annuel||{});
+/* R : FORME DES DONNÉES RÉPARÉE AU DÉMARRAGE – une liste manquante (ex. après la version de 18h33 du 12/12) ne bloque plus jamais l’ouverture */
+const PERTE_K=PFX+"moy-perte@"+((SES&&SES.id)||"accueil");
+function formeOk(){ let perte=false;
+  try{ const arr=x=>Array.isArray(x)?x.filter(e=>e&&typeof e==="object"):null;
+    const els=(D,cle)=>{ const a=arr(D.eleves); if(!a){ D.eleves=[]; return true; } D.eleves=a; a.forEach(e=>{ if(cle==="notes"){ if(!e.notes||typeof e.notes!=="object") e.notes={}; } else if(!e.n||typeof e.n!=="object") e.n={}; }); return false; };
+    if(els(S,"notes")&&S.classe) perte=true;
+    if(!Array.isArray(S.matieres)||!S.matieres.length){ try{ S.matieres=matieresPour(S.classe||"6e"); }catch(e){ S.matieres=[]; } }
+    if(!S.dossiers||typeof S.dossiers!=="object"||Array.isArray(S.dossiers)) S.dossiers={};
+    Object.keys(S.dossiers).forEach(k=>{ const D=S.dossiers[k]; if(!D||typeof D!=="object"){ delete S.dossiers[k]; return; } if(els(D,"notes")) perte=true; if(!Array.isArray(D.matieres)||!D.matieres.length){ try{ D.matieres=matieresPour(k); }catch(e){ D.matieres=[]; } } });
+    if(S.prof&&typeof S.prof==="object"){ if(!Array.isArray(S.prof.classes)) S.prof.classes=[]; S.prof.classes=S.prof.classes.filter(c=>c&&typeof c==="object"&&c.nom);
+      S.prof.classes.forEach(c=>{ if(els(c,"n")) perte=true; }); if(!(S.prof.cls>=0&&S.prof.cls<S.prof.classes.length)) S.prof.cls=0; }
+    if(E){ if(!Array.isArray(E.comptes)) E.comptes=[]; if(!Array.isArray(E.classes)) E.classes=[]; E.classes=E.classes.filter(c=>c&&c.nom); E.classes.forEach(c=>{ if(!Array.isArray(c.eleves)) c.eleves=[]; c.eleves=c.eleves.filter(x=>x&&typeof x==="object"); }); }
+  }catch(e){}
+  return perte; }
+try{ if(formeOk()&&SES&&SES.id){ localStorage.setItem(PERTE_K,localStorage.getItem(PERTE_K)||new Date().toISOString()); } }catch(e){}
 const TRIMS=["1er trimestre","2e trimestre","3e trimestre"];
 let cur=0;
 const $=id=>document.getElementById(id);
-function save(){ if(typeof versE==="function") versE(); saveE(); if(!SES||!SES.id) return; const k=S.classe, d=S.dossiers&&S.dossiers[k]; if(d) delete S.dossiers[k];
-  try{ localStorage.setItem(KEY,JSON.stringify(S)) }catch(e){} if(d) S.dossiers[k]=d; }
+function save(){ formeOk(); if(typeof versE==="function") versE(); saveE(); if(!SES||!SES.id) return; const k=S.classe, d=S.dossiers&&S.dossiers[k]; if(d) delete S.dossiers[k];
+  try{ const tx=JSON.stringify(S); localStorage.setItem(KEY,tx); bkPrendre(tx); }catch(e){} if(d) S.dossiers[k]=d; }
 const uid=()=>Math.random().toString(36).slice(2,10);
 /* empreinte d'un code (le code lui-même n'est jamais enregistré) */
 function hcode(str){ let h1=0xdeadbeef^7,h2=0x41c6ce57^7; for(let i=0;i<str.length;i++){ const ch=str.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); }
@@ -1000,7 +1016,7 @@ function renderRecus(){ const t=$("recusTable"); if(!t) return; try{ autoFusionT
     const ns=(S.nsig||{})[S.trimestre+"|"+m.nom], st=ns?(ns.bad?" ⚠️ signature non valable":" ✍️ signées"):(n?" (pas encore signées)":"");
     [[m.nom+" (coef "+m.coef+")",""],[n+" / "+totR,n&&n===totR?"ok":"ko"],[((S.profs&&S.profs[m.nom])||"–")+st,ns&&!ns.bad?"ok":""]].forEach(([v,c])=>{ const td=document.createElement("td"); td.textContent=v; if(c) td.className=c; tr.appendChild(td); });
     const tdv=document.createElement("td"); if(n){ const bv=document.createElement("button"); bv.className="btn alt"; bv.style.cssText="padding:4px 8px;font-size:.8rem"; bv.textContent="👁 Voir"; bv.onclick=()=>voirNotesMat(m.nom); tdv.appendChild(bv); } tr.appendChild(tdv); t.appendChild(tr); });
-  try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return n&&!(ns&&!ns.bad); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque;
+  try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return (n&&!(ns&&!ns.bad))||(!n&&!!nsProfDe(m.nom).cp); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les notes et signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque;
     let fb=$("dblFus"); const P=doublons(S.eleves); if(!fb){ fb=document.createElement("button"); fb.id="dblFus"; fb.className="btn"; fb.style.cssText="margin:0 0 8px;width:100%;background:#b42318;color:#fff"; fb.onclick=fusionDoublonsPP; rb.parentNode.insertBefore(fb,rb.nextSibling); } fb.hidden=!P.length; fb.textContent="🧹 Fusionner les élèves en double ("+P.length+")";
     let ms=$("sansNote"); if(!ms){ ms=document.createElement("p"); ms.id="sansNote"; ms.className="help"; ms.style.margin="0 0 8px"; fb.parentNode.insertBefore(ms,fb.nextSibling); }
     const LS=[]; S.matieres.forEach(m=>{ const sn=S.eleves.filter(e=>!e.abandon&&typeof e.notes[m.nom]!=="number"); if(sn.length&&sn.length<=3&&sn.length<totR) LS.push(m.nom+" : "+sn.map(e=>e.nom).join(", ")); }); ms.textContent=LS.length?"Sans note → "+LS.join(" · "):""; ms.hidden=!LS.length; }catch(e){} }
@@ -1637,21 +1653,26 @@ $("apCode").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("apOk")
       P.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:100010;background:#13294b;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:6px;box-shadow:0 -4px 16px rgba(0,0,0,.3);max-width:560px;margin:0 auto";
       V=document.createElement("div"); V.style.cssText="grid-column:1/4;color:#fff;text-align:center;font-size:1.2rem;letter-spacing:2px;padding:4px 0;min-height:1.6em"; P.appendChild(V);
       const t=(lab,fn,fond,aria)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=lab; if(aria) b.setAttribute("aria-label",aria); b.style.cssText="font-size:1.5rem;font-weight:800;min-height:54px;border:0;border-radius:10px;background:"+(fond||"#fff")+";color:#13294b;touch-action:manipulation;margin:0";
-        b.addEventListener("pointerdown",()=>{ b._dn=Date.now(); });
-        b.addEventListener("click",ev=>{ ev.preventDefault(); ev.stopPropagation(); /* Q : un clic « fantôme » (le doigt qui a ouvert le pavé) n’a pas de pointerdown sur la touche ; un vrai toucher en a un : on ne perd plus le 1er chiffre */ if(!(b._dn&&b._dn>=T)&&Date.now()-T<400) return; b._dn=0; fn(); try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }); P.appendChild(b); };
-      const ecrire=d=>{ if(!C) return; if(C.value.length<20) C.value+=d; evt(C); maj(); };
+        /* R : la touche agit dès que le doigt la touche (pointerdown) : aucun chiffre perdu, aucun délai ; le « click » qui suit est ignoré */
+        const go=()=>{ fn(); try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} };
+        b.addEventListener("pointerdown",ev=>{ if(ev.button>0) return; ev.preventDefault(); b._pd=Date.now(); go(); });
+        b.addEventListener("click",ev=>{ ev.preventDefault(); ev.stopPropagation(); if(b._pd&&Date.now()-b._pd<1500) return; go(); }); P.appendChild(b); };
+      const ecrire=d=>{ if(!C) return; if(C.value.length<20) C.value+=d; C._kpV=C.value; evt(C); maj(); };
       ["1","2","3","4","5","6","7","8","9"].forEach(d=>t(d,()=>ecrire(d)));
-      t("⌫",()=>{ if(!C) return; C.value=C.value.slice(0,-1); evt(C); maj(); },"#e9ecf2","Effacer"); t("0",()=>ecrire("0"));
+      t("⌫",()=>{ if(!C) return; C.value=C.value.slice(0,-1); C._kpV=C.value; evt(C); maj(); },"#e9ecf2","Effacer"); t("0",()=>ecrire("0"));
       t("✓",()=>{ if(!C) return; const L=liste(), k=L.indexOf(C), x=C, nx=k>=0?L[k+1]:null, box=e=>e&&e.closest("section,.card,.formule,.dpvue,#errBox"); if(nx&&!nx.value&&box(nx)===box(x)){ C=nx; try{ C.scrollIntoView({block:"center"}); }catch(e){} maj(); return; }
         x._kpOk=1; cacher(); x.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); },"#c9971f","Valider");
       document.body.appendChild(P); }
     if(!deja) T=Date.now(); P.style.display="grid"; document.body.style.paddingBottom="320px"; maj(); try{ C.scrollIntoView({block:"center"}); }catch(e){} }
-  function brancher(i){ if(i.dataset.kp) return; i.dataset.kp="1"; i.style.color="#13294b"; i.style.webkitTextFillColor="#13294b"; if(!TACT) return; i.readOnly=true; i.setAttribute("inputmode","none"); i.style.caretColor="transparent";
-    const ouvrir=()=>{ const ferme=!P||P.style.display!=="grid"; if(ferme&&i.value&&i._kpOk){ i.value=""; evt(i); } i._kpOk=0; C=i; montrer(); }; i.addEventListener("pointerdown",ouvrir); i.addEventListener("focus",ouvrir); }
+  /* R : les points du code se voient DANS la case, sur fond clair comme sur fond sombre */
+  const teinte=i=>{ try{ const m=getComputedStyle(i).backgroundColor.match(/[\d.]+/g)||[]; const [r,g,b,a]=m.map(Number); const clair=(a===0)?!matchMedia("(prefers-color-scheme:dark)").matches||document.documentElement.dataset.theme==="light":(0.299*r+0.587*g+0.114*b)>140; const c=clair?"#13294b":"#ffffff"; i.style.color=c; i.style.webkitTextFillColor=c; }catch(e){} };
+  function brancher(i){ if(i.dataset.kp) return; i.dataset.kp="1"; teinte(i); try{ i.setAttribute("autocomplete","off"); }catch(e){} if(!TACT) return; i.readOnly=true; i.setAttribute("inputmode","none"); i.style.caretColor="transparent";
+    /* R : à l’ouverture du pavé, la case repart vide si elle contient autre chose que ce qui a été tapé ici (code refusé, remplissage automatique du navigateur) */
+    const ouvrir=()=>{ const ferme=!P||P.style.display!=="grid"; teinte(i); if(ferme&&i.value&&(i._kpOk||i.value!==i._kpV)){ i.value=""; i._kpV=""; evt(i); } i._kpOk=0; C=i; montrer(); }; i.addEventListener("pointerdown",ouvrir); i.addEventListener("focus",ouvrir); }
   const scan=r=>{ try{ if(r.tagName==="INPUT"){ if(estCode(r)) brancher(r); return; } (r.querySelectorAll?r.querySelectorAll("input"):[]).forEach(i=>{ if(estCode(i)) brancher(i); }); }catch(e){} };
   new MutationObserver(M=>{ M.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) scan(n); })); if(C&&!vis(C)) cacher(); }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","style","class"]});
   window.kpScan=()=>scan(document); setTimeout(()=>scan(document),0); setInterval(()=>{ scan(document); if(C&&!vis(C)) cacher(); },1500);
-  document.addEventListener("pointerdown",ev=>{ if(!P||P.style.display!=="grid") return; if(P.contains(ev.target)||(ev.target&&ev.target.dataset&&ev.target.dataset.kp)) return; cacher(); },true); })();
+  document.addEventListener("pointerdown",ev=>{ if(!P||P.style.display!=="grid") return; if(P.contains(ev.target)||(ev.target&&ev.target.dataset&&ev.target.dataset.kp)) return; /* R : un bouton (« Entrer »…) ne bouge pas sous le doigt : le pavé se ferme après le toucher */ if(ev.target&&ev.target.closest&&ev.target.closest("button,a,label,[role=button]")) setTimeout(()=>{ if(P&&P.style.display==="grid"&&!(C&&document.activeElement===C)) cacher(); },450); else cacher(); },true); })();
 /* ===== AVERTISSEMENT D’ACCÈS : bien visible, avec « Retour » ===== */
 function dangerBloc(z,question,entrer,quitter,txtEntrer,avant){ const b=document.createElement("div"); b.className="danger-acces"; b.setAttribute("role","alert");
   b.style.cssText="border:3px solid #b00020;background:#fff4f4;border-radius:14px;padding:12px;margin:0 0 12px;box-shadow:0 2px 10px rgba(176,0,32,.15)";
@@ -3316,24 +3337,56 @@ function nsReprendre(){ try{ if(localStorage.getItem(PFX+"moy-nsrep")==="1") ret
       const t=Object.keys(NS_T).find(k=>NS_T[k]===o.trimestre)||o.trimestre; const k=nsCle(o.classe,o.matiere,t); if(!R[k]){ R[k]={sg:1,mid:x.mid||"",d:x.d||""}; ch=true; } }catch(e){} });
     if(ch) localStorage.setItem(PFX+"moy-nsenv",JSON.stringify(R)); localStorage.setItem(PFX+"moy-nsrep","1"); }catch(e){} }
 /* objet de notes signé, identique à « Valider et envoyer au PP » ; null si notes incomplètes */
-function nsObjet(c,t){ if(!c||!c.eleves||!c.eleves.length) return null;
+function nsObjet(c,t,libre){ if(!c||!c.eleves||!c.eleves.length) return null;
   const R=c.eleves.map(e=>({e,r:pMoy(e,t)})); if(R.some(x=>!x.r.ab&&typeof x.r.c!=="number")) return null;
   const el=R.map(({e,r})=>({ref:e.ref||"",nom:e.nom,sexe:e.sexe||"",m:r.m,prov:!!r.prov,ab:!!r.ab})); if(!el.some(x=>typeof x.m==="number")) return null;
   const prof=((S.doc&&S.doc.prof)||"").trim()||(CPT?CPT.nom:""); if(!prof) return null;
   const o={app:"notes-matiere",v:1,etab:etab(),annee:S.doc.annee,classe:c.nom,matiere:c.mat||"Anglais",prof,cid:CPT&&!CPT.concepteur?CPT.id:"",cle:c.cle||"",trimestre:NS_T[t]||t,date:new Date().toISOString().slice(0,10),eleves:el};
-  try{ const cp=sgCompte(), K=cp&&sgCle(cp); if(!K||!K.x) return null; o.ns={k:K.kid,x:K.x,y:K.y,n:cp.n||prof,s:sgSigner(K,notesSigTxt(o))}; }catch(e){ return null; }
+  try{ const cp=sgCompte(), K=cp&&sgCle(cp); if(!K||!K.x) return libre?o:null; o.ns={k:K.kid,x:K.x,y:K.y,n:cp.n||prof,s:sgSigner(K,notesSigTxt(o))}; }catch(e){ return libre?o:null; }
   return o; }
 /* envoie UNE classe signée : direct si je suis le PP, sinon par Internet ; renvoie {ok, wa:{nom,tel,txt}} */
-async function nsEnvoyer(c,t){ const o=nsObjet(c,t); if(!o) return {ok:false,skip:1};
+function nsLibre(c,t){ try{ const q=lxvJ(PFX+"moy-nsq"); return !!(q&&q.re&&nsDemande(c,t)); }catch(e){ return false; } }
+async function nsEnvoyer(c,t){ const o=nsObjet(c,t,nsLibre(c,t)); if(!o) return {ok:false,skip:1};
   if(ppMoiMeme(c)){ /* directement dans mes bulletins, SANS changer d’espace ni d’écran */ const m0=S.mode; const r=await integrerRecus([notesMsgVersFichier(JSON.parse(JSON.stringify(o)))],true); try{ if(S.mode!==m0) setMode(m0); }catch(e){} const ok=!!(r&&!r.bad); if(ok) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); return {ok}; }
   const dst=destNotes(c); if(!dst) return {ok:false,err:"PP de la "+c.nom+" pas encore désigné"};
   o.eleves=o.eleves.map(x=>x.ref?{ref:x.ref,m:x.m,prov:x.prov?1:0,ab:x.ab?1:0}:x); try{ const fm=curFm(); if(fm) o.fm=fm; }catch(e){} try{ const bx=srvBx(); if(bx) o.bx=bx; }catch(e){}
-  const txt="📊 Notes de "+o.matiere+" – "+c.nom+" – "+o.trimestre+" ("+o.prof+") ✍️ signées\n\nCamarade "+dst.nom+", touchez ce lien (entrez d’abord dans votre espace PP) :\n"+baseURL()+"#nmz="+lzC(JSON.stringify(o));
-  const mid=srvMid(txt); const ok=srvEnvoyerTel(dst.tel,txt); nsNoter(c.nom,o.matiere,t,{sg:1,mid});
+  const txt="📊 Notes de "+o.matiere+" – "+c.nom+" – "+o.trimestre+" ("+o.prof+")"+(o.ns?" ✍️ signées":"")+"\n\nCamarade "+dst.nom+", touchez ce lien (entrez d’abord dans votre espace PP) :\n"+baseURL()+"#nmz="+lzC(JSON.stringify(o));
+  const mid=srvMid(txt); const ok=srvEnvoyerTel(dst.tel,txt); nsNoter(c.nom,o.matiere,t,{sg:o.ns?1:0,mid});
   return ok?{ok:true}:{ok:false,wa:{nom:dst.nom,tel:dst.tel,txt}}; }
+/* ===== R : NOTES DISPARUES (version du 12/12, 18h33) – récupération guidée, et copies de secours dans le téléphone ===== */
+function nbNotesObj(o){ let n=0; try{ const cnt=L=>(Array.isArray(L)?L:[]).forEach(e=>{ if(!e) return; Object.values(e.notes||{}).forEach(v=>{ if(typeof v==="number") n++; }); Object.values(e.n||{}).forEach(T=>{ if(T&&typeof T==="object") Object.values(T).forEach(v=>{ if(typeof v==="number") n++; }); }); });
+    cnt(o.eleves); Object.values(o.dossiers||{}).forEach(D=>D&&cnt(D.eleves)); ((o.prof&&o.prof.classes)||[]).forEach(c=>c&&cnt(c.eleves)); }catch(e){} return n; }
+function nbNotesTxt(t){ try{ return nbNotesObj(JSON.parse(t||"null")||{}); }catch(e){ return 0; } }
+const perteOn=()=>{ try{ return !!localStorage.getItem(PERTE_K); }catch(e){ return false; } };
+function perteFin(){ try{ localStorage.removeItem(PERTE_K); }catch(e){} }
+/* mes propres notes (je suis le PP de cette classe) : remises tout de suite dans mes bulletins */
+async function perteMesNotes(){ let n=0; for(const c of ((P&&P.classes)||[])){ if(!ppMoiMeme(c)) continue; for(const t of Object.keys(NS_T)){ const o=nsObjet(c,t,true); if(!o) continue;
+      const m0=S.mode; try{ const r=await integrerRecus([notesMsgVersFichier(JSON.parse(JSON.stringify(o)))],true); if(r&&!r.bad){ n++; if(o.ns) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); } }catch(e){} try{ if(S.mode!==m0) setMode(m0); }catch(e){} } }
+  return n; }
+/* copie de secours dans le téléphone (toutes les 15 min au plus ; une copie bien remplie n’est jamais remplacée par une copie vide) */
+let BK_T=0;
+function bkPrendre(txt){ try{ if(!SES||!SES.id||Date.now()-BK_T<9e5||typeof idbSet!=="function") return; BK_T=Date.now(); const n=nbNotesTxt(txt), K="bk:"+KEY;
+    idbGet(K).then(o=>{ if(o&&o.n>20&&n<o.n*0.5) return; const p=o&&Date.now()-o.t>6*36e5?idbSet("bk0:"+KEY,o):null; return Promise.resolve(p).then(()=>idbSet(K,{t:Date.now(),n,d:txt})); }).catch(()=>{}); }catch(e){} }
+async function bkListe(){ const L=[]; for(const k of ["bk:"+KEY,"bk0:"+KEY]){ try{ const o=await idbGet(k); if(o&&o.n>0&&o.d) L.push(o); }catch(e){} } return L.sort((a,b)=>b.n-a.n); }
+function bkRemettre(o){ if(!confirm("Remettre la copie de ce téléphone du "+new Date(o.t).toLocaleString("fr-FR")+" ("+o.n+" notes) ?\n\nLes notes reçues après cette heure-là seront à redemander.")) return; try{ localStorage.setItem(KEY,o.d); perteFin(); alert("✓ Copie remise. KOASKOL va se recharger."); location.reload(); }catch(e){ alert("Mémoire pleine : impossible de remettre la copie."); } }
+/* l’écran d’aide, au PP, tant que les notes ne sont pas revenues */
+async function perteVue(force){ try{ if(!perteOn()||!CPT||S.mode!=="pp") return; const nb=S.eleves.filter(e=>Object.values(e.notes||{}).some(v=>typeof v==="number")).length;
+    if(!force&&nb>S.eleves.length*0.6&&S.eleves.length){ perteFin(); return; }
+    if(!force&&sessionStorage.getItem("perte-vu")==="1") return; try{ sessionStorage.setItem("perte-vu","1"); }catch(e){}
+    const BK=await bkListe(); const mes=await perteMesNotes().catch(()=>0); try{ renderRecus(); }catch(e){}
+    const z=ebox(); $("errBox").hidden=false; try{ $("errTitre").textContent="📥 Retrouver les notes de la "+S.classe; }catch(e){}
+    mkP(z,"<b>Les notes reçues de la "+S.classe+" ont disparu de ce téléphone.</b><br>C’est une erreur de la mise à jour du 12/12 (18h33), pas la vôtre. La liste des "+S.eleves.length+" élèves est remise."+(mes?"<br>✅ Vos propres notes ont été remises.":"")+"<br><br>Pour retrouver les autres notes :","");
+    BK.forEach(o=>mkB(z,"↩️ Remettre la copie de ce téléphone ("+new Date(o.t).toLocaleDateString("fr-FR")+", "+o.n+" notes)",()=>bkRemettre(o),"gold"));
+    mkB(z,"📥 1. Demander ma copie au Directeur (avec votre code)",()=>{ fermerErr(); sauvDemander(); },"gold");
+    mkB(z,"📨 2. Redemander les notes aux professeurs",()=>{ fermerErr(); nsReclamer(); },"gold");
+    mkP(z,"<small>La copie du Directeur arrive quand son téléphone est en ligne ; vérifiez sa date avant d’accepter (avant le 12/12 à 18h33). Les professeurs, eux, renvoient leurs notes en touchant « Envoyer ».</small>","");
+    mkB(z,"Plus tard",fermerErr); mkB(z,"Les notes sont revenues : ne plus afficher",()=>{ perteFin(); fermerErr(); }); }catch(e){} }
+setTimeout(()=>{ try{ if(perteOn()&&!(CPT&&peut("pp",CPT))) perteFin(); if(perteOn()&&CPT&&S.mode==="pp"){ if(!S.eleves.some(e=>Object.keys(e.notes||{}).length)){ S.nsig={}; save(); } perteVue(); } }catch(e){} },1800);
 /* classes et trimestres à signer (notes complètes, pas encore envoyées signées) */
+function nsDemande(c,t){ try{ const q=lxvJ(PFX+"moy-nsq"); if(!q||!q.classe) return false; const t0=Object.keys(NS_T).find(k=>NS_T[k]===q.trim)||"";
+    return ncl(c.nom)===ncl(q.classe)&&(!q.matiere||norm(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais")===norm(ALIAS[norm(q.matiere)]||q.matiere))&&(!t0||t===t0); }catch(e){ return false; } }
 function nsAFaire(filtre){ nsReprendre(); const R=nsRecs(), L=[]; ((P&&P.classes)||[]).forEach(c=>{ Object.keys(NS_T).forEach(t=>{
-    if(filtre&&!filtre(c,t)) return; const k=nsCle(c.nom,c.mat||"Anglais",t); if(R[k]&&R[k].sg) return; if(nsObjet(c,t)) L.push({c,t}); }); }); return L; }
+    if(filtre&&!filtre(c,t)) return; const k=nsCle(c.nom,c.mat||"Anglais",t); if(R[k]&&R[k].sg&&!nsDemande(c,t)) return; if(nsObjet(c,t,nsLibre(c,t))) L.push({c,t}); }); }); return L; }
 async function nsToutEnvoyer(L,silence){ let ok=0; const WA=[], ER=[];
   for(const x of L){ try{ const r=await nsEnvoyer(x.c,x.t); if(r.ok) ok++; else if(r.wa) WA.push(Object.assign({cl:x.c.nom+" ("+NS_T[x.t]+")"},r.wa)); else if(r.err) ER.push(r.err); }catch(e){} }
   try{ localStorage.removeItem(PFX+"moy-nsq"); }catch(e){} try{ nsBanniere(); }catch(e){} try{ const tb=$("pTableau"); if(typeof pRenderRes==="function"&&tb&&tb.offsetParent!==null) pRenderRes(); }catch(e){}
@@ -3357,8 +3410,8 @@ function nsBanniere(){ try{ let b=document.getElementById("nsBan"); const q=lxvJ
     if(!besoin){ if(b) b.remove(); return; }
     if(!b){ b=document.createElement("div"); b.id="nsBan"; b.style.cssText="position:fixed;left:10px;right:10px;top:70px;z-index:9988;background:#eef6ff;border:2px solid #13294b;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);display:flex;gap:8px;align-items:center"; document.body.appendChild(b); }
     b.innerHTML=""; const t=document.createElement("div"); t.style.cssText="flex:1;font-weight:700;color:#13294b;font-size:.92rem";
-    t.textContent=q?"✍️ "+(q.de||"Le PP")+" demande la signature numérique de vos notes"+(q.classe?" ("+q.classe+")":"")+".":"✍️ Signature numérique demandée : signez vos notes déjà envoyées (les notes ne changent pas).";
-    const s=document.createElement("button"); s.className="btn gold"; s.textContent="Signer"; s.style.cssText="margin:0;padding:8px 14px"; s.onclick=nsSignerTout;
+    t.textContent=q&&q.re?"📨 "+(q.de||"Le PP")+" redemande vos notes"+(q.classe?" de "+(q.matiere?q.matiere+" – ":"")+q.classe:"")+" (elles ont disparu chez lui). Touchez « Envoyer ».":q?"✍️ "+(q.de||"Le PP")+" demande la signature numérique de vos notes"+(q.classe?" ("+q.classe+")":"")+".":"✍️ Signature numérique demandée : signez vos notes déjà envoyées (les notes ne changent pas).";
+    const s=document.createElement("button"); s.className="btn gold"; s.textContent=q&&q.re?"Envoyer":"Signer"; s.style.cssText="margin:0;padding:8px 14px"; s.onclick=nsSignerTout;
     const x=document.createElement("button"); x.textContent="✕"; x.setAttribute("aria-label","Plus tard"); x.style.cssText="border:0;background:none;font-size:1.2rem;color:#13294b;padding:4px 8px"; x.onclick=()=>{ try{ sessionStorage.setItem("nsban-x","1"); }catch(e){} b.remove(); };
     b.append(t,s,x); }catch(e){} }
 setInterval(()=>{ try{ nsBanniere(); }catch(e){} },15000); setTimeout(()=>{ try{ nsBanniere(); }catch(e){} },4000);
@@ -3366,7 +3419,7 @@ setInterval(()=>{ try{ nsBanniere(); }catch(e){} },15000); setTimeout(()=>{ try{
 function nsrRecu(q){ try{ if(!q||!q.classe) return; localStorage.setItem(PFX+"moy-nsq",JSON.stringify(q)); sessionStorage.removeItem("nsban-x");
     const t=Object.keys(NS_T).find(k=>NS_T[k]===q.trim)||"";
     const f=(c,tt)=>ncl(c.nom)===ncl(q.classe)&&(!q.matiere||norm(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais")===norm(ALIAS[norm(q.matiere)]||q.matiere))&&(!t||tt===t);
-    if(nsMode()==="num"){ const L=((P&&P.classes)||[]).flatMap(c=>Object.keys(NS_T).filter(tt=>f(c,tt)&&nsObjet(c,tt)).map(tt=>({c,t:tt})));
+    if(nsMode()==="num"){ const L=((P&&P.classes)||[]).flatMap(c=>Object.keys(NS_T).filter(tt=>f(c,tt)&&nsObjet(c,tt,!!q.re)).map(tt=>({c,t:tt})));
       if(L.length){ setTimeout(()=>nsToutEnvoyer(L,true),800); return; } }
     nsBanniere(); }catch(e){} }
 /* chez le professeur : état de la signature de la classe affichée */
@@ -3375,16 +3428,21 @@ function nsEtatTxt(c,t){ try{ const r=nsRecs()[nsCle(c.nom,c.mat||"Anglais",t)];
     const x=r.mid&&srvL("out",[]).find(y=>y.mid===r.mid&&!y.ack); if(x&&x.etat==="recu") return "✅ Signées – arrivées chez le PP"+(x.recu?" le "+x.recu:"")+".";
     return "✍️ Signées et envoyées le "+r.d+(r.mid?" – ⏳ pas encore arrivées chez le PP (elles partent dès qu’il y a du réseau).":"."); }catch(e){ return ""; } }
 /* chez le PP : réclamer la signature aux professeurs qui n’ont pas signé */
+/* R : le professeur d’une matière (nom reçu avec ses notes, sinon d’après les affectations) */
+function nsProfDe(mat){ const nom=(S.profs&&S.profs[mat])||""; let cp=nom&&(E.comptes||[]).find(x=>!x.off&&norm(x.nom)===norm(nom)&&telWa(x.tel));
+  if(!cp) cp=(E.comptes||[]).find(x=>!x.off&&telWa(x.tel)&&Object.entries(x.aff||{}).some(([cl,ms])=>ncl(cl)===ncl(S.classe)&&(ms||[]).some(mt=>norm(ALIAS[norm(mt)]||mt)===norm(ALIAS[norm(mat)]||mat))));
+  return {nom:nom||(cp&&cp.nom)||"",cp:cp||null}; }
 function nsReclamer(){ const L=[], WA=[]; let ok=0;
-  S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; if(!n||(ns&&!ns.bad)) return;
-    const nom=(S.profs&&S.profs[m.nom])||""; const cp=nom&&(E.comptes||[]).find(x=>!x.off&&norm(x.nom)===norm(nom)&&telWa(x.tel)); L.push({m:m.nom,nom,cp}); });
-  if(!L.length){ alert("✅ Toutes les notes reçues sont signées."); return; }
+  S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; if(n&&ns&&!ns.bad) return;
+    const pr=nsProfDe(m.nom); if(!n&&!pr.nom) return; if(pr.cp&&CPT&&pr.cp.id===CPT.id) return; L.push({m:m.nom,nom:pr.nom,cp:pr.cp,re:!n}); });
+  try{ perteMesNotes(); }catch(e){}
+  if(!L.length){ alert("✅ Toutes les notes sont là et signées."); return; }
   const de=(CPT&&CPT.nom)||"Le PP";
-  L.forEach(x=>{ if(!x.cp) return; const q={classe:S.classe,matiere:x.m,trim:S.trimestre,de:"Le PP "+de};
-    const txt="✍️ "+q.de+" demande la signature numérique de vos notes de "+x.m+" – "+S.classe+" ("+S.trimestre+").\n\nCamarade "+x.cp.nom+", touchez ce lien (entrez d’abord dans votre espace Professeur) :\n"+baseURL()+"#nsr="+lzC(JSON.stringify(q));
+  L.forEach(x=>{ if(!x.cp) return; const q={classe:S.classe,matiere:x.m,trim:S.trimestre,de:"Le PP "+de}; if(x.re) q.re=1;
+    const txt=(x.re?"📨 "+q.de+" redemande vos notes de "+x.m+" – "+S.classe+" ("+S.trimestre+") : elles ont disparu de son téléphone.":"✍️ "+q.de+" demande la signature numérique de vos notes de "+x.m+" – "+S.classe+" ("+S.trimestre+").")+"\n\nCamarade "+x.cp.nom+", touchez ce lien (entrez d’abord dans votre espace Professeur) :\n"+baseURL()+"#nsr="+lzC(JSON.stringify(q));
     if(srvEnvoyerTel(x.cp.tel,txt)) ok++; else WA.push({x,txt}); });
   const z=nsBox();
-  mkP(z,"<b>✍️ Demande de signature – "+S.classe+"</b><br>"+(ok?"✅ "+ok+" demande(s) partie(s) par Internet. Chez ces professeurs, la signature repart seule (ou ils touchent « Signer »). Revenez ici : les lignes passeront au vert.":"")+L.filter(x=>!x.cp).map(x=>"<br>⚠️ "+x.m+" : "+(x.nom||"professeur inconnu")+" n’a pas de numéro enregistré.").join(""),"");
+  mkP(z,"<b>📨 Demande aux professeurs – "+S.classe+"</b><br>"+(ok?"✅ "+ok+" demande(s) partie(s) par Internet. Chez ces professeurs, les notes repartent seules (ou ils touchent « Envoyer » / « Signer »). Revenez ici : les lignes se remplissent.":"")+L.filter(x=>!x.cp).map(x=>"<br>⚠️ "+x.m+" : "+(x.nom||"professeur inconnu")+" n’a pas de numéro enregistré.").join(""),"");
   WA.forEach(w=>{ const a=bouton("💬 "+w.x.m+" → "+w.x.cp.nom,lienWa(w.x.cp.tel,w.txt),"gold"); a.style.display="block"; a.style.margin="6px 0"; z.appendChild(a); });
   mkB(z,"Fermer",fermerErr); }
 
@@ -5202,10 +5260,10 @@ async function svPhotoRecu(o){ const m=String(o.txt||"").match(/^#sv([ps])=([\s\
 async function svPhotosRendre(id,de){ try{ const k=await regCle(); const L=(await idbTout("svp:")).filter(x=>x[1]&&x[1].id===id); for(const [kk,v] of L){ const u=new TextDecoder().decode(await lxvDec(k,v.o)); srvPoster({u:de.u,x:de.x,y:de.y},"#svs="+JSON.stringify({id,p:String(kk).slice(4),u}),de.t||""); } if(L.length) srvVider(); }catch(e){} }
 /* départ : toutes les 10 minutes au plus, si les données ont changé */
 function sauvAuto(){ try{ if(!CPT||CPT.concepteur||(CPT.roles&&CPT.roles.admin)||curFm()||!srvActif()||!SRVID||!SRVID.u||!navigator.onLine) return; const C=chefsConnus(), G=svDlgC(); if(!C.length&&!G) return;
-    const data=localStorage.getItem(PFX+"pp-moyennes-v1@"+CPT.id)||""; if(!data) return; const k=PFX+"moy-svauto@"+CPT.id; let L={}; try{ L=JSON.parse(localStorage.getItem(k)||"{}"); }catch(e){}
+    const data=localStorage.getItem(PFX+"pp-moyennes-v1@"+CPT.id)||""; if(!data) return; const k=PFX+"moy-svauto@"+CPT.id; let L={}; try{ L=JSON.parse(localStorage.getItem(k)||"{}"); }catch(e){} const nbN=nbNotesTxt(data); if(perteOn()&&(!L.n||nbN<L.n*0.5)) return; /* R : une copie vidée par erreur ne remplace pas la bonne */
     const xs=svExtra(), h=hcode(data+"|"+xs), d=dateFR()+" "+new Date().toTimeString().slice(0,5), zx=xs?lzC(xs):"";
     if(C.length&&L.h!==h&&!(L.t&&Date.now()-L.t<600000)){ const txt="#svg="+lzC(JSON.stringify({id:CPT.id,nom:CPT.nom,d,z:lzC(data),x:zx}));
-      C.forEach(x=>srvPoster(x.d,txt,x.t)); L.h=h; L.t=Date.now(); L.d=d; localStorage.setItem(k,JSON.stringify(L));
+      C.forEach(x=>srvPoster(x.d,txt,x.t)); L.h=h; L.t=Date.now(); L.d=d; L.n=nbN; localStorage.setItem(k,JSON.stringify(L));
       try{ if(S.mode==="prof"||P){ P.sauvLe=dateFR()+" (automatique)"; P.aSauv=0; } }catch(e){} srvVider(); }
     if(G&&L.hd!==h&&!(L.td&&Date.now()-L.td<600000)&&!SV_EN){ SV_EN=1;
       svChiffrer(JSON.stringify({z:lzC(data),x:zx})).then(e=>{ if(!e) return; srvPoster(G.d,"#svg="+lzC(JSON.stringify({id:CPT.id,nom:CPT.nom,d,e,k:"dlg"})),G.t);
@@ -5228,7 +5286,10 @@ async function sauvRecu(o){ const m=String(o.txt||"").match(/^#sv([gqra])=([A-Za
   if(m[1]==="q"&&svEstDlg()&&!(CPT.roles&&CPT.roles.admin)){ const c=E.comptes.find(x=>x.id===j.id&&!x.off); if(!c||!o.de||!o.de.u) return; const b=await idbGet("svd:"+c.id); if(!b) return;
     if(j.q!==hcode("svq|"+c.ch+"|"+j.t)) return; if(!confirm(c.nom+" demande sa copie de sauvegarde (nouveau téléphone).\n\nVotre téléphone garde une copie fermée : seul son code l’ouvre. La lui renvoyer ?")) return;
     srvPoster({u:o.de.u,x:o.de.x,y:o.de.y},"#svr="+lzC(JSON.stringify({id:c.id,d:b.d,e:b.e,k:"dlg"})),o.de.t||""); srvVider(); return; }
-  if(m[1]==="g"){ if(!(CPT&&CPT.roles&&CPT.roles.admin)) return; const c=E.comptes.find(x=>x.id===j.id&&!x.off); if(!c) return; await idbSet("sv:"+j.id,{d:j.d,nom:j.nom,z:j.z,x:j.x||""}); svAck("dir"); if(c.roles&&c.roles.eco){ try{ await finAnalyser(j.id); }catch(e){} } return; }
+  if(m[1]==="g"){ if(!(CPT&&CPT.roles&&CPT.roles.admin)) return; const c=E.comptes.find(x=>x.id===j.id&&!x.off); if(!c) return;
+    /* R : on garde la copie précédente ; une copie presque vide (erreur) ne remplace jamais une copie bien remplie */
+    let vieux=null; try{ vieux=await idbGet("sv:"+j.id); }catch(e){} const nv={d:j.d,nom:j.nom,z:j.z,x:j.x||""}; let nO=0, nN=0; try{ nO=vieux?nbNotesTxt(lzD(vieux.z)):0; nN=nbNotesTxt(lzD(j.z)); }catch(e){}
+    if(vieux&&nO>20&&nN<nO*0.5) await idbSet("svx:"+j.id,nv); else { if(vieux) await idbSet("sv0:"+j.id,vieux); await idbSet("sv:"+j.id,nv); } svAck("dir"); if(c.roles&&c.roles.eco){ try{ await finAnalyser(j.id); }catch(e){} } return; }
   if(m[1]==="q"){ if(!(CPT&&CPT.roles&&CPT.roles.admin)) return; const c=E.comptes.find(x=>x.id===j.id&&!x.off); if(!c||!o.de||!o.de.u) return; const code=S.codes&&S.codes[c.id];
     const ok=(code&&j.p===hcode("svq|"+code+"|"+j.t))||(!code&&j.q===hcode("svq|"+c.ch+"|"+j.t)&&confirm(c.nom+" demande sa copie de sauvegarde (nouveau téléphone). L’envoyer ?")); if(!ok) return;
     const b=await idbGet("sv:"+c.id); if(!b) return; srvPoster({u:o.de.u,x:o.de.x,y:o.de.y},"#svr="+lzC(JSON.stringify({id:c.id,d:b.d,z:b.z,x:b.x||""})),o.de.t||""); srvVider(); svPhotosRendre(c.id,o.de); return; }
@@ -14443,7 +14504,7 @@ try{ const _pe=$("pEnvoyer").onclick; $("pEnvoyer").onclick=()=>verifProfLancer(
   const _ve=$("vsEnvoyer").onclick; $("vsEnvoyer").onclick=()=>verifVSLancer(()=>_ve());
   const _bp=$("bulletinsPdf").onclick; $("bulletinsPdf").onclick=()=>verifPPLancer(()=>sigRelance(()=>_bp())); }catch(e){}
 bandeFormation(); try{ ecBandeau(); }catch(e){}
-if(CPT){ initCompte(); if(!lireLien()) setMode(SES.mode&&peut(SES.mode)?SES.mode:lesEspaces(CPT)[0]); }
+if(CPT){ try{ initCompte(); }catch(e){ try{ console.error(e); formeOk(); syncE(); }catch(x){} } if(!lireLien()) setMode(SES.mode&&peut(SES.mode)?SES.mode:lesEspaces(CPT)[0]); }
 else if(dpCpt()){ if(!lireLien()) dpMenu(); }
 else if(!lireLien()){ if(persoId()) ouvrirAccueil(); else ouvrirPortes(); try{ setTimeout(grpReprendre,1200); }catch(e){} }
 try{ const sp=document.getElementById("splash"); if(sp) sp.remove(); }catch(e){}
