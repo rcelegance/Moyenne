@@ -255,7 +255,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (R)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (U)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -1637,7 +1637,7 @@ $("vOk").onclick=async()=>{ if(modeAct) return activer(); const v=$("vCode").val
   if(!c){ msg.textContent=vPour==="admin"?"Accès interdit. Contactez le concepteur.":sansAdmin()&&!E.comptes.length?"Aucun compte sur ce téléphone : l’administration doit d’abord créer les comptes.":"Code inconnu sur ce téléphone. Si vous êtes nouveau, touchez « Collez le message reçu de l’administration »."; $("vCode").value=""; return; }
   if(!peut(vPour,c)&&vPour==="admin"){ msg.textContent="Accès interdit. Contactez le concepteur."; $("vCode").value=""; return; }
   if(!peut(vPour,c)){ msg.textContent="Ce code n’ouvre pas l’espace « "+ESP[vPour]+" ». Vos espaces : "+lesEspaces(c).map(x=>ESP[x]).join(", ")+"."; $("vCode").value=""; return; }
-  if(c.roles&&c.roles.admin) lxvRetenir(v); svRetenir(v); connecter(c.id,vPour); };
+  if(c.roles&&c.roles.admin) lxvRetenir(v); svRetenir(v); try{ sessionStorage.setItem("moy-rp",v); }catch(e){} connecter(c.id,vPour); };
 $("vCode").onkeydown=$("vCode2").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("vOk").click(); } };
 $("apCode").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("apOk").click(); } };
 /* ===== PAVÉ NUMÉRIQUE DE L’APPLICATION pour TOUS les codes (comme SceauQR) : le clavier du téléphone n’est plus utilisé ===== */
@@ -3346,7 +3346,7 @@ function nsObjet(c,t,libre){ if(!c||!c.eleves||!c.eleves.length) return null;
   return o; }
 /* envoie UNE classe signée : direct si je suis le PP, sinon par Internet ; renvoie {ok, wa:{nom,tel,txt}} */
 function nsLibre(c,t){ try{ const q=lxvJ(PFX+"moy-nsq"); return !!(q&&q.re&&nsDemande(c,t)); }catch(e){ return false; } }
-async function nsEnvoyer(c,t){ const o=nsObjet(c,t,nsLibre(c,t)); if(!o) return {ok:false,skip:1};
+async function nsEnvoyer(c,t,libre){ const o=nsObjet(c,t,libre||nsLibre(c,t)); if(!o) return {ok:false,skip:1};
   if(ppMoiMeme(c)){ /* directement dans mes bulletins, SANS changer d’espace ni d’écran */ const m0=S.mode; const r=await integrerRecus([notesMsgVersFichier(JSON.parse(JSON.stringify(o)))],true); try{ if(S.mode!==m0) setMode(m0); }catch(e){} const ok=!!(r&&!r.bad); if(ok) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); return {ok}; }
   const dst=destNotes(c); if(!dst) return {ok:false,err:"PP de la "+c.nom+" pas encore désigné"};
   o.eleves=o.eleves.map(x=>x.ref?{ref:x.ref,m:x.m,prov:x.prov?1:0,ab:x.ab?1:0}:x); try{ const fm=curFm(); if(fm) o.fm=fm; }catch(e){} try{ const bx=srvBx(); if(bx) o.bx=bx; }catch(e){}
@@ -3367,21 +3367,67 @@ async function perteMesNotes(){ let n=0; for(const c of ((P&&P.classes)||[])){ i
 let BK_T=0;
 function bkPrendre(txt){ try{ if(!SES||!SES.id||Date.now()-BK_T<9e5||typeof idbSet!=="function") return; BK_T=Date.now(); const n=nbNotesTxt(txt), K="bk:"+KEY;
     idbGet(K).then(o=>{ if(o&&o.n>20&&n<o.n*0.5) return; const p=o&&Date.now()-o.t>6*36e5?idbSet("bk0:"+KEY,o):null; return Promise.resolve(p).then(()=>idbSet(K,{t:Date.now(),n,d:txt})); }).catch(()=>{}); }catch(e){} }
-async function bkListe(){ const L=[]; for(const k of ["bk:"+KEY,"bk0:"+KEY]){ try{ const o=await idbGet(k); if(o&&o.n>0&&o.d) L.push(o); }catch(e){} } return L.sort((a,b)=>b.n-a.n); }
-function bkRemettre(o){ if(!confirm("Remettre la copie de ce téléphone du "+new Date(o.t).toLocaleString("fr-FR")+" ("+o.n+" notes) ?\n\nLes notes reçues après cette heure-là seront à redemander.")) return; try{ localStorage.setItem(KEY,o.d); perteFin(); alert("✓ Copie remise. KOASKOL va se recharger."); location.reload(); }catch(e){ alert("Mémoire pleine : impossible de remettre la copie."); } }
+function nbRecusObj(o){ let n=0; try{ (o.eleves||[]).forEach(e=>Object.values((e&&e.notes)||{}).forEach(v=>{ if(typeof v==="number") n++; })); }catch(e){} return n; }
+async function bkListe(){ const L=[], ici=nbRecusObj(S); for(const k of ["bk:"+KEY,"bk0:"+KEY]){ try{ const o=await idbGet(k); if(!o||!o.d) continue; let r=0; try{ r=nbRecusObj(JSON.parse(o.d)); }catch(e){} if(r>ici+5){ o.r=r; L.push(o); } }catch(e){} } return L.sort((a,b)=>b.r-a.r); }
+function bkRemettre(o){ if(!confirm("Remettre la copie de ce téléphone du "+new Date(o.t).toLocaleString("fr-FR")+" ("+(o.r||o.n)+" notes reçues) ?\n\nLes notes reçues après cette heure-là seront à redemander.")) return; try{ localStorage.setItem(KEY,o.d); perteFin(); alert("✓ Copie remise. KOASKOL va se recharger."); location.reload(); }catch(e){ alert("Mémoire pleine : impossible de remettre la copie."); } }
 /* l’écran d’aide, au PP, tant que les notes ne sont pas revenues */
-async function perteVue(force){ try{ if(!perteOn()||!CPT||S.mode!=="pp") return; const nb=S.eleves.filter(e=>Object.values(e.notes||{}).some(v=>typeof v==="number")).length;
-    if(!force&&nb>S.eleves.length*0.6&&S.eleves.length){ perteFin(); return; }
+async function perteVue(force){ try{ if(!perteOn()||!CPT||S.mode!=="pp"||document.getElementById("majU")) return; const nb=S.eleves.filter(e=>Object.values(e.notes||{}).some(v=>typeof v==="number")).length;
+    const att=Object.keys(S.profs||{}).length; if(!force&&att&&matRecues()>=att*0.8){ perteFin(); return; }
     if(!force&&sessionStorage.getItem("perte-vu")==="1") return; try{ sessionStorage.setItem("perte-vu","1"); }catch(e){}
-    const BK=await bkListe(); const mes=await perteMesNotes().catch(()=>0); try{ renderRecus(); }catch(e){}
+    const BK=await bkListe(); const mes=(await mesNotesPP())||S.eleves.some(e=>Object.keys(e.notes||{}).length); try{ renderRecus(); }catch(e){}
     const z=ebox(); $("errBox").hidden=false; try{ $("errTitre").textContent="📥 Retrouver les notes de la "+S.classe; }catch(e){}
-    mkP(z,"<b>Les notes reçues de la "+S.classe+" ont disparu de ce téléphone.</b><br>C’est une erreur de la mise à jour du 12/12 (18h33), pas la vôtre. La liste des "+S.eleves.length+" élèves est remise."+(mes?"<br>✅ Vos propres notes ont été remises.":"")+"<br><br>Pour retrouver les autres notes :","");
-    BK.forEach(o=>mkB(z,"↩️ Remettre la copie de ce téléphone ("+new Date(o.t).toLocaleDateString("fr-FR")+", "+o.n+" notes)",()=>bkRemettre(o),"gold"));
+    mkP(z,"<b>Les notes reçues de la "+S.classe+" ont disparu de ce téléphone.</b><br>C’est une erreur de la mise à jour du 12/12 (18h33), pas la vôtre. La liste des "+S.eleves.length+" élèves est remise."+(mes?"<br>✅ Vos propres notes sont remises.":"")+"<br><br>✅ <b>Les autres notes reviennent toutes seules</b> : dès qu’un professeur ouvre KOASKOL avec Internet, son téléphone renvoie ses notes ici, sans qu’il ait rien à faire. Gardez KOASKOL ouvert avec Internet.<br><br><b>Ne répondez pas « Oui, pas de professeur »</b> sur l’écran de vérification.<br><br>Si vous voulez aller plus vite :","");
+    BK.forEach(o=>mkB(z,"↩️ Remettre la copie de ce téléphone ("+new Date(o.t).toLocaleString("fr-FR").slice(0,16)+", "+o.r+" notes reçues)",()=>bkRemettre(o),"gold"));
     mkB(z,"📥 1. Demander ma copie au Directeur (avec votre code)",()=>{ fermerErr(); sauvDemander(); },"gold");
-    mkB(z,"📨 2. Redemander les notes aux professeurs",()=>{ fermerErr(); nsReclamer(); },"gold");
+    mkB(z,"📨 2. Prévenir les professeurs (message)",()=>{ fermerErr(); nsReclamer(); },"gold");
     mkP(z,"<small>La copie du Directeur arrive quand son téléphone est en ligne ; vérifiez sa date avant d’accepter (avant le 12/12 à 18h33). Les professeurs, eux, renvoient leurs notes en touchant « Envoyer ».</small>","");
     mkB(z,"Plus tard",fermerErr); mkB(z,"Les notes sont revenues : ne plus afficher",()=>{ perteFin(); fermerErr(); }); }catch(e){} }
 setTimeout(()=>{ try{ if(perteOn()&&!(CPT&&peut("pp",CPT))) perteFin(); if(perteOn()&&CPT&&S.mode==="pp"){ if(!S.eleves.some(e=>Object.keys(e.notes||{}).length)){ S.nsig={}; save(); } perteVue(); } }catch(e){} },1800);
+/* T : COMPLÉTER avec une copie (Directeur) : notes, absences, conduite, mentions, signatures – on ne remplit que ce qui manque */
+function copieCompleter(o){ let n=0; if(!o) return 0; const av=nbRecusObj(S)+S.eleves.reduce((a,e)=>a+Object.values(e.nt||{}).reduce((b,T)=>b+Object.keys(T||{}).length,0),0);
+  const pris=(D,V)=>{ if(!D||!V||!Array.isArray(V.eleves)) return; V.eleves.forEach(x=>{ if(!x) return; const e=D.eleves.find(y=>(y.aid&&(y.aid===x.aid||y.aid===x.id))||y.id===x.id)||D.eleves.find(y=>norm(y.nom)===norm(x.nom)); if(e) fusionNotes(e,x); });
+    ["nsig","profs","valid","sigs"].forEach(k=>{ if(V[k]&&typeof V[k]==="object") D[k]=Object.assign({},V[k],D[k]||{}); }); };
+  if(ncl(o.classe||"")===ncl(S.classe||"")) pris(S,o); Object.entries(o.dossiers||{}).forEach(([k,V])=>{ const kk=trouverClasse(k); if(kk) pris(dossier(kk),V); else if(ncl(k)===ncl(S.classe)) pris(S,V); });
+  ((o.prof&&o.prof.classes)||[]).forEach(V=>{ const c=((P&&P.classes)||[]).find(x=>ncl(x.nom)===ncl(V.nom)&&norm(x.mat||"")===norm(V.mat||"")); if(c&&Array.isArray(V.eleves)) V.eleves.forEach(x=>{ const e=c.eleves.find(y=>(x.ref&&y.ref===x.ref))||c.eleves.find(y=>norm(y.nom)===norm(x.nom)); if(e) fusionNotes(e,x); }); });
+  save(); try{ renderRecus(); }catch(e){} try{ pRenderRes(); }catch(e){}
+  n=nbRecusObj(S)+S.eleves.reduce((a,e)=>a+Object.values(e.nt||{}).reduce((b,T)=>b+Object.keys(T||{}).length,0),0)-av; return Math.max(0,n); }
+/* T : la copie du Directeur est demandée TOUTE SEULE (avec le code tapé à l’entrée), dès que des notes manquent chez le PP */
+function copieAuto(){ try{ if(!CPT||CPT.concepteur||S.mode!=="pp"||!perteOn()) return; const code=sessionStorage.getItem("moy-rp")||""; if(!code||pinH(code)!==CPT.ch) return;
+    if(sessionStorage.getItem("moy-rp-env")) return; const C=chefsConnus(), G=svDlgC(); if((!C.length&&!G)||!SRVID||!SRVID.u||!navigator.onLine) return;
+    const t=Date.now(); const txt="#svq="+lzC(JSON.stringify({id:CPT.id,t,p:hcode("svq|"+code+"|"+t),q:hcode("svq|"+CPT.ch+"|"+t)})); C.forEach(x=>srvPoster(x.d,txt,x.t)); if(G) srvPoster(G.d,txt,G.t); srvVider();
+    sessionStorage.setItem("moy-rp-env","1"); try{ localStorage.removeItem(PFX+"moy-svrest@"+CPT.id); }catch(e){} }catch(e){} }
+setTimeout(copieAuto,5000); setInterval(()=>{ try{ copieAuto(); }catch(e){} },60000);
+/* U : ÉCRAN « NOUVELLE VERSION » – un seul bouton, obligatoire, une fois par personne : tout se remet à jour tout seul */
+function majVue(){ try{ if(!CPT||CPT.concepteur) return; const k=PFX+"moy-majU@"+CPT.id; if(localStorage.getItem(k)==="ok"||document.getElementById("majU")) return;
+    const d=document.createElement("div"); d.id="majU"; d.setAttribute("role","dialog"); d.style.cssText="position:fixed;inset:0;z-index:100000;background:#13294b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center;font-family:inherit";
+    d.innerHTML="<div style='font-size:3rem;line-height:1'>🎉</div><div style='font-size:1.5rem;font-weight:800;margin:14px 0 6px;color:#f3d27a'>Bienvenue dans la nouvelle version de KOASKOL</div><div style='font-size:1.05rem;opacity:.95;max-width:430px;margin-bottom:22px'>Camarade "+lxvEsc(CPT.nom)+", touchez le bouton : vos notes et celles de vos collègues se remettent à jour <b>toutes seules</b>.<br>Vous n’avez rien d’autre à faire.</div>";
+    const b=document.createElement("button"); b.textContent="🔄 Tout remettre à jour"; b.style.cssText="font-size:1.25rem;font-weight:800;padding:18px 26px;border:0;border-radius:16px;background:#c9971f;color:#13294b;min-width:260px;box-shadow:0 6px 18px rgba(0,0,0,.35)";
+    const m=document.createElement("div"); m.style.cssText="margin-top:16px;font-size:1rem;min-height:1.4em;max-width:430px";
+    b.onclick=async()=>{ if(b.dataset.fin){ d.remove(); try{ perteRevoir(); }catch(e){} return; }
+      if(!navigator.onLine){ m.textContent="📶 Il faut Internet : activez les données mobiles, puis touchez encore le bouton."; return; }
+      b.disabled=true; b.textContent="⏳ Remise à jour…"; m.textContent="";
+      try{ localStorage.removeItem(PFX+"moy-rsnd-S@"+CPT.id); }catch(e){} try{ await rsndAuto(); }catch(e){}
+      if(peut("pp")){ try{ if(S.mode==="pp") await mesNotesPP(); }catch(e){} try{ perteRevoir(); copieAuto(); }catch(e){} }
+      try{ srvVider(); }catch(e){} try{ srvRelever(); }catch(e){}
+      try{ localStorage.setItem(k,"ok"); }catch(e){}
+      b.disabled=false; b.dataset.fin="1"; b.textContent="✅ Entrer dans KOASKOL"; m.innerHTML="✅ C’est fait. Les notes partent et arrivent toutes seules dans les minutes qui viennent. Gardez Internet."; };
+    d.append(b,m); document.body.appendChild(d); }catch(e){} }
+setTimeout(majVue,1400);
+/* S : RENVOI AUTOMATIQUE – à la 1re ouverture de cette version avec Internet, chaque professeur renvoie SEUL toutes ses notes complètes
+   à chaque PP (sans rien toucher) ; le PP les reçoit et elles se remettent seules dans ses bulletins. Les notes du professeur ne changent pas. */
+async function rsndAuto(){ try{ if(!CPT||CPT.concepteur||!peut("prof")||!navigator.onLine||!srvActif()) return; const k=PFX+"moy-rsnd-S@"+CPT.id; if(localStorage.getItem(k)==="fait") return;
+    const L=[]; ((P&&P.classes)||[]).forEach(c=>Object.keys(NS_T).forEach(t=>{ if(nsObjet(c,t,true)) L.push({c,t}); })); let ok=0, sansPP=0;
+    for(const x of L){ try{ const r=await nsEnvoyer(x.c,x.t,true); if(r.ok) ok++; else if(r.err) sansPP++; }catch(e){} }
+    if(ok+sansPP>=L.length) localStorage.setItem(k,"fait"); try{ nsBanniere(); }catch(e){} }catch(e){} }
+/* le PP : ses propres notes (sa matière dans sa classe) sont toujours dans ses bulletins */
+async function mesNotesPP(){ try{ if(!CPT||S.mode!=="pp") return 0; let n=0; for(const c of ((P&&P.classes)||[])){ if(!ppMoiMeme(c)) continue; const mat=(trouverMatiere(S,c.mat||"Anglais")||{}).nom||(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais");
+      for(const t of Object.keys(NS_T)){ const trim=NS_T[t]; const deja=S.eleves.some(e=>typeof (trim===S.trimestre?e.notes:((e.nt||{})[trim]||{}))[mat]==="number"); if(deja) continue; if(!nsObjet(c,t,true)) continue; const r=await nsEnvoyer(c,t,true); if(r&&r.ok) n++; } }
+    if(n){ try{ renderRecus(); }catch(e){} } return n; }catch(e){ return 0; } }
+/* PP dont les notes reçues ont disparu (même si l’écran d’aide a été fermé) : on le remontre */
+function matRecues(){ try{ return S.matieres.filter(m=>S.eleves.some(e=>typeof (e.notes||{})[m.nom]==="number")).length; }catch(e){ return 0; } }
+function perteRevoir(){ try{ if(!CPT||S.mode!=="pp"||!S.eleves.length) return; const att=Object.keys(S.profs||{}).length; if(att>=2&&matRecues()<att*0.8){ if(!perteOn()) localStorage.setItem(PERTE_K,new Date().toISOString()); perteVue(); } }catch(e){} }
+setTimeout(()=>{ mesNotesPP().then(()=>{ perteRevoir(); }); },1200);
+setTimeout(()=>{ rsndAuto(); },6000); setInterval(()=>{ try{ if(document.visibilityState!=="hidden") rsndAuto(); }catch(e){} },120000);
 /* classes et trimestres à signer (notes complètes, pas encore envoyées signées) */
 function nsDemande(c,t){ try{ const q=lxvJ(PFX+"moy-nsq"); if(!q||!q.classe) return false; const t0=Object.keys(NS_T).find(k=>NS_T[k]===q.trim)||"";
     return ncl(c.nom)===ncl(q.classe)&&(!q.matiere||norm(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais")===norm(ALIAS[norm(q.matiere)]||q.matiere))&&(!t0||t===t0); }catch(e){ return false; } }
@@ -5292,11 +5338,12 @@ async function sauvRecu(o){ const m=String(o.txt||"").match(/^#sv([gqra])=([A-Za
     if(vieux&&nO>20&&nN<nO*0.5) await idbSet("svx:"+j.id,nv); else { if(vieux) await idbSet("sv0:"+j.id,vieux); await idbSet("sv:"+j.id,nv); } svAck("dir"); if(c.roles&&c.roles.eco){ try{ await finAnalyser(j.id); }catch(e){} } return; }
   if(m[1]==="q"){ if(!(CPT&&CPT.roles&&CPT.roles.admin)) return; const c=E.comptes.find(x=>x.id===j.id&&!x.off); if(!c||!o.de||!o.de.u) return; const code=S.codes&&S.codes[c.id];
     const ok=(code&&j.p===hcode("svq|"+code+"|"+j.t))||(!code&&j.q===hcode("svq|"+c.ch+"|"+j.t)&&confirm(c.nom+" demande sa copie de sauvegarde (nouveau téléphone). L’envoyer ?")); if(!ok) return;
-    const b=await idbGet("sv:"+c.id); if(!b) return; srvPoster({u:o.de.u,x:o.de.x,y:o.de.y},"#svr="+lzC(JSON.stringify({id:c.id,d:b.d,z:b.z,x:b.x||""})),o.de.t||""); srvVider(); svPhotosRendre(c.id,o.de); return; }
+    let b=null, bn=-1; for(const kk of ["sv:","sv0:","svx:"]){ try{ const x=await idbGet(kk+c.id); if(!x) continue; let n=0; try{ n=nbRecusObj(JSON.parse(lzD(x.z)||"{}")); }catch(e){} if(n>bn){ b=x; bn=n; } }catch(e){} } if(!b) return; srvPoster({u:o.de.u,x:o.de.x,y:o.de.y},"#svr="+lzC(JSON.stringify({id:c.id,d:b.d,z:b.z,x:b.x||""})),o.de.t||""); srvVider(); svPhotosRendre(c.id,o.de); return; }
   if(m[1]==="r"){ if(!CPT||CPT.id!==j.id) return; let zz=j.z||"", xs=j.x||"";
     if(j.e){ const o2=await svDechiffrer(j.e); if(!o2){ setTimeout(()=>alert("La copie du "+svNomG()+" est arrivée, mais votre code ne l’ouvre pas (code changé depuis ?). La copie du Directeur reste possible."),300); return; } zz=o2.z||""; xs=o2.x||""; }
     const kr=PFX+"moy-svrest@"+CPT.id; let dj=""; try{ dj=localStorage.getItem(kr)||""; }catch(e){} if(dj&&svTri(j.d)<=dj) return;
     const data=lzD(zz); if(!data) return; const qui=j.k==="dlg"?"du "+svNomG():"du Directeur";
+    if(perteOn()||sessionStorage.getItem("moy-rp-env")){ try{ const n=copieCompleter(JSON.parse(data)); setTimeout(()=>alert("📥 Copie "+qui+" du "+j.d+" arrivée : "+n+" note(s) et informations remises dans vos bulletins (rien n’a été effacé)."),300); }catch(e){} return; }
     setTimeout(()=>{ if(!confirm("📥 Votre copie de sauvegarde du "+j.d+" est arrivée (copie "+qui+").\n\nLa remettre sur ce téléphone ? (Les données actuelles de ce téléphone seront remplacées.)")) return; try{ localStorage.setItem(PFX+"pp-moyennes-v1@"+CPT.id,data); try{ localStorage.setItem(kr,svTri(j.d)); }catch(e){} svFusionX(xs); alert("✓ Données récupérées. L’application va se recharger."); location.reload(); }catch(e){ alert("Mémoire pleine : impossible de remettre la copie."); } },300); } }
 
 /* ================= LISTES PAR MESSAGE (une classe par message, compressée) ================= */
