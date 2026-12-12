@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+/* Q : FILET DE SÉCURITÉ AU DÉMARRAGE – si KOASKOL n’a pas pu démarrer (écran figé), un bouton permet de recharger la dernière version en ligne */
+(function(){ var E0=[]; window.addEventListener("error",function(e){ try{ E0.push(String(e.message||e)); }catch(x){} });
+  function secours(){ try{ if(window.__ev||document.getElementById("kqSecours")) return; var d=document.createElement("div"); d.id="kqSecours";
+    d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#13294b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif";
+    d.innerHTML="<div style='font-size:1.4rem;font-weight:800;margin-bottom:10px'>KOASKOL n’a pas pu s’ouvrir</div><div style='font-size:1rem;opacity:.9;margin-bottom:18px'>Vos notes et vos données sont gardées dans ce téléphone.<br>Touchez le bouton : la dernière version est rechargée depuis Internet.</div>";
+    var b=document.createElement("button"); b.textContent="🔄 Recharger KOASKOL"; b.style.cssText="font-size:1.15rem;font-weight:800;padding:16px 22px;border:0;border-radius:14px;background:#c9971f;color:#13294b";
+    b.onclick=function(){ b.textContent="Chargement…"; var fin=function(){ location.replace(location.pathname+"?r="+Date.now()); };
+      try{ Promise.all([ (window.caches?caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }):0), (navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){ return Promise.all(r.map(function(x){ return x.update(); })); }):0) ]).then(fin,fin); }catch(x){ fin(); } };
+    d.appendChild(b); var p=document.createElement("div"); p.style.cssText="margin-top:16px;font-size:.75rem;opacity:.6"; p.textContent=E0.slice(0,2).join(" · "); d.appendChild(p); document.body.appendChild(d); }catch(x){} }
+  window.addEventListener("load",function(){ setTimeout(secours,8000); }); })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
