@@ -242,7 +242,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 11/12/2026 (P)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (Q)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -662,7 +662,7 @@ main h2{color:var(--esp)}
 <button class="btn alt" id="caFinal" style="width:100%;margin-top:14px">Finalement, je l’utilise sur cet appareil</button><div id="caMsg" class="msg"></div></div></div></div>
 <button id="sosBtn" aria-label="SOS – J’ai un problème" style="position:fixed;right:14px;bottom:14px;z-index:45;width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#c62828;color:#fff;font-weight:800;font-size:1rem;box-shadow:0 3px 10px rgba(0,0,0,.35)">SOS</button>
 <div id="errBox" hidden style="position:fixed;inset:0;z-index:55;background:var(--bg,#fff);overflow:auto"><div style="max-width:560px;margin:0 auto;padding:10px 14px 90px">
-<div style="display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg,#fff);padding:6px 0;border-bottom:2px solid #c62828;z-index:1"><button class="btn alt" id="errRetour">‹ Retour</button><b style="color:#c62828;font-size:1.15rem">SOS – J’ai un problème</b></div>
+<div style="display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg,#fff);padding:6px 0;border-bottom:2px solid #c62828;z-index:1"><button class="btn alt" id="errRetour">‹ Retour</button><b id="errTitre" style="color:#c62828;font-size:1.15rem">SOS – J’ai un problème</b></div>
 <div id="errZone"></div><div id="errMsg" class="msg"></div></div></div>
 <div id="essaiBox" hidden style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto;margin:0">
 <h2 style="margin-top:0">🧹 Effacer mes notes d’essai</h2><p class="help" style="margin-top:0">Pour effacer ce qui a été tapé pendant une formation ou un essai. <b>Les noms des élèves sont gardés.</b></p>
@@ -719,6 +719,7 @@ main h2{color:var(--esp)}
   </div>
   <div class="row" style="margin-top:8px"><button class="btn gold" id="pEnvoyer">✅ Valider et envoyer au PP</button><button class="btn alt" id="pEnvFichier" style="flex:0 0 auto" title="Partage manuel : l’application ne peut pas suivre cet envoi">Fichier (secours, sans suivi)</button></div>
   <p class="help" style="margin:4px 0 0">✍️ Vos notes partent <b>signées numériquement</b> : le PP voit « signées » à côté de votre nom. Vous les avez déjà envoyées avant cette version ? <a href="#" id="pResigner">Signer et renvoyer mes notes déjà envoyées</a> (les notes ne changent pas).</p>
+  <p id="pSigEtat" class="help" style="margin:4px 0 0;font-weight:700;color:#13294b"></p>
   <div id="pExportMsg" class="msg"></div>
   <div id="pPPinfo" class="formule" style="margin:8px 0" hidden></div>
   <p class="help">Envoie les moyennes de cette classe pour ce trimestre au PP (ou à l’administration). Avec Internet, elles arrivent toutes seules chez lui ; sinon par un lien WhatsApp. « Fichier » : autre moyen.</p>
@@ -986,7 +987,8 @@ function renderRecus(){ const t=$("recusTable"); if(!t) return;
   S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const tr=document.createElement("tr");
     const ns=(S.nsig||{})[S.trimestre+"|"+m.nom], st=ns?(ns.bad?" ⚠️ signature non valable":" ✍️ signées"):(n?" (pas encore signées)":"");
     [[m.nom+" (coef "+m.coef+")",""],[n+" / "+S.eleves.length,n&&n===S.eleves.length?"ok":"ko"],[((S.profs&&S.profs[m.nom])||"–")+st,ns&&!ns.bad?"ok":""]].forEach(([v,c])=>{ const td=document.createElement("td"); td.textContent=v; if(c) td.className=c; tr.appendChild(td); });
-    const tdv=document.createElement("td"); if(n){ const bv=document.createElement("button"); bv.className="btn alt"; bv.style.cssText="padding:4px 8px;font-size:.8rem"; bv.textContent="👁 Voir"; bv.onclick=()=>voirNotesMat(m.nom); tdv.appendChild(bv); } tr.appendChild(tdv); t.appendChild(tr); }); }
+    const tdv=document.createElement("td"); if(n){ const bv=document.createElement("button"); bv.className="btn alt"; bv.style.cssText="padding:4px 8px;font-size:.8rem"; bv.textContent="👁 Voir"; bv.onclick=()=>voirNotesMat(m.nom); tdv.appendChild(bv); } tr.appendChild(tdv); t.appendChild(tr); });
+  try{ let rb=$("nsRecl"); const manque=S.matieres.some(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; return n&&!(ns&&!ns.bad); }); if(!rb){ rb=document.createElement("button"); rb.id="nsRecl"; rb.className="btn gold"; rb.style.cssText="margin:8px 0;width:100%"; rb.textContent="📨 Réclamer les signatures manquantes"; rb.onclick=nsReclamer; t.parentNode.insertBefore(rb,t.nextSibling); } rb.hidden=!manque; }catch(e){} }
 function voirNotesMat(mat){ const z=ebox(); $("errBox").hidden=false; const ns=(S.nsig||{})[S.trimestre+"|"+mat];
   mkP(z,"<b>"+dpEsc(mat)+" – "+dpEsc(S.classe)+" – "+dpEsc(S.trimestre)+"</b><br>Professeur : "+dpEsc((S.profs&&S.profs[mat])||"–")+(ns?(ns.bad?"<br>⚠️ Signature numérique non valable.":"<br>✍️ Notes signées numériquement par "+dpEsc(ns.n||"")+(ns.d?" ("+dpEsc(ns.d)+")":"")+"."):"<br>Pas encore signées numériquement."));
   const tb=document.createElement("table"); tb.className="recu"; tb.innerHTML="<tr><th>Élève</th><th>Moyenne</th></tr>";
@@ -1752,6 +1754,7 @@ let RECHARGE=false; function lireLien(){ if(RECHARGE) return true; const h=locat
   if(/^#crt=/.test(h)){ const p0=decodeURIComponent(h.slice(5)); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const ok=crtRecu(p0); alert(ok?"✓ Certification installée : vos documents sont désormais signés.":"Cette certification ne correspond à aucune clé de ce téléphone. Ouvrez-la sur le bon téléphone, après être entré dans votre espace."); try{ sgBanniere(); }catch(e){} },400); return true; }
   if(/^#cpd=/.test(h)){ let p0=h.slice(5); try{ p0=decodeURIComponent(p0); }catch(e){} try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const ok=cpxRecu(lzJ(p0)); alert(ok?"🪪 Demande de carte professionnelle reçue.\n\nOuvrez « Cartes professionnelles » pour la valider.":"Demande de carte incomplète : demandez à l’agent de la renvoyer."); },400); return false; }
   const mlx=h.match(/^#(dlj|dcq|dca|dcn|dlq|psk)=([A-Za-z0-9_-]+)/); if(mlx){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const o=b64d(mlx[2]); try{ if(o&&o.bx&&mlx[1]!=="dlq") srvApprendre(o); }catch(e){} setTimeout(()=>lxvLien(mlx[1],o,false),350); return false; }
+  const mns=h.match(/^#nsr=([A-Za-z0-9_-]+)/); if(mns){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const q=lzJ(mns[1]); setTimeout(()=>{ nsrRecu(q); if(nsMode()!=="num") setTimeout(nsSignerTout,600); },1200); return false; }
   const mnz=h.match(/^#nmz=([A-Za-z0-9_-]+)/); if(mnz){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const o=lzJ(mnz[1]); setTimeout(async()=>{ const r=await recevoirNotesMsg([o]); alert(r?r.out.join("\n"):"Message de notes incomplet : copiez tout le message."); },500); return false; }
   const mce=h.match(/^#ceb=([A-Za-z0-9_-]+)/); if(mce){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const j=lzJ(mce[1]); setTimeout(()=>{ if(!j||!j.d){ alert("Message incomplet : copiez tout le message."); return; } ceFusion(j.d); alert("📒 Cahiers du Conseil de l’école mis à jour."); if(CPT){ try{ showTab("ce"); }catch(e){} } },400); return false; }
   const mcm=h.match(/^#(cem|cer)=([A-Za-z0-9_-]+)/); if(mcm){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const j=lzJ(mcm[2]); setTimeout(async()=>{ if(!j){ alert("Message incomplet : copiez tout le message."); return; } if(mcm[1]==="cem"){ await ceeDemRecu(j); alert("📨 Demande de l’intendant enregistrée : Conseil de l’école > Demandes de l’intendant."); } else { const m=ceeRepRecue(j); alert(m||"Réponse déjà enregistrée."); } },400); return false; }
@@ -1976,7 +1979,7 @@ function notesAssembler(o){ if(!o||!o.np||o.np<2) return {o}; const k=PFX+"moy-n
   const el=[]; for(let i=0;i<o.np;i++) el.push(...(A[i]||[])); try{ localStorage.removeItem(k); }catch(e){} const m=Object.assign({},o,{eleves:el}); delete m.gid; delete m.pi; delete m.np; return {o:m}; }
 function ppMoiMeme(c){ try{ return !!(c&&CPT&&!CPT.off&&CPT.pp&&ncl(CPT.pp)===ncl(c.nom)&&peut("pp")); }catch(e){ return false; } }
 function pRenderRes(){ try{ const c0=pCls(); $("pEnvoyer").textContent=ppMoiMeme(c0)?"✅ Valider et mettre dans mes bulletins":"✅ Valider et envoyer au PP"; }catch(e){}
-  pHeader(); fillClassSelects(); const c=pCls(); pPP(c,false);
+  pHeader(); fillClassSelects(); const c=pCls(); pPP(c,false); try{ const zs=$("pSigEtat"); if(zs) zs.textContent=c?nsEtatTxt(c,P.trim):""; }catch(e){}
   $("pFormule").textContent="Moyenne trimestrielle = (moyenne des devoirs × "+P.poidsD+" + composition × "+P.poidsC+") ÷ "+(P.poidsD+P.poidsC);
   const T=$("pTableau"); T.innerHTML=""; $("pStats").innerHTML="";
   if(!c){ return; }
@@ -2109,10 +2112,10 @@ $("pEnvoyer").onclick=async()=>{ /* notes de la matière -> PP ou administration
   const n=el.filter(x=>typeof x.m==="number").length, pv=el.filter(x=>x.prov&&typeof x.m==="number").length;
   const mat=c.mat||"Anglais", tr=trimTxt(P.trim);
   const o0={app:"notes-matiere",v:1,etab:etab(),annee:S.doc.annee,classe:c.nom,matiere:mat,prof:S.doc.prof.trim(),cid:CPT&&!CPT.concepteur?CPT.id:"",roster:rosterPayload(),cle:c.cle||"",trimestre:tr,date:new Date().toISOString().slice(0,10),eleves:el};
-  try{ const cp=sgCompte(), K=cp&&sgCle(cp); if(K&&K.x){ o0.ns={k:K.kid,x:K.x,y:K.y,n:cp.n||S.doc.prof.trim(),s:sgSigner(K,notesSigTxt(o0))}; } }catch(e){}
+  try{ const cp=sgCompte(), K=cp&&sgCle(cp); if(K&&K.x&&nsVeut()){ o0.ns={k:K.kid,x:K.x,y:K.y,n:cp.n||S.doc.prof.trim(),s:sgSigner(K,notesSigTxt(o0))}; } }catch(e){}
   const data=JSON.stringify(o0);
   const name="Notes_"+mat.replace(/[^A-Za-z]+/g,"")+"_"+c.nom.replace(/\s+/g,"")+"_"+P.trim+".json";
-  const dst=destNotes(c);
+  const dst=destNotes(c); try{ nsNoter(c.nom,mat,P.trim,o0.ns?{sg:1,dir:(ppMoiMeme(c)&&!P.fichier)?1:0}:{sg:0}); }catch(e){}
   if(ppMoiMeme(c)&&!P.fichier){ const o=JSON.parse(data); delete o.roster; if(!confirm("Vous êtes le PP de la "+c.nom+".\n\nMettre directement vos "+n+" moyennes de "+mat+" ("+tr+") dans vos bulletins ?")) return;
     const r=await recevoirNotesMsg([o]); pPP(c,false); const t=r?r.out.join("\n"):"";
     alert((r&&!r.bad?"✅ Vos notes de "+mat+" sont dans vos bulletins de la "+c.nom+".\n\n":"")+t); return; }
@@ -2597,7 +2600,7 @@ function qrTaille(u,min){ const n=qrCarte(u).getModuleCount(); return Math.max(m
 function qrCarte(url){ const q=new QRGEN(-1,1); const i=url.search(/#v[cp]=/);
   if(i>0&&/^[0-9A-Z.\-]+$/.test(url.slice(i+4))){ q.addData(url.slice(0,i+4)); q.dataList.push(new vcSeg(url.slice(i+4))); } else q.addData(unescape(encodeURIComponent(url)));
   q.make(); return q; }
-function sgPoserQR(api,titre){ const cp=sgCompte(); if(!cp) return; let c=api.cur_(); if(!c) return;
+function sgPoserQR(api,titre){ const cp=sgCompte(); if(!cp) return; try{ if(!sgcGet(api).num) return; }catch(e){} let c=api.cur_(); if(!c) return;
   const emp=sgB64(sgSha(sgU8(api._tx.join("|")))).slice(0,10), data=[String(api.qrTitre||titre||"Document")].concat(api.qrInfo||[],["Édité le "+dateFR()],api.qrLot?[]:[api.nb_()+(api.nb_()>1?" pages":" page"),"Empreinte "+emp]).filter(Boolean).join("\n");
   let u=null;
   /* petit document : tout le texte dans le QR (un seul QR lisible, ≤ 65 modules) ; sinon titre + éléments clés + empreinte */
@@ -3169,7 +3172,41 @@ async function csPdf0(c,L,mz){ const pdf=PDF(); pdf.sansQR=1; const GAP=8, W=CS_
 function sigCle(){ try{ if(CPT&&!CPT.concepteur) return PFX+"moy-sig@"+CPT.id; const c=dpCpt(); if(c) return PFX+"moy-sig@dp-"+c.id; }catch(e){} return ""; }
 function sigLire(){ const k=sigCle(); if(!k) return null; try{ const o=JSON.parse(localStorage.getItem(k)||"null"); if(!o||!o.c) return null; if(!o._b){ o.c=atob(o.c); o.m=o.m?atob(o.m):""; o._b=1; } return o; }catch(e){ return null; } }
 /* poser le cachet + la signature dans un cadre (centré) */
-function poserSig(pdf,cx,y,maxW,maxH){ const im=sigLire(); if(!im){ try{ pdf._sig={pg:pdf.nb_(),cx,y,w:Math.min(maxW,120),h:maxH}; }catch(e){} return false; } let w=maxW, h=w*im.ph/im.pw; if(h>maxH){ h=maxH; w=h*im.pw/im.ph; } pdf.img(cx-w/2,y,w,h,im); try{ pdf._sig={pg:pdf.nb_(),cx,y,w,h}; }catch(e){} return true; }
+/* ===== Q : FAÇON DE SIGNER CHAQUE DOCUMENT (tous les espaces : établissement, DP, DR, Ministère) =====
+   num : signature numérique (QR infalsifiable) · vis : "cachet" (cachet + signature), "sig" (signature seule), "none" */
+function sgcK(){ const k=sigCle(); return k?k+"~choix":""; }
+function sgcPref(){ try{ const k=sgcK(); return k?JSON.parse(localStorage.getItem(k)||"null"):null; }catch(e){ return null; } }
+function sgcSet(o){ try{ const k=sgcK(); if(k) localStorage.setItem(k,JSON.stringify(o)); }catch(e){} }
+function sigSeuleLire(){ const k=sigCle(); if(!k) return null; try{ const o=JSON.parse(localStorage.getItem(k+"~seule")||"null"); if(!o||!o.c) return null; if(!o._b){ o.c=atob(o.c); o.m=o.m?atob(o.m):""; o._b=1; } return o; }catch(e){ return null; } }
+let SGC_MEMO=null;
+function sgcChoix(){ const C=sigAvecCachet(), def={num:true,vis:C?"cachet":"sig"};
+  try{ if(window.__T) return def; }catch(e){}
+  if(SGC_MEMO&&Date.now()-SGC_MEMO.t<30000) return SGC_MEMO.c;
+  const p=sgcPref(); let c=def;
+  /* document officiel : le QR (sceau numérique de celui qui tire) est TOUJOURS posé ; on ne choisit que cachet ou signature seule */
+  if(p&&!p.ask) c={num:true,vis:p.vis||def.vis};
+  else if(p&&p.ask){ const num=true;
+    let vis; if(C){ const s2=!!sigSeuleLire(); vis=confirm("Poser votre CACHET et votre signature ?\n\nOK = cachet + signature\nAnnuler = "+(s2?"signature seule (sans cachet)":"ni cachet ni signature"))?"cachet":(s2?"sig":"none"); }
+    else vis=confirm("Poser votre signature sur ce document ?\n\nOK = oui\nAnnuler = non")?"sig":"none";
+    c={num,vis}; }
+  SGC_MEMO={t:Date.now(),c}; return c; }
+function sgcGet(pdf){ try{ if(!pdf._sgc) pdf._sgc=sgcChoix(); return pdf._sgc; }catch(e){ return {num:true,vis:"cachet"}; } }
+function sgcTxt(p){ const C=sigAvecCachet(); if(!p) return "QR de sceau + "+(C?"cachet et signature":"signature")+" (par défaut)"; if(p.ask) return "QR de sceau + me demander à chaque document";
+  return "QR de sceau + "+({cachet:"cachet et signature",sig:"signature"+(C?" seule (sans cachet)":""),none:"sans signature dessinée"}[p.vis]||""); }
+function sgcEcran(z){ const C=sigAvecCachet(); const box=document.createElement("div"); box.style.cssText="margin-top:16px;padding-top:10px;border-top:2px solid #c9971f"; z.appendChild(box);
+  const aff=()=>{ box.innerHTML=""; const p=sgcPref();
+    mkP(box,"<b>🖨️ Quand je tire un document</b><br>Chaque document officiel reçoit toujours son <b>QR de sceau</b> : il protège tout le texte et montre qui a signé.<br>Choix actuel : <b>"+sgcTxt(p)+"</b>","");
+    const opt=(lab,o)=>{ const sel=JSON.stringify(p||null)===JSON.stringify(o); mkB(box,(sel?"✓ ":"")+lab,()=>{ sgcSet(o); SGC_MEMO=null; aff(); },sel?"gold":""); };
+    if(C){ opt("Toujours : cachet et signature",{vis:"cachet"});
+      opt("Toujours : signature seule (sans cachet)",{vis:"sig"}); }
+    else { opt("Toujours : ma signature",{vis:"sig"});
+      opt("Sans ma signature dessinée (QR seulement)",{vis:"none"}); }
+    opt("Me demander à chaque document",{ask:true});
+    if(C){ const s2=sigSeuleLire(); mkB(box,(s2?"✍️ Refaire":"✍️ Ajouter")+" ma signature seule (sans cachet)",()=>sigPad(o=>{ try{ localStorage.setItem(sigCle()+"~seule",JSON.stringify({c:o.c,m:"",pw:o.pw,ph:o.ph,prev:o.prev,d:dateFR()})); alert("✓ Signature seule gardée : elle sera posée quand vous choisissez « sans cachet »."); }catch(e){ alert("Mémoire pleine : recommencez."); } aff(); }));
+      if(!s2) mkP(box,"<span class='help'>Pour signer sans cachet, ajoutez d’abord votre signature seule.</span>",""); } };
+  aff(); }
+
+function poserSig(pdf,cx,y,maxW,maxH){ let im=sigLire(); try{ const ch=sgcGet(pdf); if(ch.vis==="none") im=null; else if(ch.vis==="sig"&&sigAvecCachet()){ const s2=sigSeuleLire(); im=s2||null; } }catch(e){} if(!im){ try{ pdf._sig={pg:pdf.nb_(),cx,y,w:Math.min(maxW,120),h:maxH}; }catch(e){} return false; } let w=maxW, h=w*im.ph/im.pw; if(h>maxH){ h=maxH; w=h*im.pw/im.ph; } pdf.img(cx-w/2,y,w,h,im); try{ pdf._sig={pg:pdf.nb_(),cx,y,w,h}; }catch(e){} return true; }
 async function sigTraiter(file){ const url=URL.createObjectURL(file); const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=url; });
   const sc=Math.min(1,900/Math.max(img.width,img.height)); const W=Math.round(img.width*sc), H=Math.round(img.height*sc);
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"); g.drawImage(img,0,0,W,H); URL.revokeObjectURL(url);
@@ -3185,7 +3222,7 @@ async function sigTraiter(file){ const url=URL.createObjectURL(file); const img=
   g1.putImageData(o1,0,0); g2.putImageData(o2,0,0);
   const prev=document.createElement("canvas"); prev.width=w; prev.height=h; const gp=prev.getContext("2d"); const op=gp.createImageData(w,h); for(let k=0;k<w*h;k++){ op.data[k*4]=o1.data[k*4]; op.data[k*4+1]=o1.data[k*4+1]; op.data[k*4+2]=o1.data[k*4+2]; op.data[k*4+3]=o2.data[k*4]; } gp.putImageData(op,0,0);
   return {c:c1.toDataURL("image/jpeg",0.88).split(",")[1],m:c2.toDataURL("image/jpeg",0.88).split(",")[1],pw:w,ph:h,prev:prev.toDataURL("image/png")}; }
-function ouvrirSig(){ const z=ebox(); $("errBox").hidden=false; const k=sigCle(); if(!k){ mkP(z,"Entrez d’abord dans votre espace.","msg bad"); return; } const C=sigAvecCachet(), quoi=C?"cachet et signature":"signature";
+function ouvrirSig(){ const z=ebox(); $("errBox").hidden=false; try{ const tt=$("errTitre"); tt.textContent="✍️ Ma signature"; tt.style.color="#13294b"; }catch(e){} const k=sigCle(); if(!k){ mkP(z,"Entrez d’abord dans votre espace.","msg bad"); return; } const C=sigAvecCachet(), quoi=C?"cachet et signature":"signature";
   mkP(z,C?"<b>✍️ Mon cachet et ma signature</b><br>Une seule fois : <b>signez avec le doigt</b> (signature simple), ou photographiez sur une <b>feuille blanche</b> votre <b>cachet</b> et votre <b>signature</b> (photo <b>bien à plat, à la lumière</b>). L’application enlève le fond blanc.<br>Ils sont posés tout seuls sur <b>vos</b> documents. Chaque document garde son <b>QR code de vérification</b>.":"<b>✍️ Ma signature</b><br>Une seule fois : <b>signez avec le doigt</b> dans le cadre. Votre signature est posée toute seule sur vos documents, et elle part <b>par Internet</b> chez le professeur principal et l’administration : elle apparaît sur les <b>bulletins</b>.","");
   const ex=sigLire(); const zone=document.createElement("div"); zone.style.cssText="background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;margin:8px 0;min-height:60px"; z.appendChild(zone);
   const voir=src=>{ zone.innerHTML=""; if(!src){ zone.innerHTML="<span class='help'>Pas encore de "+quoi+".</span>"; return; } const im=document.createElement("img"); im.src=src; im.style.cssText="max-width:100%;max-height:180px"; zone.appendChild(im); };
@@ -3196,7 +3233,7 @@ function ouvrirSig(){ const z=ebox(); $("errBox").hidden=false; const k=sigCle()
   mkB(z,C?(ex?"📷 Reprendre la photo (cachet + signature)":"📷 Prendre la photo (cachet + signature)"):"📷 Ou photographier ma signature sur papier",()=>{ fi.setAttribute("capture","environment"); fi.click(); });
   if(C) mkB(z,"🖼️ Choisir une photo dans la galerie",()=>{ fi.removeAttribute("capture"); fi.click(); });
   const ok=mkB(z,"✓ Garder "+(C?"ce cachet et cette signature":"cette signature"),()=>{ const n=sigGarder(tmp); if(!n){ $("errMsg").className="msg bad"; $("errMsg").textContent="Mémoire pleine : recommencez."; return; } $("errMsg").className="msg ok"; $("errMsg").textContent="✓ Gardée. Elle sera posée sur vos prochains documents."+(n>0&&n!==true?" Elle part aussi par Internet chez les PP et l’administration (bulletins).":""); ok.hidden=true; },"gold"); ok.hidden=true;
-  if(ex) mkB(z,"🗑 Retirer ma "+quoi,()=>{ if(confirm("Retirer votre "+quoi+" de ce téléphone ?")){ localStorage.removeItem(k); voir(null); $("errMsg").className="msg ok"; $("errMsg").textContent="Retirée."; } }); }
+  if(ex) mkB(z,"🗑 Retirer ma "+quoi,()=>{ if(confirm("Retirer votre "+quoi+" de ce téléphone ?")){ localStorage.removeItem(k); voir(null); $("errMsg").className="msg ok"; $("errMsg").textContent="Retirée."; } });  try{ sgcEcran(z); }catch(e){} }
 /* ===== SIGNATURE DES PROFESSEURS : au doigt, une seule fois, envoyée seule aux PP et à l'administration ===== */
 const sigAvecCachet=()=>{ try{ if(typeof CPT!=="undefined"&&CPT&&!CPT.concepteur) return !!(CPT.roles&&(CPT.roles.admin||CPT.roles.eco||CPT.roles.vs)); return true; }catch(e){ return true; } };
 function sigEnseignant(){ try{ return !!(CPT&&!CPT.concepteur&&(peut("prof")||CPT.pp)); }catch(e){ return false; } }
@@ -3216,6 +3253,93 @@ function sigRelance(go){ const cl=S.classe, M=sigManquants(cl); if(!M.length) re
   mkB(z,"📲 Demander à tous de signer (par l’application)",()=>{ let n=0; M.forEach(({p})=>{ if(p.tel&&!(CPT&&p.id===CPT.id)&&sigDemander(p,cl)) n++; }); $("errMsg").className="msg ok"; $("errMsg").textContent="✓ Demande envoyée à "+n+" collègue(s). Leur application leur demandera de signer."; },"gold");
   mkB(z,"🧾 Faire quand même les bulletins maintenant",()=>{ fermerErr(); go(); });
   mkB(z,"← Attendre leurs signatures",fermerErr); }
+/* ===== Q : SIGNATURE NUMÉRIQUE DES NOTES – demande à tous, renvoi automatique, preuve d’arrivée, choix numérique / simple ===== */
+function nsBox(){ const z=ebox(); $("errBox").hidden=false; try{ const tt=$("errTitre"); tt.textContent="✍️ Signature numérique"; tt.style.color="#13294b"; }catch(e){} try{ const b=document.getElementById("nsBan"); if(b) b.remove(); }catch(e){} return z; }
+const NS_T={T1:"1er trimestre",T2:"2e trimestre",T3:"3e trimestre"};
+function nsMode(){ try{ return localStorage.getItem(PFX+"moy-nsmode")||""; }catch(e){ return ""; } } /* "" = pas encore choisi, "num" = numérique automatique, "ask" = me demander */
+function nsModeSet(v){ try{ localStorage.setItem(PFX+"moy-nsmode",v); }catch(e){} }
+function nsVeut(){ if(nsMode()!=="ask") return true; return confirm("Comment voulez-vous signer ces notes ?\n\nOK = ✍️ signature NUMÉRIQUE (le PP voit « signées », infalsifiable)\nAnnuler = signature simple (sans signature numérique)"); }
+function nsRecs(){ try{ return JSON.parse(localStorage.getItem(PFX+"moy-nsenv")||"{}"); }catch(e){ return {}; } }
+function nsCle(cl,mat,t){ return ncl(cl)+"|"+norm(ALIAS[norm(mat)]||mat)+"|"+t; }
+function nsNoter(cl,mat,t,r){ try{ const R=nsRecs(); R[nsCle(cl,mat,t)]=Object.assign({d:dateFR()},r); localStorage.setItem(PFX+"moy-nsenv",JSON.stringify(R)); }catch(e){} }
+/* reprend les envois signés déjà faits (avant cette version) depuis la boîte d’envoi : pas de double signature */
+function nsReprendre(){ try{ if(localStorage.getItem(PFX+"moy-nsrep")==="1") return; const R=nsRecs(); let ch=false;
+    srvL("out",[]).forEach(x=>{ try{ const m=String(x.txt||"").match(/#nmz=([A-Za-z0-9_-]+)/); if(!m) return; const o=lzJ(m[1]); if(!o||o.app!=="notes-matiere"||!o.ns||o.np>1) return;
+      const t=Object.keys(NS_T).find(k=>NS_T[k]===o.trimestre)||o.trimestre; const k=nsCle(o.classe,o.matiere,t); if(!R[k]){ R[k]={sg:1,mid:x.mid||"",d:x.d||""}; ch=true; } }catch(e){} });
+    if(ch) localStorage.setItem(PFX+"moy-nsenv",JSON.stringify(R)); localStorage.setItem(PFX+"moy-nsrep","1"); }catch(e){} }
+/* objet de notes signé, identique à « Valider et envoyer au PP » ; null si notes incomplètes */
+function nsObjet(c,t){ if(!c||!c.eleves||!c.eleves.length) return null;
+  const R=c.eleves.map(e=>({e,r:pMoy(e,t)})); if(R.some(x=>!x.r.ab&&typeof x.r.c!=="number")) return null;
+  const el=R.map(({e,r})=>({ref:e.ref||"",nom:e.nom,sexe:e.sexe||"",m:r.m,prov:!!r.prov,ab:!!r.ab})); if(!el.some(x=>typeof x.m==="number")) return null;
+  const prof=((S.doc&&S.doc.prof)||"").trim()||(CPT?CPT.nom:""); if(!prof) return null;
+  const o={app:"notes-matiere",v:1,etab:etab(),annee:S.doc.annee,classe:c.nom,matiere:c.mat||"Anglais",prof,cid:CPT&&!CPT.concepteur?CPT.id:"",cle:c.cle||"",trimestre:NS_T[t]||t,date:new Date().toISOString().slice(0,10),eleves:el};
+  try{ const cp=sgCompte(), K=cp&&sgCle(cp); if(!K||!K.x) return null; o.ns={k:K.kid,x:K.x,y:K.y,n:cp.n||prof,s:sgSigner(K,notesSigTxt(o))}; }catch(e){ return null; }
+  return o; }
+/* envoie UNE classe signée : direct si je suis le PP, sinon par Internet ; renvoie {ok, wa:{nom,tel,txt}} */
+async function nsEnvoyer(c,t){ const o=nsObjet(c,t); if(!o) return {ok:false,skip:1};
+  if(ppMoiMeme(c)){ const r=await recevoirNotesMsg([JSON.parse(JSON.stringify(o))]); const ok=!!(r&&!r.bad); if(ok) nsNoter(c.nom,o.matiere,t,{sg:1,dir:1}); return {ok}; }
+  const dst=destNotes(c); if(!dst) return {ok:false,err:"PP de la "+c.nom+" pas encore désigné"};
+  o.eleves=o.eleves.map(x=>x.ref?{ref:x.ref,m:x.m,prov:x.prov?1:0,ab:x.ab?1:0}:x); try{ const fm=curFm(); if(fm) o.fm=fm; }catch(e){} try{ const bx=srvBx(); if(bx) o.bx=bx; }catch(e){}
+  const txt="📊 Notes de "+o.matiere+" – "+c.nom+" – "+o.trimestre+" ("+o.prof+") ✍️ signées\n\nCamarade "+dst.nom+", touchez ce lien (entrez d’abord dans votre espace PP) :\n"+baseURL()+"#nmz="+lzC(JSON.stringify(o));
+  const mid=srvMid(txt); const ok=srvEnvoyerTel(dst.tel,txt); nsNoter(c.nom,o.matiere,t,{sg:1,mid});
+  return ok?{ok:true}:{ok:false,wa:{nom:dst.nom,tel:dst.tel,txt}}; }
+/* classes et trimestres à signer (notes complètes, pas encore envoyées signées) */
+function nsAFaire(filtre){ nsReprendre(); const R=nsRecs(), L=[]; ((P&&P.classes)||[]).forEach(c=>{ Object.keys(NS_T).forEach(t=>{
+    if(filtre&&!filtre(c,t)) return; const k=nsCle(c.nom,c.mat||"Anglais",t); if(R[k]&&R[k].sg) return; if(nsObjet(c,t)) L.push({c,t}); }); }); return L; }
+async function nsToutEnvoyer(L,silence){ let ok=0; const WA=[], ER=[];
+  for(const x of L){ try{ const r=await nsEnvoyer(x.c,x.t); if(r.ok) ok++; else if(r.wa) WA.push(Object.assign({cl:x.c.nom+" ("+NS_T[x.t]+")"},r.wa)); else if(r.err) ER.push(r.err); }catch(e){} }
+  try{ localStorage.removeItem(PFX+"moy-nsq"); }catch(e){} try{ nsBanniere(); }catch(e){} try{ if(typeof pRenderRes==="function") pRenderRes(); }catch(e){}
+  if(silence&&!WA.length) return;
+  const z=nsBox();
+  mkP(z,"<b>✍️ Signature numérique</b><br>"+(ok?"✅ "+ok+" envoi(s) signé(s) parti(s). Vous verrez « arrivée chez le PP » dans « Moyennes et envoi au PP ».":"Aucun envoi n’a pu partir par Internet.")+(ER.length?"<br>⚠️ "+ER.join(" ; "):""),"");
+  if(WA.length){ mkP(z,"Pas d’Internet vers ces PP : envoyez par WhatsApp (un message chacun) :",""); WA.forEach(w=>{ const a=bouton("💬 "+w.cl+" → "+w.nom,lienWa(w.tel,w.txt),"gold"); a.style.display="block"; a.style.margin="6px 0"; z.appendChild(a); }); }
+  mkB(z,"Fermer",fermerErr); }
+/* le professeur touche « Signer » : choix du mode, puis tout part */
+function nsSignerTout(){ const L=nsAFaire(); try{ const q=lxvJ(PFX+"moy-nsq"); if(q&&q.classe){ const t0=Object.keys(NS_T).find(k=>NS_T[k]===q.trim)||""; ((P&&P.classes)||[]).forEach(c=>Object.keys(NS_T).forEach(t=>{ if(ncl(c.nom)!==ncl(q.classe)||(t0&&t!==t0)||(q.matiere&&norm(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais")!==norm(ALIAS[norm(q.matiere)]||q.matiere))) return; if(!L.some(x=>x.c===c&&x.t===t)&&nsObjet(c,t)) L.push({c,t}); })); } }catch(e){}
+  const go=mode=>{ nsModeSet(mode); if(!L.length){ alert("✅ Tout est déjà signé. Vos prochains envois seront signés "+(mode==="num"?"automatiquement.":"selon votre choix à chaque envoi.")); nsBanniere(); return; }
+    nsToutEnvoyer(L); };
+  const z=nsBox();
+  mkP(z,"<b>✍️ Signature numérique de vos notes</b><br>"+(L.length?L.length+" envoi(s) à signer : "+L.map(x=>x.c.nom+" "+(x.c.mat||"")+" ("+NS_T[x.t]+")").join(", ")+".<br>Les notes ne changent pas. Ce qui est déjà signé ne repart pas.":"Tout est déjà signé.")+"<br><br><b>Pour vos prochains envois :</b>","");
+  mkB(z,"✍️ Signature numérique automatique (conseillé)",()=>{ fermerErr(); go("num"); },"gold");
+  mkB(z,"Me demander à chaque envoi (numérique ou simple)",()=>{ fermerErr(); go("ask"); });
+  mkB(z,"Plus tard",()=>{ try{ sessionStorage.setItem("nsban-x","1"); }catch(e){} fermerErr(); }); }
+/* bandeau visible par tous les professeurs tant qu’il reste des notes à signer */
+function nsBanniere(){ try{ let b=document.getElementById("nsBan"); const q=lxvJ(PFX+"moy-nsq");
+    const besoin=CPT&&!CPT.concepteur&&peut("prof")&&sessionStorage.getItem("nsban-x")!=="1"&&(q||!nsMode())&&nsAFaire().length>0;
+    if(!besoin){ if(b) b.remove(); return; }
+    if(!b){ b=document.createElement("div"); b.id="nsBan"; b.style.cssText="position:fixed;left:10px;right:10px;top:70px;z-index:9988;background:#eef6ff;border:2px solid #13294b;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);display:flex;gap:8px;align-items:center"; document.body.appendChild(b); }
+    b.innerHTML=""; const t=document.createElement("div"); t.style.cssText="flex:1;font-weight:700;color:#13294b;font-size:.92rem";
+    t.textContent=q?"✍️ "+(q.de||"Le PP")+" demande la signature numérique de vos notes"+(q.classe?" ("+q.classe+")":"")+".":"✍️ Signature numérique demandée : signez vos notes déjà envoyées (les notes ne changent pas).";
+    const s=document.createElement("button"); s.className="btn gold"; s.textContent="Signer"; s.style.cssText="margin:0;padding:8px 14px"; s.onclick=nsSignerTout;
+    const x=document.createElement("button"); x.textContent="✕"; x.setAttribute("aria-label","Plus tard"); x.style.cssText="border:0;background:none;font-size:1.2rem;color:#13294b;padding:4px 8px"; x.onclick=()=>{ try{ sessionStorage.setItem("nsban-x","1"); }catch(e){} b.remove(); };
+    b.append(t,s,x); }catch(e){} }
+setInterval(()=>{ try{ nsBanniere(); }catch(e){} },15000); setTimeout(()=>{ try{ nsBanniere(); }catch(e){} },4000);
+/* demande reçue du PP (#nsr=) : si le professeur a choisi « numérique automatique », la classe demandée repart seule */
+function nsrRecu(q){ try{ if(!q||!q.classe) return; localStorage.setItem(PFX+"moy-nsq",JSON.stringify(q)); sessionStorage.removeItem("nsban-x");
+    const t=Object.keys(NS_T).find(k=>NS_T[k]===q.trim)||"";
+    const f=(c,tt)=>ncl(c.nom)===ncl(q.classe)&&(!q.matiere||norm(ALIAS[norm(c.mat||"Anglais")]||c.mat||"Anglais")===norm(ALIAS[norm(q.matiere)]||q.matiere))&&(!t||tt===t);
+    if(nsMode()==="num"){ const L=((P&&P.classes)||[]).flatMap(c=>Object.keys(NS_T).filter(tt=>f(c,tt)&&nsObjet(c,tt)).map(tt=>({c,t:tt})));
+      if(L.length){ setTimeout(()=>nsToutEnvoyer(L,true),800); return; } }
+    nsBanniere(); }catch(e){} }
+/* chez le professeur : état de la signature de la classe affichée */
+function nsEtatTxt(c,t){ try{ const r=nsRecs()[nsCle(c.nom,c.mat||"Anglais",t)]; if(!r||!r.sg) return "⚠️ Ces notes ne sont pas encore parties signées chez le PP.";
+    if(r.dir) return "✍️ Signées et mises dans vos bulletins le "+r.d+".";
+    const x=r.mid&&srvL("out",[]).find(y=>y.mid===r.mid&&!y.ack); if(x&&x.etat==="recu") return "✅ Signées – arrivées chez le PP"+(x.recu?" le "+x.recu:"")+".";
+    return "✍️ Signées et envoyées le "+r.d+(r.mid?" – ⏳ pas encore arrivées chez le PP (elles partent dès qu’il y a du réseau).":"."); }catch(e){ return ""; } }
+/* chez le PP : réclamer la signature aux professeurs qui n’ont pas signé */
+function nsReclamer(){ const L=[], WA=[]; let ok=0;
+  S.matieres.forEach(m=>{ const n=S.eleves.filter(e=>typeof e.notes[m.nom]==="number").length; const ns=(S.nsig||{})[S.trimestre+"|"+m.nom]; if(!n||(ns&&!ns.bad)) return;
+    const nom=(S.profs&&S.profs[m.nom])||""; const cp=nom&&(E.comptes||[]).find(x=>!x.off&&norm(x.nom)===norm(nom)&&telWa(x.tel)); L.push({m:m.nom,nom,cp}); });
+  if(!L.length){ alert("✅ Toutes les notes reçues sont signées."); return; }
+  const de=(CPT&&CPT.nom)||"Le PP";
+  L.forEach(x=>{ if(!x.cp) return; const q={classe:S.classe,matiere:x.m,trim:S.trimestre,de:"Le PP "+de};
+    const txt="✍️ "+q.de+" demande la signature numérique de vos notes de "+x.m+" – "+S.classe+" ("+S.trimestre+").\n\nCamarade "+x.cp.nom+", touchez ce lien (entrez d’abord dans votre espace Professeur) :\n"+baseURL()+"#nsr="+lzC(JSON.stringify(q));
+    if(srvEnvoyerTel(x.cp.tel,txt)) ok++; else WA.push({x,txt}); });
+  const z=nsBox();
+  mkP(z,"<b>✍️ Demande de signature – "+S.classe+"</b><br>"+(ok?"✅ "+ok+" demande(s) partie(s) par Internet. Chez ces professeurs, la signature repart seule (ou ils touchent « Signer »). Revenez ici : les lignes passeront au vert.":"")+L.filter(x=>!x.cp).map(x=>"<br>⚠️ "+x.m+" : "+(x.nom||"professeur inconnu")+" n’a pas de numéro enregistré.").join(""),"");
+  WA.forEach(w=>{ const a=bouton("💬 "+w.x.m+" → "+w.x.cp.nom,lienWa(w.x.cp.tel,w.txt),"gold"); a.style.display="block"; a.style.margin="6px 0"; z.appendChild(a); });
+  mkB(z,"Fermer",fermerErr); }
+
 /* bandeau : « Signez une fois » (ou « le PP vous demande de signer ») */
 function sigBanniere(){ try{ let b=document.getElementById("sigBan"); const besoin=sigEnseignant()&&!sigLire()&&sessionStorage.getItem("sigban-x")!=="1";
     if(!besoin){ if(b) b.remove(); return; } const q=lxvJ(PFX+"moy-sgq");
@@ -4988,7 +5112,7 @@ function idbOuvrir(){ return new Promise((ok,ko)=>{ try{ const r=indexedDB.open(
 async function idbSet(k,v){ const db=await idbOuvrir(); return new Promise((ok,ko)=>{ const tx=db.transaction("s","readwrite"); tx.objectStore("s").put(v,k); tx.oncomplete=()=>ok(true); tx.onerror=()=>ko(tx.error); }); }
 async function idbGet(k){ const db=await idbOuvrir(); return new Promise((ok,ko)=>{ const tx=db.transaction("s","readonly"); const r=tx.objectStore("s").get(k); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>ko(r.error); }); }
 function chefsConnus(){ const B=srvL("book",{}); return E.comptes.filter(c=>!c.off&&c.roles&&c.roles.admin&&!(CPT&&c.id===CPT.id)).map(c=>{ const t=telWa(c.tel), d=t&&B[t]; return d?{c,t,d}:null; }).filter(Boolean); }
-const SRV_LAB={dlq:"🔁 Passation – remettre la copie fermée",vsl:"📥 Listes des élèves (vie scolaire)",ped:"📝 Cahier de texte et appel",pef:"📄 Fichier (progression ou devoir)",pab:"📋 Absences à la Vie scolaire",ceb:"🤝 Conseil de l’école",cee:"🤝 Argent du Conseil d’école (Comité de contrôle)",cef:"🤝 Photo de pièce (Comité de contrôle)",cem:"📨 Demande au Président du Conseil d’école",cer:"📨 Réponse du Président",svg:"💾 Copie de sauvegarde chez le Directeur",ann:"📇 Adresses Internet des collègues",svr:"💾 Copie de sauvegarde renvoyée",insr:"🔍 Appréciations de l’inspecteur",insv:"🔍 Rapport lu et signé",ins:"🔍 Cahier envoyé à l’inspecteur",inl:"🔍 Professeurs à suivre",chl:"🔍 Liste des enseignants (chef inspecteur)",ibl:"🔍 Part du bilan de suivi",ens:"🔍 Liste des enseignants (Directeur provincial)",nmz:"📊 Notes au PP",cog:"🏛️ COGES",lsz:"📥 Liste de classe",dma:"📮 Affectation – demande d’un agent",dmd:"📮 Affectation – demande transmise à la DRH",dpj:"🧾 Affectation – justificatifs",dpv:"✅ Affectation – validation de la Directrice",dps:"⭐ Affectation spéciale",dpl:"📋 Affectation – liste des affectations",dpr:"📨 Affectation – proposition de la DRH",dprr:"📨 Affectation – réponse de l’agent",dpa:"✍️ Affectation – demande d’accord",dpar:"✍️ Affectation – réponse de la Directrice",drr:"📤 Rapport du personnel",dpb:"🗣️ Expression de besoin",dsq:"⭐ Affectation spéciale – demande",sit:"📍 Situation de l’établissement",pmx:"🔁 Permutation",repi:"🗂️ Acte privé – réponse",demi:"🗂️ Acte privé – demande du chef",kib:"📢 Kibaya – information"};
+const SRV_LAB={nsr:"Demande de signature des notes",dlq:"🔁 Passation – remettre la copie fermée",vsl:"📥 Listes des élèves (vie scolaire)",ped:"📝 Cahier de texte et appel",pef:"📄 Fichier (progression ou devoir)",pab:"📋 Absences à la Vie scolaire",ceb:"🤝 Conseil de l’école",cee:"🤝 Argent du Conseil d’école (Comité de contrôle)",cef:"🤝 Photo de pièce (Comité de contrôle)",cem:"📨 Demande au Président du Conseil d’école",cer:"📨 Réponse du Président",svg:"💾 Copie de sauvegarde chez le Directeur",ann:"📇 Adresses Internet des collègues",svr:"💾 Copie de sauvegarde renvoyée",insr:"🔍 Appréciations de l’inspecteur",insv:"🔍 Rapport lu et signé",ins:"🔍 Cahier envoyé à l’inspecteur",inl:"🔍 Professeurs à suivre",chl:"🔍 Liste des enseignants (chef inspecteur)",ibl:"🔍 Part du bilan de suivi",ens:"🔍 Liste des enseignants (Directeur provincial)",nmz:"📊 Notes au PP",cog:"🏛️ COGES",lsz:"📥 Liste de classe",dma:"📮 Affectation – demande d’un agent",dmd:"📮 Affectation – demande transmise à la DRH",dpj:"🧾 Affectation – justificatifs",dpv:"✅ Affectation – validation de la Directrice",dps:"⭐ Affectation spéciale",dpl:"📋 Affectation – liste des affectations",dpr:"📨 Affectation – proposition de la DRH",dprr:"📨 Affectation – réponse de l’agent",dpa:"✍️ Affectation – demande d’accord",dpar:"✍️ Affectation – réponse de la Directrice",drr:"📤 Rapport du personnel",dpb:"🗣️ Expression de besoin",dsq:"⭐ Affectation spéciale – demande",sit:"📍 Situation de l’établissement",pmx:"🔁 Permutation",repi:"🗂️ Acte privé – réponse",demi:"🗂️ Acte privé – demande du chef",kib:"📢 Kibaya – information"};
 function annPousser(){ try{ if(!CPT||CPT.concepteur||!(CPT.roles&&(CPT.roles.admin||CPT.roles.vs))||!srvActif()||!SRVID||!SRVID.u||!navigator.onLine) return 0; const B=srvL("book",{}), A={}; const moi=srvBx(); if(moi&&moi.t) A[telWa(moi.t)]={u:moi.u,x:moi.x,y:moi.y};
     E.comptes.filter(c=>!c.off).forEach(c=>{ const t=telWa(c.tel); if(t&&B[t]) A[t]={u:B[t].u,x:B[t].x,y:B[t].y}; }); const h=hcode(JSON.stringify(A)), k=PFX+"moy-annp"; let L={}; try{ L=JSON.parse(localStorage.getItem(k)||"{}"); }catch(e){}
     if(Object.keys(A).length<2||(L.h===h&&Date.now()-(L.t||0)<6*3600e3)) return 0; const txt="#ann="+lzC(JSON.stringify(A)); let n=0;
@@ -6125,7 +6249,7 @@ function ouvrirMenu(){ TACHE=null; try{ nmAttente(); }catch(e){} try{ $("sosGuid
     if(aRegOuvert&&AR.length>12){ const p2=document.createElement("p"); p2.className="help"; p2.style.margin="6px 0 0"; p2.textContent="… et "+(AR.length-12)+" autre(s)."; bx.appendChild(p2); } z.appendChild(bx); }
   else if(CPT&&!CPT.concepteur){ const ok=document.createElement("p"); ok.className="help"; ok.style.margin="0 0 10px"; ok.textContent="📝 Les manquants : rien, tout est complet ✓"; z.appendChild(ok); }
   try{ svLigne(z); }catch(e){}
-  const LT=(TACHES[m]||[]).slice(); if(m==="prof"&&CPT&&CPT.corps==="ens"&&!Object.keys(CPT.aff||{}).length&&!CPT.indiv) LT.splice(0,LT.length,...(TACHES.prof||[]).filter(x=>x&&["ri","cecole","ap"].includes(x.k)));
+  const LT=(TACHES[m]||[]).slice(); if(m==="prof"&&CPT&&CPT.corps==="ens"&&!Object.keys(CPT.aff||{}).length&&!CPT.indiv) LT.splice(0,LT.length,...(TACHES.prof||[]).filter(x=>x&&["scan","ri","cecole","ap"].includes(x.k)));
   if(CPT&&(CPT.dlg||(CPT.roles&&CPT.roles.ce))&&!LT.some(x=>x&&x.k==="coges")) LT.push(["COGES"],{k:"coges",ic:"🏛️",t:"COGES – budget et exécution",s:"Le point financier reçu",tab:"cog"});
   if(CPT&&CPT.dlg&&m!=="admin"&&!estLycee()) LT.push(["Délégué du personnel"],{k:"dlgcode",ic:"🛡️",t:"Donner un code à un collègue",s:"Avec l’accord du chef, ou seul après 24 h sans réponse",fn:"dlgcode"});
   if(CPT&&CPT.concepteur&&m==="admin") LT.unshift({k:"conc",ic:"🏫",t:"Établissements et directions déclarés",s:"Vérifier, valider, bloquer, paiements"});
@@ -8379,7 +8503,7 @@ document.querySelectorAll(".c-transfert").forEach(b=>b.onclick=async()=>{ const 
 const estLycee=()=>{ try{ const t=E&&E.doc&&E.doc.profil&&E.doc.profil.ty; if(t) return ["lyg","lyt","lyp","lpo"].includes(t); }catch(e){} return /lyc[ée]e/i.test(etab()||""); };
 const qui_corrige=()=>estLycee()?"au censeur":"à la vie scolaire";
 function peutCorrigerNoms(){ if(!CPT) return false; if(CPT.concepteur) return true; if(CPT.roles&&CPT.roles.admin) return true; return !estLycee()&&!!(CPT.roles&&CPT.roles.vs); }
-const ebox=()=>{ errNiv=1; $("sosBtn").hidden=true; const z=$("errZone"); z.innerHTML=""; $("errMsg").textContent=""; $("errMsg").className="msg"; return z; };
+const ebox=()=>{ errNiv=1; $("sosBtn").hidden=true; try{ const tt=$("errTitre"); tt.textContent="SOS – J’ai un problème"; tt.style.color="#c62828"; }catch(e){} const z=$("errZone"); z.innerHTML=""; $("errMsg").textContent=""; $("errMsg").className="msg"; return z; };
 const mkB=(z,txt,f,cls)=>{ const b=document.createElement("button"); b.className="btn "+(cls||"alt"); b.style.cssText="width:100%;margin-top:8px;text-align:left"; b.textContent=txt; b.onclick=f; z.appendChild(b); return b; };
 const mkP=(z,html,cls)=>{ const p=document.createElement("p"); p.className=cls||"help"; p.innerHTML=html; z.appendChild(p); return p; };
 function fermerErr(){ $("errBox").hidden=true; $("sosBtn").hidden=false; }
@@ -12011,6 +12135,7 @@ async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env);
         else if(o.txt&&(/^#(dlg|dla|dlr)=/.test(o.txt)||/#(dlj|dcq|dca|dcn)=[A-Za-z0-9_-]/.test(o.txt))){ try{ await lxvRecu(o); }catch(e){} }
         else if(o.txt&&/#(psq|pbl|pfo)=[A-Za-z0-9_-]/.test(o.txt)){ try{ pasRecu(o); }catch(e){} }
         else if(o.txt&&/^#fdf=/.test(o.txt)){ try{ await fdfRecu(o); }catch(e){} }
+        else if(o.txt&&/#nsr=/.test(o.txt)&&!/#nmz=/.test(o.txt)){ try{ const mq=o.txt.match(/#nsr=([A-Za-z0-9_-]+)/); nsrRecu(lzJ(mq[1])); }catch(e){} }
         else if(o.txt&&/#nmz=/.test(o.txt)&&CPT&&(peut("pp")||peut("admin"))&&(()=>{ const T=[...o.txt.matchAll(/#nmz=([A-Za-z0-9_-]+)/g)].map(x=>lzJ(x[1])).filter(Boolean); if(!T.length) return false; SRV.nmOk=(SRV.nmOk||[]).concat(T); return true; })()){}
         else if(o.txt&&/#lsz=/.test(nrmTxt(o.txt))&&(()=>{ const T=[...nrmTxt(o.txt).matchAll(/#lsz=([A-Za-z0-9_-]+)/g)]; const r=recevoirListes(T.map(x=>lzJ(x[1]))); if(r.ok.length){ SRV.lstOk=(SRV.lstOk||[]).concat(r.ok); } return true; })()){}
         else if(o.txt&&(()=>{ const l=srvLien(o.txt); if(!l||(l.k!=="dcl"&&l.k!=="dclr")) return false; const ob=b64d(l.p); if(!ob) return false; srvApprendre(ob); return dclAuto(l.k,ob,false,/copie/.test(o.txt))!==null; })()){}
@@ -13468,7 +13593,7 @@ function dlsRender(z,re){ const L=dlsL(); cvP(z,"Les documents établis et sign�
 }catch(e){} })();
 
 /* XCIII : « Vérifier un document (scanner le QR) » dans tous les espaces */
-(function(){ try{ const t={k:"scan",ic:"🔍",t:"Vérifier un document (scanner le QR)",s:"Un document présenté : authentique ? délivré par qui ?"}; const mettre=L=>{ if(L&&!L.some(x=>x&&x.k==="scan")) L.push(t); };
+(function(){ try{ const t={k:"scan",ic:"🔍",t:"Vérifier un document (scanner le QR)",s:"Un document présenté : authentique ? délivré par qui ?"}; const mettre=L=>{ if(L&&!L.some(x=>x&&x.k==="scan")) L.unshift(t); }; /* Q : en tête de chaque espace, bien visible */
   ["admin","pp","prof","vs","eco","ce"].forEach(m=>mettre(TACHES[m])); Object.keys(DTACHES).forEach(r=>mettre(DTACHES[r])); ["dr","min"].forEach(n=>Object.keys(DTACHES_N[n]||{}).forEach(r=>mettre(DTACHES_N[n][r])));
   const ot=ouvrirTache; ouvrirTache=function(x){ if(x&&x.k==="scan"){ scanOuvrir(); return; } return ot.apply(this,arguments); };
   const dt=dpTache; dpTache=function(k){ if(k==="scan"){ scanOuvrir(); return; } return dt.apply(this,arguments); };
@@ -14527,7 +14652,7 @@ function cabMission(){ try{ dlvVue(true); setTimeout(()=>{ const b=[...document.
   const r0=kibRelayer; kibRelayer=function(o){ try{ if(o&&o.cib){ const N=kibNoeud(o.to); if(N&&N.lv===2&&Array.isArray(o.cib.prov)&&o.cib.prov.length&&!(Array.isArray(o.cib.et)&&o.cib.et.length)){ const me=cabProvDe((N.d&&N.d.meta&&(N.d.meta.prov||N.d.meta.nom))||""); if(me&&!o.cib.prov.includes(me.prov)) return; } } }catch(e){} return r0.apply(this,arguments); };
 }catch(e){ console.log("cabinet",e); } })();
 
-try{ const im=sessionStorage.getItem("moy-info"); if(im){ sessionStorage.removeItem("moy-info"); setTimeout(()=>alert(im),300); } }catch(e){}
+window.__ev=c=>eval(c);try{ const im=sessionStorage.getItem("moy-info"); if(im){ sessionStorage.removeItem("moy-info"); setTimeout(()=>alert(im),300); } }catch(e){}
 })();
 </script>
 <script>
