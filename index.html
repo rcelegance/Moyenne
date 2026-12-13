@@ -255,7 +255,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus, rappels aux parents</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Règlement intérieur, conseils, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 12/12/2026 (X5)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 13/12/2026 (X8)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -2367,7 +2367,9 @@ function entAuto(){ try{ if(!S.doc) return;
     try{ let d={}, f={}; try{ d=(E.decl&&E.decl.d)||{}; }catch(e){} try{ f=JSON.parse(localStorage.getItem(ficheK())||"{}")||{}; }catch(e){}
       const der=x=>{ const L=String(x||"").split("\n").map(t=>t.trim()).filter(Boolean); return L[L.length-1]||""; };
       const nom=der(S.doc.entete)||der(S.doc.entbul)||der(E.doc&&E.doc.entete)||der(E.doc&&E.doc.entbul)||d.etab||f.etab||"";
-      if(/OUBRIYAOGHIN/.test(norm(nom))){ const o=entOfficiel("de Oubri","du Bassitenga","CEG de Oubriyaoghin"); if(S.doc.entete!==o.entete||S.doc.entbul!==o.entbul){ S.doc.entete=o.entete; S.doc.entbul=o.entbul; } if(!String(S.doc.lieu||"").trim()) S.doc.lieu="Oubriyaoghin"; return; } }catch(e){} if(String(S.doc.entete||"").trim()&&String(S.doc.entbul||"").trim()) return; const ED=E.doc||{};
+      /* X6 : en-tête vide partout : on reconnaît le CEG de Oubriyaoghin à ses comptes (Directeur BASSINGA, PP KANTAGBA Frédéric) */
+      const notreCEG=!nom&&(E.comptes||[]).some(c=>!c.concepteur&&((c.roles&&c.roles.admin&&/\bBASSINGA\b/.test(norm(c.nom)))||/\bKANTAGBA\b/.test(norm(c.nom))&&/\bFREDERIC\b/.test(norm(c.nom))));
+      if(/OUBRIYAOGHIN/.test(norm(nom))||notreCEG){ const o=entOfficiel("de Oubri","du Bassitenga","CEG de Oubriyaoghin"); if(S.doc.entete!==o.entete||S.doc.entbul!==o.entbul){ S.doc.entete=o.entete; S.doc.entbul=o.entbul; } if(!String(S.doc.lieu||"").trim()) S.doc.lieu="Oubriyaoghin"; return; } }catch(e){} if(String(S.doc.entete||"").trim()&&String(S.doc.entbul||"").trim()) return; const ED=E.doc||{};
     if(!String(S.doc.entete||"").trim()&&String(ED.entete||"").trim()) S.doc.entete=ED.entete; if(!String(S.doc.entbul||"").trim()&&String(ED.entbul||"").trim()) S.doc.entbul=ED.entbul;
     if(!String(S.doc.entete||"").trim()){ let d={}, f={}; try{ d=(E.decl&&E.decl.d)||{}; }catch(e){} try{ f=JSON.parse(localStorage.getItem(ficheK())||"{}")||{}; }catch(e){}
       const pr=(E.doc&&E.doc.profil)||{}; const et=d.etab||f.etab||pr.nom||pr.etab||""; if(String(et).trim()){ const o=entOfficiel(d.region||f.region||pr.region||"",d.province||f.province||pr.province||"",et); S.doc.entete=o.entete; if(!String(S.doc.entbul||"").trim()) S.doc.entbul=o.entbul; } }
@@ -2847,7 +2849,7 @@ function sgEcran(){ const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); cons
   srvBtn(b,"Fermer",()=>v.remove()); }
 /* signature manuscrite des collègues (photo une fois) : envoyée aux PP et à l’administration */
 function sigDiffuser(){ try{ if(!CPT||CPT.concepteur) return 0; const o=JSON.parse(localStorage.getItem(sigCle())||"null"); if(!o||!o.c) return 0; const txt="#sgi="+JSON.stringify({id:CPT.id,c:o.c,m:o.m||"",pw:o.pw,ph:o.ph,d:o.d||dateFR()}); let n=0;
-  (E.comptes||[]).filter(c=>!c.off&&c.tel&&c.id!==CPT.id&&((c.roles&&c.roles.admin)||c.pp||(CPT.roles&&CPT.roles.admin&&c.roles&&(c.roles.vs||c.roles.eco)))).forEach(c=>{ if(srvPousser(c.tel,txt)) n++; else annTelLire(c.tel).then(bx=>{ if(bx) srvDirect(bx,txt,c.tel); }).catch(()=>{}); }); if(n) srvVider(); return n; }catch(e){ return 0; } }
+  (E.comptes||[]).filter(c=>!c.off&&c.tel&&c.id!==CPT.id&&((c.roles&&c.roles.admin)||c.pp||(c.roles&&c.roles.pp)||(CPT.roles&&CPT.roles.admin&&c.roles&&(c.roles.vs||c.roles.eco)))).forEach(c=>{ if(srvPousser(c.tel,txt)) n++; else annTelLire(c.tel).then(bx=>{ if(bx) srvDirect(bx,txt,c.tel); }).catch(()=>{}); }); if(n) srvVider(); return n; }catch(e){ return 0; } }
 function sigRecu(t){ try{ const o=JSON.parse(t); if(!o||!o.id||!o.c) return; localStorage.setItem(PFX+"moy-sigx@"+o.id,JSON.stringify({c:o.c,m:o.m,pw:o.pw,ph:o.ph,d:o.d})); }catch(e){} }
 function sigDe(id){ try{ if(CPT&&CPT.id===id) return sigLire(); const o=JSON.parse(localStorage.getItem(PFX+"moy-sigx@"+id)||"null"); if(!o||!o.c) return null; o.c=atob(o.c); o.m=o.m?atob(o.m):""; return o; }catch(e){ return null; } }
 /* X : le professeur d’une matière : par ses affectations (même si la matière est écrite autrement), sinon par le nom reçu avec ses notes */
@@ -3405,7 +3407,7 @@ async function perteVue(force){ try{ if(!perteOn()||!CPT||S.mode!=="pp"||documen
     mkB(z,"📨 2. Prévenir les professeurs (message)",()=>{ fermerErr(); nsReclamer(); },"gold");
     mkP(z,"<small>La copie du Directeur arrive quand son téléphone est en ligne ; vérifiez sa date avant d’accepter (avant le 12/12 à 18h33). Les professeurs, eux, renvoient leurs notes en touchant « Envoyer ».</small>","");
     mkB(z,"Plus tard",fermerErr); mkB(z,"Les notes sont revenues : ne plus afficher",()=>{ perteFin(); fermerErr(); }); }catch(e){} }
-setTimeout(()=>{ try{ if(perteOn()&&!(CPT&&peut("pp",CPT))) perteFin(); if(perteOn()&&CPT&&S.mode==="pp"){ if(!S.eleves.some(e=>Object.keys(e.notes||{}).length)){ S.nsig={}; save(); } perteVue(); } }catch(e){} },1800);
+setTimeout(()=>{ try{ if(perteOn()&&!(CPT&&peut("pp",CPT))) perteFin(); if(perteOn()&&CPT&&S.mode==="pp"){ /* X8 : on n’efface plus jamais les signatures (S.nsig) */ perteVue(); } }catch(e){} },1800);
 /* T : COMPLÉTER avec une copie (Directeur) : notes, absences, conduite, mentions, signatures – on ne remplit que ce qui manque */
 function copieCompleter(o,sansProf){ let n=0; if(!o) return 0; const av=nbRecusObj(S)+S.eleves.reduce((a,e)=>a+Object.values(e.nt||{}).reduce((b,T)=>b+Object.keys(T||{}).length,0),0);
   const pris=(D,V)=>{ if(!D||!V||!Array.isArray(V.eleves)) return; V.eleves.forEach(x=>{ if(!x) return; const e=D.eleves.find(y=>(y.aid&&(y.aid===x.aid||y.aid===x.id))||y.id===x.id)||D.eleves.find(y=>norm(y.nom)===norm(x.nom)); if(e) fusionNotes(e,x); });
@@ -3435,6 +3437,15 @@ async function dlgRenvoyer(){ let n=0; try{ if(!svEstDlg()) return 0; const B=sr
     if(n) srvVider(); }catch(e){} return n; }
 /* W : avant de renvoyer, on relève TOUT le courrier en attente (anciennes copies pas encore arrivées), pour renvoyer la plus récente */
 async function releverTout(){ const t0=Date.now(); for(let i=0;i<8&&Date.now()-t0<20000;i++){ try{ const avant=srvL("in",[]).length; await Promise.race([srvRelever(),new Promise(r=>setTimeout(r,6000))]); await new Promise(r=>setTimeout(r,700)); if(!SRV.rel&&srvL("in",[]).length===avant&&i>=2) break; }catch(e){ break; } } }
+/* X7 : chaque collègue qui a déjà sa signature la renvoie UNE fois, tout seul, au Directeur et aux PP (rien à toucher) */
+setTimeout(()=>{ try{ if(!CPT||CPT.concepteur||!sigLire()||!navigator.onLine) return; const k=PFX+"moy-sigX7@"+CPT.id; if(localStorage.getItem(k)) return; if(sigDiffuser()>0){ localStorage.setItem(k,"1"); localStorage.setItem(PFX+"moy-sigdif",String(Date.now())); } }catch(e){} },8000);
+/* X8 : signatures des notes (pastilles vertes) remises depuis les copies de secours du téléphone – on ajoute seulement ce qui manque */
+async function nsigRestaurer(){ try{ if(!CPT||typeof idbGet!=="function") return 0; let n=0; S.nsig=S.nsig||{};
+    for(const k of ["bk:"+KEY,"bk0:"+KEY]){ try{ const o=await idbGet(k); if(!o||!o.d) continue; const V=JSON.parse(o.d)||{};
+        const prendre=(src,dst)=>{ Object.entries((src&&src.nsig)||{}).forEach(([cle,v])=>{ if(v&&!v.bad&&!dst.nsig[cle]){ dst.nsig[cle]=v; n++; } }); };
+        if(ncl(V.classe||"")===ncl(S.classe||"")) prendre(V,S); Object.entries(V.dossiers||{}).forEach(([c,D])=>{ const kk=trouverClasse(c); if(kk){ const DD=dossier(kk); DD.nsig=DD.nsig||{}; prendre(D,DD); } }); }catch(e){} }
+    if(n){ save(); try{ renderRecus(); }catch(e){} } return n; }catch(e){ return 0; } }
+setTimeout(()=>{ nsigRestaurer(); },2500);
 /* U : ÉCRAN « NOUVELLE VERSION » – un seul bouton, obligatoire, une fois par personne : tout se remet à jour tout seul */
 function majVue(){ try{ if(!CPT||CPT.concepteur) return; const k=PFX+"moy-majV@"+CPT.id; if(localStorage.getItem(k)==="ok"||document.getElementById("majU")) return;
     const d=document.createElement("div"); d.id="majU"; d.setAttribute("role","dialog"); d.style.cssText="position:fixed;inset:0;z-index:100000;background:#13294b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center;font-family:inherit";
@@ -3444,7 +3455,7 @@ function majVue(){ try{ if(!CPT||CPT.concepteur) return; const k=PFX+"moy-majV@"
     b.onclick=async()=>{ if(b.dataset.fin){ d.remove(); try{ perteRevoir(); }catch(e){} return; }
       if(!navigator.onLine){ m.textContent="📶 Il faut Internet : activez les données mobiles, puis touchez encore le bouton."; return; }
       b.disabled=true; b.textContent="⏳ Remise à jour…"; m.textContent="";
-      try{ localStorage.removeItem(PFX+"moy-rsnd-S@"+CPT.id); }catch(e){} try{ await rsndAuto(); }catch(e){}
+      try{ localStorage.removeItem(PFX+"moy-rsnd-X8@"+CPT.id); }catch(e){} try{ await rsndAuto(); }catch(e){}
       if(peut("pp")){ try{ if(S.mode==="pp") await mesNotesPP(); }catch(e){} try{ perteRevoir(); copieAuto(); }catch(e){} }
       m.textContent="⏳ Lecture du courrier en attente…"; try{ await releverTout(); }catch(e){} m.textContent="";
       let dr=null; if(CPT.roles&&CPT.roles.admin){ try{ dr=await dirRenvoyer(); }catch(e){} }
@@ -3456,7 +3467,7 @@ function majVue(){ try{ if(!CPT||CPT.concepteur) return; const k=PFX+"moy-majV@"
 setTimeout(majVue,1400);
 /* S : RENVOI AUTOMATIQUE – à la 1re ouverture de cette version avec Internet, chaque professeur renvoie SEUL toutes ses notes complètes
    à chaque PP (sans rien toucher) ; le PP les reçoit et elles se remettent seules dans ses bulletins. Les notes du professeur ne changent pas. */
-async function rsndAuto(){ try{ if(!CPT||CPT.concepteur||!peut("prof")||!navigator.onLine||!srvActif()) return; const k=PFX+"moy-rsnd-S@"+CPT.id; if(localStorage.getItem(k)==="fait") return;
+async function rsndAuto(){ try{ if(!CPT||CPT.concepteur||!peut("prof")||!navigator.onLine||!srvActif()) return; const k=PFX+"moy-rsnd-X8@"+CPT.id; if(localStorage.getItem(k)==="fait") return;
     const L=[]; ((P&&P.classes)||[]).forEach(c=>Object.keys(NS_T).forEach(t=>{ if(nsObjet(c,t,true)) L.push({c,t}); })); let ok=0, sansPP=0;
     for(const x of L){ try{ const r=await nsEnvoyer(x.c,x.t,true); if(r.ok) ok++; else if(r.err) sansPP++; }catch(e){} }
     if(ok+sansPP>=L.length) localStorage.setItem(k,"fait"); try{ nsBanniere(); }catch(e){} }catch(e){} }
@@ -12312,7 +12323,7 @@ async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env);
         else if(o.txt&&/^#crq=/.test(o.txt)){ try{ crqRecu(lzJ(o.txt.slice(5))); }catch(e){} }
         else if(o.txt&&/^#crt=/.test(o.txt)){ try{ crtRecu(o.txt.slice(5).trim()); }catch(e){} }
         else if(o.txt&&/^#sgi=/.test(o.txt)){ try{ sigRecu(o.txt.slice(5)); }catch(e){} }
-        else if(o.txt&&/^#sgq=/.test(o.txt)){ try{ const q=JSON.parse(o.txt.slice(5)); if(q&&!sigLire()){ localStorage.setItem(PFX+"moy-sgq",JSON.stringify(q)); sessionStorage.removeItem("sigban-x"); sigBanniere(); } }catch(e){} }
+        else if(o.txt&&/^#sgq=/.test(o.txt)){ try{ const q=JSON.parse(o.txt.slice(5)); if(q&&!sigLire()){ localStorage.setItem(PFX+"moy-sgq",JSON.stringify(q)); sessionStorage.removeItem("sigban-x"); sigBanniere(); } else if(q&&sigLire()){ /* X7 : signature déjà faite : elle repart toute seule, sans rien demander */ try{ sigDiffuser(); localStorage.setItem(PFX+"moy-sigdif",String(Date.now())); }catch(e){} } }catch(e){} }
         else if(o.txt&&/^#pmx=/.test(o.txt)){ try{ pmRecu(lzJ(o.txt.slice(5))); }catch(e){} }
         else if(o.txt&&/^#cpd=/.test(o.txt)){ try{ if(cpxRecu(lzJ(o.txt.slice(5)))) SRV.cpxN=(SRV.cpxN||0)+1; }catch(e){} }
         else if(o.txt&&/^#cpr=/.test(o.txt)){ try{ cpxRep(lzJ(o.txt.slice(5))); }catch(e){} }
