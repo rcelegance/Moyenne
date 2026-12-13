@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 13/12/2026 (Y2)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 13/12/2026 (Y3)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -5362,7 +5362,7 @@ function annuaireFor(p){ try{ const B=srvL("book",{}), A={}; const moi=srvBx(); 
 function annuaireApprendre(A){ try{ if(!A) return; Object.entries(A).forEach(([t,v])=>srvApprendre({bx:{t,u:v.u,x:v.x,y:v.y}})); }catch(e){} }
 /* se faire connaître d'une boîte (une seule fois) */
 function srvBonjour(bx){ try{ if(!bx||!bx.u||!bx.x||!srvActif()) return; const H=srvL("bonjour",{}); if(H[bx.u]) return; H[bx.u]=Date.now(); srvS("bonjour",H);
-    const O=srvL("out",[]); O.unshift({id:uid()+uid(),ack:"bonjour",u:bx.u,x:bx.x,y:bx.y,etat:"att",t:Date.now()}); srvS("out",O.slice(0,120)); setTimeout(()=>{ try{ srvVider(); }catch(e){} },1500); }catch(e){} }
+    const O=srvL("out",[]); O.unshift({id:uid()+uid(),ack:"bonjour",u:bx.u,x:bx.x,y:bx.y,etat:"att",t:Date.now()}); srvS("out",facGarde(O,120)); setTimeout(()=>{ try{ srvVider(); }catch(e){} },1500); }catch(e){} }
 
 
 /* ================= SAUVEGARDE AUTOMATIQUE PAR INTERNET (copie chiffrée gardée par le téléphone du Directeur) ================= */
@@ -5380,8 +5380,8 @@ function annRecu(o){ const t=o&&o.de&&telWa(o.de.t); if(!t||!E.comptes.some(c=>!
 function srvSauv(x){ return /#(svg|svr)=/.test(String(x&&x.txt||"")); }
 function srvOutVis(){ const O=srvL("out",[]).filter(x=>!x.ack&&(!x.auto||srvLab(x.txt))); const vu={}; return O.filter(x=>{ if(!srvSauv(x)) return true; const k=(x.n||x.u||"")+"|"+srvLab(x.txt); if(vu[k]) return false; vu[k]=1; return true; }); }
 function srvLab(txt){ const t=String(txt||""); if(t.startsWith("§")) return t.slice(1); const m=t.match(/#([a-z]+)=/); return m&&SRV_LAB[m[1]]||""; }
-function srvTrace(n,lab){ try{ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:"",n:n||"",txt:"§"+lab,etat:"dep",dep:dateFR(),t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",O.slice(0,150)); srvMajUI(); }catch(e){} }
-function srvPoster(d,txt,t){ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(txt),n:t||"",u:d.u,x:d.x,y:d.y,txt,url:"",etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",O.slice(0,150)); }
+function srvTrace(n,lab){ try{ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:"",n:n||"",txt:"§"+lab,etat:"dep",dep:dateFR(),t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",facGarde(O,150)); srvMajUI(); }catch(e){} }
+function srvPoster(d,txt,t){ const O=srvL("out",[]); O.unshift({id:uid()+uid(),mid:srvMid(txt),n:t||"",u:d.u,x:d.x,y:d.y,txt,url:"",etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5),auto:1}); srvS("out",facGarde(O,150)); }
 /* départ : toutes les 10 minutes au plus, si les données ont changé */
 /* ---- copie fermée chez le délégué : clé tirée du code de la personne (le délégué ne peut pas lire) ---- */
 const svNomG=()=>estLycee()?"Censeur":"délégué du personnel";
@@ -5511,7 +5511,7 @@ const LST_ENV={};
 function lstParInternet(cl,txt){ try{ if(!srvActif()||!SRVID||!SRVID.u) return 0; const B=srvL("book",{}); const O=srvL("out",[]); let n=0;
     E.comptes.filter(c=>!c.off&&!(CPT&&c.id===CPT.id)).forEach(c=>{ const r=c.roles||{}; if(!(r.vs||r.eco||r.admin||classesDe(c).some(k=>ncl(k)===ncl(cl)))) return; const t=telWa(c.tel), d=t&&B[t]; if(!d) return;
       O.unshift({id:uid()+uid(),mid:srvMid(txt),n:t,u:d.u,x:d.x,y:d.y,txt,url:"",etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)}); n++; });
-    if(n){ srvS("out",O.slice(0,150)); srvVider(); } return n; }catch(e){ return 0; } }
+    if(n){ srvS("out",facGarde(O,150)); srvVider(); } return n; }catch(e){ return 0; } }
 function ouvrirEnvoiListes(){ try{ versE(); }catch(e){} saveE(); const z=ebox(); $("errBox").hidden=false;
   const L=E.classes.filter(c=>c.eleves.length), MS={}, MP={}; L.forEach(c=>{ MS[c.nom]=messagesListe(c); });
   const P=E.comptes.filter(c=>!c.off&&!(CPT&&c.id===CPT.id)&&c.roles&&(c.roles.vs||c.roles.eco)&&telWa(c.tel));
@@ -12363,8 +12363,8 @@ function srvIntercepter(url){ if(!srvActif()||!SRVID||!SRVID.u) return false; co
   const it={id:uid()+uid(),mid:srvMid(w.t),n:w.n,u:d.u,x:d.x,y:d.y,txt:w.t,url,etat:"att",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)};
   const O=srvL("out",[]); O.unshift(it); srvS("out",srvGarde(O)); srvFenetre(it); srvVider(); return true; }
 async function srvVider(){ if(SRV.occ) return; SRV.occ=true;
-  try{ let O=srvL("out",[]); const att=O.filter(x=>x.etat==="att"); if(!att.length) return; let fb=!nsForce(); if(fb){ try{ await srvIdent(); }catch(e){ if(!navigator.onLine) throw e; fb=false; } } const me=nsMaCle();
-    for(const it of att){ try{ const obj=it.ack?{v:1,ack:it.ack,de:srvBx()}:{v:1,txt:it.txt,mid:it.mid,de:srvBx(),nom:srvMonNom()}; obj.nu=(SRVID&&SRVID.u)||""; obj.nk=me.np; if(it.big){ const bg=srvBigLire(it.big); if(!bg){ throw new Error("pièce jointe introuvable"); } obj.big=bg; }
+  try{ let O=srvL("out",[]); const att=facOrdre(O.filter(x=>x.etat==="att"&&!x.fac)); if(!att.length) return; let fb=!nsForce(); if(fb){ try{ await srvIdent(); }catch(e){ if(!navigator.onLine) throw e; fb=false; } } const me=nsMaCle();
+    for(const it of att){ try{ const obj=it.ack?{v:1,ack:it.ack,de:srvBx()}:{v:1,txt:it.txt,mid:it.mid,de:srvBx(),nom:srvMonNom()}; obj.nu=(SRVID&&SRVID.u)||""; obj.nk=me.np; obj.fid=it.id; if(it.big){ const bg=srvBigLire(it.big); if(!bg){ throw new Error("pièce jointe introuvable"); } obj.big=bg; }
         const env=await srvChiffrer({x:it.x,y:it.y},obj); let via=null;
         if(fb){ try{ await srvDeposer(it.u,env); via="fb"; }catch(e){ if(!navigator.onLine) throw e; } }
         if(!via){ const nk=srvNkDe(it); if(!nk) throw new Error("serveur principal indisponible ; ce destinataire n’a pas encore de route de secours"); await nsPublier(nk,env); via="ns"; }
@@ -12373,7 +12373,7 @@ async function srvVider(){ if(SRV.occ) return; SRV.occ=true;
   catch(e){} finally{ SRV.occ=false; srvMajUI(); } }
 /* arrivée : relever la boîte aux lettres */
 /* traiter un message reçu (Firebase ou route de secours) */
-async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env); if(o.de) srvApprendre({bx:o.de}); if(o.nu&&o.nk) srvNkApprendre(o.nu,o.nk);
+async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env); if(facDejaVu(o)) return; if(o.de) srvApprendre({bx:o.de}); if(o.nu&&o.nk) srvNkApprendre(o.nu,o.nk);
         if(o.mid&&!o.ack){ const T=srvL("trt",{}); if(src==="ns"&&T[o.mid]) return; T[o.mid]=Date.now(); const ks=Object.keys(T); if(ks.length>400) ks.sort((x,y)=>T[x]-T[y]).slice(0,ks.length-400).forEach(x=>delete T[x]); srvS("trt",T); }
         if(o.ack){ const O=srvL("out",[]); O.forEach(x=>{ if(!x.ack&&x.mid===o.ack&&x.etat!=="recu"){ x.etat="recu"; x.recu=dateFR(); } }); srvS("out",O); }
         else if(o.txt&&/^#sv[ps]=/.test(o.txt)){ try{ await svPhotoRecu(o); }catch(e){} }
@@ -12440,7 +12440,7 @@ function srvVoile(titre){ const v=document.createElement("div"); v.className="sr
   const h=document.createElement("h3"); h.textContent=titre; h.style.cssText="margin:0 0 8px;color:#13294b"; b.appendChild(h); v.appendChild(b); v.onclick=e=>{ if(e.target===v) v.remove(); }; document.body.appendChild(v); return {v,b}; }
 function srvBtn(z,txt,f,cls){ const b=document.createElement("button"); b.className="btn "+(cls||"alt"); b.textContent=txt; b.style.cssText="display:block;width:100%;margin-top:8px"; b.onclick=f; z.appendChild(b); return b; }
 function srvP(z,txt,st){ const p=document.createElement("p"); p.textContent=txt; p.style.cssText="margin:6px 0;"+(st||""); z.appendChild(p); return p; }
-const SRVET={rech:"⏳ En attente : il partira tout seul par Internet dès que le réseau est là",nr:"❌ Ce destinataire n’a pas encore ouvert KOASKOL avec Internet : envoyez par WhatsApp (il partira aussi par Internet dès qu’il l’aura ouvert)",wa:"📲 Envoyé par WhatsApp",att:"⏳ En cours : il partira tout seul dès que le réseau est là",dep:"✓ Parti (arrivé sur le serveur) – en attente d’ouverture",recu:"✓✓ Reçu : le destinataire l’a ouvert"};
+const SRVET={rech:"⏳ En attente : il partira tout seul par Internet dès que le réseau est là",nr:"❌ Ce destinataire n’a pas encore ouvert KOASKOL avec Internet : envoyez par WhatsApp (il partira aussi par Internet dès qu’il l’aura ouvert)",wa:"📲 Envoyé par WhatsApp",att:"⏳ En cours : il partira tout seul dès que le réseau est là",dep:"✓ Parti (arrivé sur le serveur) – en attente d’ouverture",recu:"✅ Arrivé : le destinataire l’a reçu"};
 const SRV_DELAI=24*36e5;
 function srvRetard(it){ return !!it&&!it.ack&&!["recu","wa"].includes(it.etat)&&Date.now()-(it.t||0)>SRV_DELAI; }
 function srvJusqua(it){ const d=new Date((it.t||Date.now())+SRV_DELAI); return "demain "+String(d.getHours()).padStart(2,"0")+" h "+String(d.getMinutes()).padStart(2,"0"); }
@@ -12528,10 +12528,7 @@ function srvMajUI(){ try{ const n=srvL("in",[]).filter(x=>x.etat==="nv").length;
       const it0=srvL("in",[]).find(x=>x.etat==="nv")||{}, qui=String(it0.nom||(it0.de&&it0.de.t?srvNum(it0.de.t):"Un collègue")).split(" – ")[0]+(srvExpOk(it0)?"":" (non vérifié)"), obj=srvLab(it0.txt)||String(it0.txt||"Message").split("\n")[0].slice(0,60);
       b.textContent="📩 Kibaya – "+qui+" vous a envoyé : "+obj+(n>1?" (+"+(n-1)+" autre"+(n>2?"s":"")+")":"")+" – Ouvrir"; b.style.textAlign="left"; }
     document.querySelectorAll("[data-srv-wa]").forEach(x=>{ const i=srvL("out",[]).find(y=>y.id===x.dataset.srvWa); x.hidden=!!(i&&!srvRetard(i)); });
-    try{ const O=srvOutVis(), a=O.filter(x=>x.etat==="att"||x.etat==="rech").length, rr=O.filter(x=>srvRetard(x)&&!srvSauv(x)).length; let ch=document.getElementById("srvOut"); const vu=SRV.outVu||0;
-      if(rr){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="❌ "+rr+" envoi(s) pas arrivé(s) en 24 h – WhatsApp"; ch.style.background="#fde8e6"; ch.style.color="#b42318"; SRV.outA=rr; }
-      else if(a){ if(!ch){ ch=document.createElement("button"); ch.id="srvOut"; ch.style.cssText="position:fixed;right:10px;top:10px;z-index:9989;background:#fff6dc;color:#7a5600;border:1.5px solid #c9971f;border-radius:20px;padding:6px 12px;font-weight:700;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.18)"; ch.onclick=srvEnvois; document.body.appendChild(ch); } ch.textContent="⏳ "+a+" envoi(s) en cours"; ch.style.background="#fff6dc"; ch.style.color="#7a5600"; SRV.outA=a; }
-      else if(ch){ if(SRV.outA){ ch.textContent="✓ Tout est parti"; ch.style.background="#e6f4ea"; ch.style.color="#2E7D32"; SRV.outA=0; setTimeout(()=>{ const c2=document.getElementById("srvOut"); if(c2&&!SRV.outA) c2.remove(); },4000); } } }catch(e){}
+    try{ facBande(); }catch(e){}
     const st=document.getElementById("srvEtat"); if(st){ const it=srvL("out",[]).find(x=>x.id===st.dataset.id); if(it) st.textContent=SRVET[it.etat]+(it.via==="ns"&&it.etat!=="att"?" · par la route de secours KOASAFANDE":"")+(it.err&&it.etat==="att"?" (réseau : "+it.err+")":""); st.style.color=it&&it.etat==="recu"?"#2E7D32":it&&it.etat==="dep"?"#16305c":it&&it.etat==="nr"?"#b42318":"#8a5a00"; } }catch(e){} }
 function srvTour(){ if(document.visibilityState==="hidden") return; try{ rgCharger(); }catch(e){} let ok=false; try{ ok=!!(CPT||dpCpt()); }catch(e){} if(!ok||!srvActif()) return; srvVider(); srvRelever(); try{ annTelInscrire(); }catch(e){} try{ pmVeille(); }catch(e){} try{ sgTour(); }catch(e){} try{ lxvAnnDirections(); lxvFdfEnvoyer(); pasBanniere(); }catch(e){} try{ srvChercherTout(); }catch(e){} try{ svArmer().then(()=>{ try{ sauvAuto(); }catch(e){} try{ svPhotos(); }catch(e){} }); }catch(e){} try{ annPousser(); }catch(e){} try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)) chefsConnus().forEach(x=>srvBonjour(x.d)); }catch(e){} try{ lxvCopie(); }catch(e){}
   try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)&&SRVID&&SRVID.u){ const B=srvL("book",{}); E.comptes.filter(c=>!c.off&&c.id!==CPT.id&&c.roles&&(c.roles.admin||c.roles.vs)).forEach(c=>{ const t=telWa(c.tel), d=t&&B[t]; if(d) srvBonjour({u:d.u,x:d.x,y:d.y}); }); } }catch(e){}
@@ -15178,6 +15175,185 @@ setInterval(()=>{ try{ sig2Retry(); sig2Auto(); }catch(e){} },60000);
 /* signature à joindre aux notes envoyées à la main */
 function sig2Notes(){ try{ const sg=JSON.parse(localStorage.getItem(sigCle())||"null"); return (sg&&sg.c)?{c:sg.c,m:sg.m||"",pw:sg.pw,ph:sg.ph,d:sg.d||""}:null; }catch(e){ return null; } }
 
+/* ================= Y3 : LE FACTEUR – envois sans réseau =================
+   Rien n’est effacé : un envoi confié au facteur reste dans « Mes envois » ; les envois portés pour les collègues
+   restent dans le téléphone du facteur (marqués « partis » quand ils sont arrivés sur le serveur).
+   Chaque envoi garde son numéro unique (it.id) : le destinataire ignore un envoi déjà reçu (doublon). */
+var FAC={occ:false,prep:false,nPort:0,nMoi:0,db:null,morc:{},flux:null,boucle:null,pad0:null};
+var FAC_ATT=3*3600e3;   /* après « Le facteur a tout reçu », mon téléphone attend 3 h avant de renvoyer lui-même */
+var FAC_TQ=600;         /* taille d’un QR (caractères) : lisible d’un écran à l’autre */
+function facGarde(O,n){ return (O||[]).filter((x,i)=>i<n||["att","rech","nr"].includes(x&&x.etat)).slice(0,3000); }
+function facLent(){ try{ const c=navigator.connection; return !!(c&&(/2g/.test(String(c.effectiveType||""))||c.saveData||(c.downlink&&c.downlink<0.3))); }catch(e){ return false; } }
+function facOrdre(L){ if(!facLent()) return L; const t=x=>String(x.txt||"").length+(x.big?50000:0); return L.slice().sort((a,b)=>t(a)-t(b)); }
+/* ---- base locale (IndexedDB) : un enregistrement par envoi ---- */
+function facDbNom(){ return "koaskol-facteur"+(PFX?"-"+String(PFX).replace(/\W/g,""):""); }
+function facDb(){ if(FAC.db) return Promise.resolve(FAC.db); return new Promise((ok,ko)=>{ try{ const r=indexedDB.open(facDbNom(),1);
+    r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("q")) d.createObjectStore("q",{keyPath:"id"}); if(!d.objectStoreNames.contains("cfg")) d.createObjectStore("cfg"); };
+    r.onsuccess=()=>{ FAC.db=r.result; try{ FAC.db.onversionchange=()=>{ try{ FAC.db.close(); }catch(e){} FAC.db=null; }; }catch(e){} ok(FAC.db); }; r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }); }
+async function facTous(){ const db=await facDb(); return new Promise((ok,ko)=>{ const r=db.transaction("q","readonly").objectStore("q").getAll(); r.onsuccess=()=>ok(r.result||[]); r.onerror=()=>ko(r.error); }); }
+/* ajoute seulement si le numéro est nouveau (jamais d’écrasement) : true = ajouté, false = déjà là */
+async function facAjouter(rec){ const db=await facDb(); return new Promise(ok=>{ try{ const tx=db.transaction("q","readwrite"); const r=tx.objectStore("q").add(rec); let bon=false; r.onsuccess=()=>{ bon=true; }; r.onerror=e=>{ try{ e.preventDefault(); }catch(x){} };
+    tx.oncomplete=()=>ok(bon); tx.onerror=e=>{ try{ e.preventDefault(); }catch(x){} }; tx.onabort=()=>ok(false); }catch(e){ ok(false); } }); }
+async function facMaj(id,fn){ const db=await facDb(); return new Promise(ok=>{ try{ const tx=db.transaction("q","readwrite"), st=tx.objectStore("q"), g=st.get(id); g.onsuccess=()=>{ const x=g.result; if(x){ fn(x); st.put(x); } };
+    tx.oncomplete=()=>ok(true); tx.onabort=()=>ok(false); }catch(e){ ok(false); } }); }
+async function facCfg(v){ try{ const db=await facDb(); await new Promise(ok=>{ const tx=db.transaction("cfg","readwrite"); tx.objectStore("cfg").put(v,"cfg"); tx.oncomplete=ok; tx.onabort=ok; }); }catch(e){} }
+/* ---- le contenu chiffré pour le seul destinataire (même format que l’envoi normal, + numéro unique fid) ---- */
+function facObj(it){ const me=nsMaCle(); const obj=it.ack?{v:1,ack:it.ack,de:srvBx()}:{v:1,txt:it.txt,mid:it.mid,de:srvBx(),nom:srvMonNom()}; obj.nu=(SRVID&&SRVID.u)||""; obj.nk=me.np; obj.fid=it.id;
+  if(it.big){ const bg=srvBigLire(it.big); if(!bg) return null; obj.big=bg; } return obj; }
+function facLab(it){ return it.ack?"":(srvLab(it.txt)||String(it.txt||"").split("\n")[0].slice(0,60)||"Envoi"); }
+/* préparer mes envois en attente : chiffrés, rangés dans la base locale (pour le facteur et pour l’envoi application fermée) */
+async function facPreparer(){ if(FAC.prep||SRV.occ) return 0; FAC.prep=true; let n=0;
+  try{ if(!window.crypto||!crypto.subtle||!window.indexedDB||!srvActif()||!srvBx()) return 0; await facDb();
+    const L=srvL("out",[]).filter(x=>x.etat==="att"&&!x.fac&&x.u&&x.x&&x.y);
+    for(const it of L){ try{ const obj=facObj(it); if(!obj) continue; const env=await srvChiffrer({x:it.x,y:it.y},obj);
+        await facAjouter({id:it.id,u:it.u,nk:srvNkDe(it)||"",env,etat:"att",src:"moi",t:Date.now(),lab:facLab(it),n:it.n||"",ack:it.ack?1:0});
+        const O=srvL("out",[]), z=O.find(x=>x.id===it.id);
+        if(z&&z.etat==="att"){ z.fac=1; srvS("out",O); n++; } else await facMaj(it.id,x=>{ if(x.etat==="att"){ x.etat="dep"; x.dep=Date.now(); x.via="direct"; } }); }catch(e){} } }
+  catch(e){} finally{ FAC.prep=false; } return n; }
+/* accorder la base et « Mes envois » (après un envoi fait application fermée, ou un accusé de réception) */
+async function facSynchro(){ try{ if(!window.indexedDB) return; const R=await facTous(), byId={}; R.forEach(r=>byId[r.id]=r); const O=srvL("out",[]); let ch=false;
+    for(const z of O){ if(!z.fac) continue; const r=byId[z.id];
+      if(!r){ delete z.fac; ch=true; continue; }                                      /* base perdue : l’envoi normal reprend */
+      if(r.etat==="dep"&&z.etat==="att"){ z.etat="dep"; z.dep=dateFR(); z.via=r.via||"fb"; delete z.err; ch=true; }
+      if(r.etat==="att"&&z.etat!=="att") await facMaj(r.id,x=>{ if(x.etat==="att"){ x.etat="dep"; x.dep=Date.now(); x.via="direct"; } }); }
+    if(ch) srvS("out",O); }catch(e){} }
+async function facCompter(){ try{ const R=window.indexedDB?await facTous():[]; FAC.nPort=R.filter(r=>r.src==="fac"&&r.etat==="att").length; }catch(e){} try{ srvMajUI(); }catch(e){} }
+/* ---- départ : tout seul dès qu’il y a le réseau, nouvel essai jusqu’à réussite ---- */
+async function facVider(){ if(FAC.occ||!srvActif()||!navigator.onLine||!window.indexedDB) return 0; FAC.occ=true; let parti=0;
+  try{ const t0=Date.now(); let L=(await facTous()).filter(r=>r.etat==="att"&&!(r.src==="moi"&&r.donne&&t0-r.donne<FAC_ATT)); if(!L.length) return 0;
+    if(facLent()) L=L.slice().sort((a,b)=>String(a.env&&a.env.c||"").length-String(b.env&&b.env.c||"").length);   /* réseau faible : les petits d’abord */
+    let fb=!nsForce(); if(fb){ try{ await srvIdent(); }catch(e){ if(!navigator.onLine) return 0; fb=false; } }
+    for(const r of L){ try{ let via=null;
+        if(fb){ try{ await srvDeposer(r.u,r.env); via="fb"; }catch(e){ if(!navigator.onLine) throw e; } }
+        if(!via){ if(!r.nk) throw new Error("serveur principal indisponible ; pas encore de route de secours"); await nsPublier(r.nk,r.env); via="ns"; }
+        await facMaj(r.id,x=>{ x.etat="dep"; x.dep=Date.now(); x.via=via; delete x.err; }); parti++;
+        if(r.src==="moi"){ const O=srvL("out",[]), z=O.find(x=>x.id===r.id); if(z&&z.etat==="att"){ z.etat="dep"; z.dep=dateFR(); z.via=via; delete z.err; srvS("out",O); if(z.big) srvBigMenage(); } } }
+      catch(e){ await facMaj(r.id,x=>{ x.err=String(e&&e.message||e).slice(0,90); x.ess=(x.ess||0)+1; x.essT=Date.now(); }); if(!navigator.onLine) break; } } }
+  catch(e){} finally{ FAC.occ=false; await facCompter(); } return parti; }
+/* application fermée : Background Sync (Chrome Android, application installée) – le service worker du site fait le départ */
+function facSyncDemander(){ try{ if(PFX||!("serviceWorker" in navigator)||!("SyncManager" in window)) return; if(SRVID&&SRVID.rt) facCfg({key:SRV.key,proj:SRV.proj,rt:SRVID.rt,t:Date.now()});
+    navigator.serviceWorker.ready.then(r=>{ if(r&&r.sync) return r.sync.register("koaskol-facteur"); }).catch(()=>{}); }catch(e){} }
+async function facTour(){ if(document.visibilityState==="hidden") return; try{ await facSynchro(); }catch(e){}
+  if(navigator.onLine) await facVider();
+  else { try{ if(srvL("out",[]).some(x=>x.etat==="att"&&!x.fac)&&"SyncManager" in window) await facPreparer(); }catch(e){} facSyncDemander(); }
+  await facCompter(); }
+/* ---- le paquet à donner : QR ou fichier ---- */
+async function facPaquet(){ await facPreparer(); const L=(await facTous()).filter(r=>r.src==="moi"&&r.etat==="att"); if(!L.length) return null;
+  const nom=encodeURIComponent(String((CPT&&CPT.nom)||"").slice(0,40)); return {ids:L.map(r=>r.id),n:L.filter(r=>!r.ack).length,txt:JSON.stringify({kf:1,nom,t:Date.now(),e:L.map(r=>[r.id,r.u,r.nk||"",r.env.c,r.env.iv,r.env.k])})}; }
+function facDecouper(txt){ const bid=uid().replace(/[^a-z0-9]/g,"").slice(0,6)||"k"; const n=Math.max(1,Math.ceil(txt.length/FAC_TQ)), R=[]; for(let i=0;i<n;i++) R.push("KF1|"+bid+"|"+(i+1)+"|"+n+"|"+txt.slice(i*FAC_TQ,(i+1)*FAC_TQ)); return R; }
+function facMorceau(s){ const m=String(s||"").match(/^KF1\|([a-z0-9]{1,12})\|(\d{1,5})\|(\d{1,5})\|([\s\S]*)$/); if(!m) return null; const bid=m[1], i=+m[2], n=+m[3]; if(!n||i<1||i>n||n>5000) return null;
+  let P=FAC.morc[bid]; if(!P||P.n!==n) P=FAC.morc[bid]={n,p:{},fait:false}; const nv=!(i in P.p); P.p[i]=m[4]; const k=Object.keys(P.p).length;
+  return {bid,i,n,k,nv,fait:P.fait,txt:k===n?Array.from({length:n},(_,j)=>P.p[j+1]).join(""):null}; }
+function facValide(a){ return Array.isArray(a)&&a.length===6&&/^[a-z0-9]{6,40}$/i.test(a[0])&&/^[A-Za-z0-9_-]{1,128}$/.test(a[1])&&/^([0-9a-f]{64})?$/.test(a[2])
+  &&typeof a[3]==="string"&&a[3].length<=1400000&&/^[A-Za-z0-9_-]+$/.test(a[3])&&/^[A-Za-z0-9_-]{8,40}$/.test(a[4])&&/^[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}$/.test(a[5]); }
+/* le facteur range les envois reçus (doublons ignorés, rien n’est remplacé) */
+async function facImporter(txt){ let o=null; try{ o=JSON.parse(String(txt||"").trim()); }catch(e){} if(!o||o.kf!==1||!Array.isArray(o.e)) return {ok:false,aj:0,dbl:0,inv:0};
+  let nom=""; try{ nom=decodeURIComponent(String(o.nom||"")).slice(0,40); }catch(e){} let aj=0,dbl=0,inv=0;
+  const deja=(await facTous()).filter(r=>r.src==="fac"&&r.etat==="att").length;
+  for(const a of o.e.slice(0,2000)){ if(!facValide(a)){ inv++; continue; } if(deja+aj>=3000){ inv++; continue; }
+    const bon=await facAjouter({id:a[0],u:a[1],nk:a[2],env:{c:a[3],iv:a[4],k:a[5]},etat:"att",src:"fac",de:nom,t:Date.now()}); if(bon) aj++; else dbl++; }
+  await facCompter(); if(aj){ if(navigator.onLine) setTimeout(()=>{ facVider(); },400); else facSyncDemander(); } return {ok:true,aj,dbl,inv,nom}; }
+/* chez le destinataire : un envoi déjà reçu (même numéro) est ignoré */
+function facDejaVu(o){ try{ if(!o||!o.fid) return false; const V=srvL("fvu",{}); if(V[o.fid]) return true; V[o.fid]=Date.now(); const k=Object.keys(V); if(k.length>4000) k.sort((a,b)=>V[a]-V[b]).slice(0,k.length-4000).forEach(x=>delete V[x]); srvS("fvu",V); return false; }catch(e){ return false; } }
+/* ---- dessins ---- */
+function facQR(cv,txt,taille){ const q=new QRGEN(-1,1); q.addData(txt); q.make(); const n=q.getModuleCount(), m=4, k=Math.max(2,Math.floor((taille||300)/(n+2*m))); cv.width=cv.height=(n+2*m)*k; const g=cv.getContext("2d"); if(!g) return n;
+  g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.fillStyle="#000"; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect((c+m)*k,(r+m)*k,k,k); return n; }
+function facEl(tag,txt,st,par){ const e=document.createElement(tag); if(txt!=null) e.textContent=txt; if(st) e.style.cssText=st; if(par) par.appendChild(e); return e; }
+var FAC_OR="background:#E8B04B;color:#0C2A57;border:2px solid #0C2A57", FAC_MA="background:#0C447C;color:#FAC775;border:2px solid #0C447C";
+function facB(par,txt,f,st){ const b=facEl("button",txt,"display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;font-weight:800;font-size:1rem;"+(st||FAC_MA),par); b.type="button"; b.onclick=f; return b; }
+function facAide(par,txt){ const d=facEl("details",null,"margin:8px 0;font-size:.9rem;color:#333",par); facEl("summary","? Comment ça marche","cursor:pointer;color:#0C447C;font-weight:700",d); facEl("p",txt,"margin:6px 0;white-space:pre-line",d); return d; }
+/* ---- la bande du haut (celle qui existait : « envois en attente ») ---- */
+function facBande(){ const O=srvOutVis(), aMoi=O.filter(x=>x.etat==="att"||x.etat==="rech").length, a=aMoi+(FAC.nPort||0), rr=O.filter(x=>srvRetard(x)&&!srvSauv(x)).length; let ch=document.getElementById("srvOut");
+  const g=rr?"rr":a?"att":"fin"; if(ch&&(rr||a)&&ch.dataset.g!==g){ ch.remove(); ch=null; }
+  if(rr||a){ if(!ch){ ch=document.createElement("div"); ch.id="srvOut"; ch.dataset.g=g; ch.setAttribute("role","status");
+        ch.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:9989;border:2px solid #E8B04B;border-radius:14px;padding:6px 8px;box-shadow:0 3px 10px rgba(0,0,0,.18);display:flex;flex-wrap:wrap;gap:6px;align-items:center";
+        const t=facEl("button","","flex:1 1 100%;background:none;border:0;padding:4px;text-align:left;font-weight:800;font-size:.95rem;color:inherit",ch); t.type="button"; t.dataset.t=1; t.onclick=srvEnvois;
+        const b1=facEl("button","📤 Donner mes envois","flex:1 1 45%;padding:8px 6px;border-radius:10px;font-weight:800;font-size:.85rem;"+FAC_MA,ch); b1.type="button"; b1.dataset.d=1; b1.onclick=facDonner;
+        const b2=facEl("button","📮 Je suis le facteur","flex:1 1 45%;padding:8px 6px;border-radius:10px;font-weight:800;font-size:.85rem;"+FAC_OR,ch); b2.type="button"; b2.onclick=facFacteur;
+        document.body.appendChild(ch); }
+      const t=ch.querySelector("[data-t]");
+      if(rr){ t.textContent="❌ "+rr+" envoi(s) pas arrivé(s) en 24 h – WhatsApp"+(a?" · ⏳ "+a+" en attente":""); ch.style.background="#fde8e6"; ch.style.color="#b42318"; SRV.outA=rr; }
+      else { t.textContent="⏳ "+a+" envoi"+(a>1?"s":"")+" en attente"+(FAC.nPort?" (dont "+FAC.nPort+" de collègues)":""); ch.style.background="#FFF4DC"; ch.style.color="#0C2A57"; SRV.outA=a; }
+      const bd=ch.querySelector("[data-d]"); if(bd) bd.hidden=!aMoi; facPad(ch); }
+  else if(ch){ if(SRV.outA){ const t=ch.querySelector("[data-t]")||ch; ch.querySelectorAll("button:not([data-t])").forEach(x=>x.hidden=true); t.textContent="✓ Tout est parti"; ch.style.background="#e6f4ea"; ch.style.color="#2E7D32"; ch.dataset.g="fin"; SRV.outA=0;
+      setTimeout(()=>{ const c2=document.getElementById("srvOut"); if(c2&&!SRV.outA){ c2.remove(); facPad(null); } },4000); } }
+  else facPad(null); }
+function facPad(ch){ try{ if(FAC.pad0==null) FAC.pad0=document.body.style.paddingTop||""; document.body.style.paddingTop=ch?(ch.offsetHeight+16)+"px":FAC.pad0; }catch(e){} }
+/* ---- écran principal (carreau d’Outils privés, SOS) ---- */
+async function facOuvrir(){ await facSynchro(); await facCompter(); document.querySelectorAll(".srvVoile").forEach(x=>x.remove()); const {v,b}=srvVoile("📮 Envoyer sans réseau");
+  const O=srvOutVis(), att=O.filter(x=>x.etat==="att").length, rech=O.filter(x=>x.etat==="rech"||x.etat==="nr").length;
+  facEl("p",att?(att===1?"⏳ 1 de vos envois attend le réseau.":"⏳ "+att+" de vos envois attendent le réseau."):"✓ Aucun de vos envois n’attend.","margin:6px 0;font-weight:800;color:"+(att?"#C2410C":"#2E7D32"),b);
+  if(FAC.nPort) facEl("p","📮 Vous portez "+FAC.nPort+" envoi(s) de collègues. Ils partent tout seuls dès que le réseau est là.","margin:6px 0;font-weight:700;color:#0C2A57",b);
+  if(att) facB(b,"📤 Donner mes envois",()=>{ v.remove(); facDonner(); },FAC_OR);
+  facB(b,"📮 Je suis le facteur",()=>{ v.remove(); facFacteur(); },att?FAC_MA:FAC_OR);
+  if(rech) facEl("p","ℹ️ "+rech+" envoi(s) attendent l’adresse du destinataire : le facteur ne peut pas encore les porter.","margin:6px 0;font-size:.88rem;color:#555",b);
+  const M=(await facTous().catch(()=>[])).filter(r=>r.src==="moi").sort((x,y)=>y.t-x.t).slice(0,15);
+  if(M.length){ facEl("h3","Mes envois confiés","margin:12px 0 4px;color:#0C2A57;font-size:1rem",b); const OO=srvL("out",[]);
+    M.forEach(r=>{ if(r.ack) return; const z=OO.find(x=>x.id===r.id)||{}; const et=z.etat==="recu"?"✅ Arrivé":r.etat==="dep"||z.etat==="dep"?"📨 Parti, pas encore ouvert":r.donne?"📮 Chez le facteur":"⏳ En attente";
+      facEl("p",(r.lab||"Envoi")+" – "+et,"margin:4px 0;font-size:.9rem;color:"+(z.etat==="recu"?"#2E7D32":"#0C2A57"),b); }); }
+  facAide(b,"Sans réseau, vos envois attendent dans le téléphone et partent tout seuls dès que le réseau revient.\nUn collègue qui a le réseau peut les porter : c’est le facteur. Il scanne vos QR. Il ne peut rien lire : chaque envoi est fermé pour son seul destinataire.\nChaque envoi a un numéro : s’il arrive deux fois, le deuxième est ignoré.");
+  facB(b,"Fermer",()=>v.remove(),FAC_MA); }
+/* ---- « Donner mes envois » : QR à la suite (défilent seuls) ou petit fichier ---- */
+async function facDonner(){ document.querySelectorAll(".srvVoile").forEach(x=>x.remove()); const {v,b}=srvVoile("📤 Donner mes envois"); const info=facEl("p","Préparation…","margin:6px 0;font-weight:700;color:#0C2A57",b);
+  let P=null; try{ P=await facPaquet(); }catch(e){}
+  if(!P){ info.textContent=srvBx()?"✓ Rien à donner : aucun envoi n’attend.":"Ce téléphone n’a jamais ouvert KOASKOL avec Internet : ses envois ne peuvent pas encore être confiés."; facB(b,"Fermer",()=>v.remove(),FAC_OR); return; }
+  const Q=facDecouper(P.txt); let i=0, pause=false;
+  info.textContent=P.n+" envoi(s). Montrez ce"+(Q.length>1?"s "+Q.length+" QR":" QR")+" au facteur."+(Q.length>1?" Ils défilent tout seuls.":"");
+  const cv=facEl("canvas",null,"display:block;margin:8px auto;max-width:100%;image-rendering:pixelated;border:1px solid #ddd;background:#fff",b);
+  const nb=facEl("p","","text-align:center;font-weight:800;font-size:1.1rem;color:#0C2A57;margin:4px 0",b);
+  const taille=Math.min(340,(window.innerWidth||360)-60);
+  const voir=()=>{ facQR(cv,Q[i],taille); nb.textContent="QR "+(i+1)+" / "+Q.length; };
+  voir(); if(Q.length>120) facEl("p","Beaucoup de QR : le fichier est plus rapide.","margin:4px 0;font-size:.88rem;color:#C2410C;font-weight:700",b);
+  if(Q.length>1){ const r=facEl("div",null,"display:flex;gap:6px",b); const mk=(t,f)=>{ const x=facEl("button",t,"flex:1;padding:10px;border-radius:10px;font-weight:800;"+FAC_MA,r); x.type="button"; x.onclick=f; return x; };
+    mk("◀",()=>{ i=(i-1+Q.length)%Q.length; voir(); }); const pb=mk("⏸ Pause",()=>{ pause=!pause; pb.textContent=pause?"▶ Défiler":"⏸ Pause"; }); mk("▶",()=>{ i=(i+1)%Q.length; voir(); });
+    const tm=setInterval(()=>{ if(!document.body.contains(cv)) return clearInterval(tm); if(!pause){ i=(i+1)%Q.length; voir(); } },1100); }
+  const marquer=async()=>{ for(const id of P.ids) await facMaj(id,x=>{ if(x.etat==="att") x.donne=Date.now(); }); };
+  facB(b,"📁 Donner un fichier (Bluetooth…)",async()=>{ const r=await facFichier(P.txt); if(r){ await marquer(); info.textContent=r==="partage"?"✓ Fichier donné. Le facteur l’ouvre avec « Je suis le facteur ».":"✓ Fichier enregistré dans Téléchargements. Envoyez-le au facteur."; } });
+  facB(b,"✅ Le facteur a tout reçu",async()=>{ await marquer(); v.remove(); srvToast("📮 Confié au facteur. Vous verrez « ✅ Arrivé » quand le destinataire l’aura reçu."); },FAC_OR);
+  facAide(b,"Le facteur ne peut rien lire : chaque envoi est fermé pour son seul destinataire.\nVos envois restent aussi dans votre téléphone : si le facteur ne les porte pas, ils repartent tout seuls de chez vous plus tard (3 h après).\nUn envoi ne peut pas arriver deux fois.");
+  facB(b,"Fermer",()=>v.remove(),FAC_MA); }
+async function facFichier(txt){ const nomf="koaskol-envois-"+uid().slice(0,4)+".json"; let f=null; try{ f=new File([txt],nomf,{type:"application/json"}); }catch(e){ return ""; }
+  try{ if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Envois KOASKOL"}); return "partage"; } }catch(e){ if(e&&e.name==="AbortError") return ""; }
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download=nomf; document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(e){} a.remove(); },3000); return "telecharge"; }catch(e){ return ""; } }
+/* ---- « Je suis le facteur » : scanner plusieurs collègues, un par un ---- */
+function facStop(){ try{ clearTimeout(FAC.boucle); }catch(e){} FAC.boucle=null; try{ if(FAC.flux) FAC.flux.getTracks().forEach(t=>t.stop()); }catch(e){} FAC.flux=null; }
+async function facFacteur(){ facStop(); document.querySelectorAll(".srvVoile").forEach(x=>x.remove()); const old=document.getElementById("facOv"); if(old) old.remove();
+  const ov=facEl("div",null,"position:fixed;inset:0;z-index:99990;background:#fff;overflow:auto",document.body); ov.id="facOv"; const bx=facEl("div",null,"max-width:560px;margin:0 auto;padding:12px 14px 60px",ov);
+  const fermer=()=>{ facStop(); ov.remove(); try{ srvMajUI(); }catch(e){} };
+  const h=facEl("div",null,"display:flex;gap:8px;align-items:center;margin-bottom:6px",bx); const rb=facEl("button","‹ Retour","padding:8px 12px;border-radius:10px;font-weight:700;"+FAC_MA,h); rb.type="button"; rb.onclick=fermer; facEl("b","📮 Je suis le facteur","color:#0C2A57;font-size:1.15rem",h);
+  facEl("p","Scannez les QR de vos collègues, un collègue après l’autre.","margin:4px 0 8px;font-weight:700;color:#0C2A57",bx);
+  if(!SRVID||!SRVID.u) facEl("p","⚠ Ce téléphone n’a jamais ouvert KOASKOL avec Internet : il garde les envois, mais ne pourra les faire partir qu’après une première ouverture avec Internet.","margin:6px 0;font-size:.88rem;color:#C2410C;font-weight:700",bx);
+  if(!srvActif()) facEl("p","⚠ Les envois par Internet sont désactivés sur ce téléphone (« Mes envois par Internet »).","margin:6px 0;font-size:.88rem;color:#C2410C;font-weight:700",bx);
+  const vid=facEl("video",null,"width:100%;border-radius:12px;border:3px solid #E8B04B;background:#000",bx); vid.setAttribute("playsinline",""); vid.muted=true; vid.hidden=true;
+  const info=facEl("p","","margin:6px 0;font-weight:800;color:#0C2A57;font-size:1.05rem",bx); const jr=facEl("div",null,"margin:6px 0",bx); const tot=facEl("p","","margin:8px 0;font-weight:700;color:#0C2A57",bx);
+  const majTot=async()=>{ await facCompter(); tot.textContent=FAC.nPort?"📮 Vous portez "+FAC.nPort+" envoi(s). Ils partent tout seuls dès que le réseau est là. Vous n’avez rien à faire.":(navigator.onLine?"":"Rien à porter pour l’instant."); }; majTot();
+  const lire=async(s)=>{ s=String(s||"").trim(); if(!s) return false;
+    if(s[0]==="{"){ const r=await facImporter(s); facJournal(jr,r); await majTot(); return r.ok; }
+    const m=facMorceau(s); if(!m) return false; if(m.fait) return true;
+    info.textContent="Collègue en cours : QR "+m.k+" / "+m.n+(m.k<m.n?" – gardez le téléphone devant ses QR…":"");
+    if(m.txt){ FAC.morc[m.bid].fait=true; try{ navigator.vibrate&&navigator.vibrate(150); }catch(e){} const r=await facImporter(m.txt); facJournal(jr,r); info.textContent="Collègue suivant : visez son premier QR."; await majTot(); }
+    else if(m.nv){ try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} } return true; };
+  FAC.lire=lire;
+  facB(bx,"📷 Scanner les QR",async()=>{ if(!("BarcodeDetector" in window)){ info.textContent="Ce téléphone ne lit pas les QR dans l’application : demandez au collègue « Donner un fichier »."; return; }
+    try{ FAC.flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}); }catch(e){ info.textContent="Appareil photo refusé ou indisponible. Autorisez l’appareil photo."; return; }
+    vid.srcObject=FAC.flux; vid.hidden=false; try{ await vid.play(); }catch(e){} info.textContent="Visez le premier QR du collègue, à 15–20 cm.";
+    let det=null; try{ det=new BarcodeDetector({formats:["qr_code"]}); }catch(e){}
+    const tour=async()=>{ if(!FAC.flux||!document.body.contains(ov)) return; try{ const R=det?await det.detect(vid):[]; for(const x of R||[]) await lire(x.rawValue); }catch(e){} FAC.boucle=setTimeout(tour,200); }; tour(); },FAC_OR);
+  const fi=facEl("input",null,"",bx); fi.type="file"; fi.accept=".json,.txt,application/json,text/plain"; fi.hidden=true;
+  facB(bx,"📁 Ouvrir le fichier d’un collègue",()=>fi.click());
+  fi.onchange=async()=>{ const f=fi.files&&fi.files[0]; fi.value=""; if(!f) return; let t=""; try{ t=await f.text(); }catch(e){} const ok=await lire(t); if(!ok) info.textContent="❌ Ce fichier n’est pas un paquet d’envois KOASKOL."; };
+  facB(bx,"Terminé",fermer,FAC_MA);
+  facAide(bx,"Vous ne pouvez rien lire : chaque envoi est fermé pour son seul destinataire.\nDès que votre téléphone a le réseau, tout part tout seul, même si vous ne touchez à rien (application ouverte ; sur Chrome Android, application installée, aussi application fermée).\nUn QR scanné deux fois est ignoré."); }
+function facJournal(z,r){ const p=facEl("p","","margin:4px 0;padding:8px 10px;border-radius:10px;font-weight:700",z);
+  if(!r||!r.ok){ p.textContent="❌ Ce paquet est abîmé : demandez au collègue de remontrer ses QR."; p.style.background="#fde8e6"; p.style.color="#b42318"; return; }
+  p.textContent="✅ "+(r.nom||"Collègue")+" : "+r.aj+" envoi(s) rangé(s)"+(r.dbl?" · "+r.dbl+" déjà reçu(s)":"")+(r.inv?" · "+r.inv+" abîmé(s)":"")+"."; p.style.background="#e6f4ea"; p.style.color="#2E7D32"; }
+/* ---- branchements ---- */
+(function(){ const of=srvF; srvF=function(url,opt,ms){ let t=ms||15000; try{ const L=String((opt&&opt.body)||"").length, lent=facLent(); t=t*(lent?2:1)+Math.ceil(L/(lent?2000:8000))*1000; }catch(e){} return of(url,opt,Math.min(t,180000)); };
+  window.addEventListener("online",()=>setTimeout(()=>{ facTour(); },2500));
+  window.addEventListener("offline",()=>setTimeout(()=>{ facTour(); },500));
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") setTimeout(()=>{ facTour(); },1500); });
+  setTimeout(()=>{ facTour(); },3500); setInterval(()=>{ facTour(); },30000); })();
+
 /* ===================== CARREAUX (Y2) =====================
    Un écran = une question. OR = ce qui répond à la question ; BLEU MARINE = secondaire.
    En bas, toujours au même endroit : Kibaya (vert) et SOS (rouge, réservé).
@@ -15273,6 +15449,7 @@ function crxOutils(m){ const L=[]; if(m!=="ce") L.push(N("Acte privé","ap","�
   if(m==="admin") sv.push(N("3e gardien des copies","cfsg3","🛡️"),N("Délégué du personnel","deleg","🛡️"),N("Formation du personnel","form","🎓"));
   if(m!=="ce") sv.push(N("Effacer mes notes d’essai","essai","🧹"));
   const cp=[N("Changer mon code","moncode","🔐"),N("Se déconnecter","fn:deco","🔒")]; if(m==="admin") cp.push(N("Je quitte mon poste","quitter","🚪"));
+  L.push(N("Envoyer sans réseau",null,"📮","facteur",{go:()=>{ try{ facOuvrir(); }catch(e){} },p:(()=>{ try{ return srvOutVis().filter(x=>x.etat==="att").length; }catch(e){ return 0; } })()}));
   L.push(N("Mes sauvegardes",null,"💾","",{q:"Quelle sauvegarde ?",c:sv}),N("Mon compte",null,"👤","code · déconnexion",{q:"Mon compte : que faire ?",c:cp}));
   return NB("Outils privés",null,"🧰","sauvegardes · mon compte",{q:"Quel outil ?",c:L}); }
 const crxRI=()=>NB("Règlement intérieur","ri","⚖️"), crxVerif=()=>NB("Vérifier un document","scan","🔍");
@@ -15327,6 +15504,7 @@ function crxOuvre(t){ try{ ouvrirTache(t); }catch(e){ console.error(e); } }
 function crxAgir(n,M){ const k=n.k||""; const i=+(k.split("@")[1]); const avecCl=!isNaN(i)&&k.indexOf("@")>0&&!/^cv:/.test(k);
   if(n.go) return n.go();
   if(k==="fn:deco") return deconnecter();
+  if(k==="fn:fac") return facOuvrir();
   if(k==="sig!") return ouvrirSig();
   if(/^docs:/.test(k)){ CRX.docs=k.slice(5); return crxOuvre(M.docs); }
   if(/^cv:/.test(k)){ const [qui,ck]=k.slice(3).split("@"); try{ CV.k=ck; CV.grp=null; CV.vue="fiche"; cvSave(); }catch(e){} crxOuvre(M.conseils); try{ CV.k=ck; CV.vue="fiche"; renderConseils(); }catch(e){}
@@ -15555,6 +15733,8 @@ const SX_MOTS={ /* idée → mots, synonymes, fautes courantes, mots dictés ; �
   profil:"profil profil_etablissement",
   classe:"classe* classse",
   trimestre:"trimestre* trimestriel*",
+  reseau:"reseau* resau* rezo reso hors_ligne horsligne sans_internet pas_d_internet pas_internet pas_de_connexion connexion_coupee pas_de_signal reseau_faible",
+  facteur:"facteur* factor* facteure",
 };
 const SX_N=x=>sosN(x);
 let SX_IDX=null;
@@ -15622,6 +15802,7 @@ const SX=[
  {t:"Voyez ce qui manque",n:[["manque"]],c:{prof:"crx:manq",pp:"crx:manq",vs:"crx:manq",eco:"crx:manq",admin:"crx:manq"}},
  {t:"Complétez le profil de l’établissement",n:[["profil"]],c:{admin:"profil"}},
  {t:"Mettez le logo",n:[["logo"]],c:{admin:"logo"}},
+ {t:"Envoyez sans réseau (facteur)",n:[["facteur","reseau"],["facteur","reseau","envoyer","note","courrier"]],c:{prof:"fn:fac",pp:"fn:fac",vs:"fn:fac",eco:"fn:fac",ce:"fn:fac",admin:"fn:fac"}},
 ];
 /* les 6 actions les plus courantes, par rôle */
 const SX_6={prof:["Saisissez les notes","Envoyez vos notes au PP","Faites l’appel","Remplissez le cahier de texte","Signez","Déconnectez-vous"],
