@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 15/12/2026 (Y3K9)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 15/12/2026 (Y3K12)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -2369,7 +2369,7 @@ function ficheAppliquer(){ let f=null; try{ f=JSON.parse(localStorage.getItem(fi
 function entArt(n){ n=String(n||"").trim(); if(!n) return ""; if(/^(de |du |des |d’|d')/i.test(n)) return n; if(/^oubri\b/i.test(n)) return "de "+n; return (/^[aeiouyéèêâîôûh]/i.test(n)?"de l’":"du ")+n; }
 function entOfficiel(reg,prov,et){ const U=x=>String(x||"").trim().toUpperCase().replace(/'/g,"’"), M="DE L’ENSEIGNEMENT SECONDAIRE ET DE LA FORMATION PROFESSIONNELLE ET TECHNIQUE";
   const r=entArt(reg), p=entArt(prov), lg=["MINISTÈRE "+M], ab=["M.E.S.F.P.T"];
-  if(r){ lg.push("RÉGION "+U(r)); lg.push("DIRECTION RÉGIONALE "+M+" "+U(r)); ab.push("RÉGION "+U(r)); ab.push("D.R.E.S.F.P.T "+U(r)); }
+  if(r){ lg.push("RÉGION "+U(r)); lg.push("DIRECTION RÉGIONALE "+M); ab.push("RÉGION "+U(r)); ab.push("D.R.E.S.F.P.T"); } /* Y3K11 : la région n’est plus répétée (remarque du Camarade Directeur) */
   if(p){ lg.push("DIRECTION PROVINCIALE "+M+" "+U(p)); ab.push("D.P.E.S.F.P.T "+U(p)); }
   if(String(et||"").trim()){ lg.push(U(et)); ab.push(U(et)); } return {entete:lg.join("\n"),entbul:ab.join("\n")}; }
 function entVue(){ document.querySelectorAll(".cscoOv").forEach(x=>x.remove()); const {ov,z}=cscoOv("🏛️ En-tête officiel des documents");
@@ -2385,7 +2385,14 @@ function entVue(){ document.querySelectorAll(".cscoOv").forEach(x=>x.remove()); 
   const b=cvBtn(z,"✓ Mettre cet en-tête",()=>{ if(!iE.value.trim()){ ms.className="msg bad"; ms.textContent="Écrivez le nom de l’établissement."; return; } const o=entOfficiel(iR.value,iP.value,iE.value); S.doc.entete=o.entete; S.doc.entbul=o.entbul; save(); try{ renderCommun(); }catch(e){} ms.className="msg ok"; ms.textContent="✓ En-tête enregistré : il sert sur tous les documents et les bulletins."; },"gold"); b.style.textAlign="center"; }
 function etab(){ const L=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean); return L[L.length-1]||""; }
 /* X : en-tête vide (téléphone d’un PP, d’un professeur…) : repris de l’établissement (Directeur), sinon de la déclaration de l’établissement ; jamais inventé, jamais écrasé */
-function entAuto(){ try{ if(!S.doc) return;
+/* Y3K11 : enlève seulement la région répétée à la fin de la ligne « D.R.E.S.F.P.T … » ou « DIRECTION RÉGIONALE … » quand la ligne « RÉGION … » la donne déjà. Rien d’autre ne change. */
+function entSansRep(t){ try{ const s=String(t==null?"":t); if(!s) return s; const L=s.split("\n"); const lr=L.find(l=>/^\s*R[ÉE]GION\s+\S/i.test(l)); if(!lr) return s;
+    const suf=lr.trim().replace(/^R[ÉE]GION\s+/i,"").trim(), SU=suf.toUpperCase(); if(!suf) return s; let ch=false;
+    const R=L.map(l=>{ const x=l.trim(); if(!/^(D\.R\.E\.S\.F\.P\.T|DIRECTION R[ÉE]GIONALE)\s/i.test(x)) return l; const X=x.toUpperCase(); if(X.length>SU.length&&X.endsWith(" "+SU)){ ch=true; return x.slice(0,x.length-suf.length).trim(); } return l; });
+    return ch?R.join("\n"):s; }catch(e){ return t; } }
+function entMigrer(doc){ try{ if(!doc||typeof doc!=="object") return; const a=entSansRep(doc.entete), b=entSansRep(doc.entbul); if(a===doc.entete&&b===doc.entbul) return;
+    if(!doc.entAvY3K11) doc.entAvY3K11={entete:doc.entete||"",entbul:doc.entbul||"",le:new Date().toISOString()}; if(a!==doc.entete) doc.entete=a; if(b!==doc.entbul) doc.entbul=b; }catch(e){} }
+function entAuto(){ try{ if(!S.doc) return; try{ entMigrer(S.doc); if(typeof E!=="undefined"&&E) entMigrer(E.doc); }catch(e){}
     /* X3 : CEG de Oubriyaoghin – en-tête officiel validé par le fondateur, toujours le même, même si un autre a été tapé par erreur */
     try{ let d={}, f={}; try{ d=(E.decl&&E.decl.d)||{}; }catch(e){} try{ f=JSON.parse(localStorage.getItem(ficheK())||"{}")||{}; }catch(e){}
       const der=x=>{ const L=String(x||"").split("\n").map(t=>t.trim()).filter(Boolean); return L[L.length-1]||""; };
@@ -3111,7 +3118,7 @@ function cpxRecto(pdf,x,y,c,ph,sg){ const W=CPX_W,H=CPX_H, col=(CPX_CAT[c.cat]||
   pdf.box(x,y,W,H,wh); cpxGuil(pdf,x,y+38,W,H-52,col,0.9); cpxEtoile(pdf,x+W-52,y+92,34,cpxMix(col,0.93));
   pdf.box(x,y,W,34,C); pdf.box(x,y+34,W,1.6,CPX_GOLD);
   const ARr=csArm(), LGr=cpxEtabCat(c)?logoLire():null; if(ARr){ pdf.box(x+6,y+4,26,26,wh); logoPoser(pdf,ARr,x+6.5,y+4.5,25,25); } else { pdf.box(x+7.5,y+8,25,8.5,[0.937,0.169,0.176]); pdf.box(x+7.5,y+16.5,25,8.5,[0,0.62,0.286]); cpxEtoile(pdf,x+20,y+16.5,3.6,[0.988,0.82,0.086]); cpxCadre(pdf,x+7.5,y+8,25,17,wh,0.5); } if(LGr) logoPoser(pdf,LGr,x+W-31,y+37.5,24,21); else cpxEtoile(pdf,x+W-19,y+48,8.5,CPX_GOLD);
-  cpxTxt(pdf,x+38,y+16,"BURKINA FASO",8.6,true,wh); cpxTxt(pdf,x+38,y+25,"La Patrie ou la Mort, Nous Vaincrons",5.6,"i",wh);
+  cpxTxt(pdf,x+38,y+16,"BURKINA FASO",8.6,true,wh); cpxTxt(pdf,x+38,y+25,"La Patrie ou la Mort, nous Vaincrons",5.6,"i",wh);
   cpxTxt(pdf,x+W-7.5,y+16,"CARTE",6.4,true,wh,"right"); cpxTxt(pdf,x+W-7.5,y+25,"PROFESSIONNELLE",7.4,true,wh,"right");
   cpxTxt(pdf,x+W/2,y+43.5,"MINISTÈRE DE L’ENSEIGNEMENT SECONDAIRE ET DE LA",5.6,true,CPX_NAVY,"center"); cpxTxt(pdf,x+W/2,y+50,"FORMATION PROFESSIONNELLE ET TECHNIQUE",5.6,true,CPX_NAVY,"center");
   const hi=[c.rg?"DR "+c.rg:"",c.pv?"DP "+c.pv:"",c.s&&!/^direction provinciale/i.test(c.s)?c.s:""].filter(Boolean).join(" · "); cpxTxt(pdf,x+W/2,y+57,hi,5.4,false,[0.3,0.3,0.3],"center",W-14);
@@ -3244,7 +3251,7 @@ function csRecto(pdf,x,y,c,e,num,ph,LG){ const W=CS_W,H=CS_H,F=CS_FR, cx=x+W/2, 
   csCadre(pdf,x,y); csFond(pdf,x,y+86,H-120); cpxEtoile(pdf,cx,y+H/2+12,45,[1,0.985,0.93]);
   if(LG) logoPoser(pdf,LG,x+F+3,y+F+2.5,15,15); else cpxEtoile(pdf,x+F+11.5,y+F+11,5,CS_OR);
   const fw=17,fh=11.5,fx=x+W-F-3-fw,fy=y+F+4.5; pdf.box(fx,fy,fw,fh/2,CS_ROUGE); pdf.box(fx,fy+fh/2,fw,fh/2,[0,0.62,0.286]); cpxEtoile(pdf,fx+fw/2,fy+fh/2,2.4,CS_JAUNE);
-  csTxt(pdf,cx,y+17.5,"BURKINA FASO",9.1,true,N,W-2*F-44); csTxt(pdf,cx,y+25,"La Patrie ou la Mort, Nous Vaincrons",5.4,"i",G,W-2*F-36);
+  csTxt(pdf,cx,y+17.5,"BURKINA FASO",9.1,true,N,W-2*F-44); csTxt(pdf,cx,y+25,"La Patrie ou la Mort, nous Vaincrons",5.4,"i",G,W-2*F-36);
   ["MINISTÈRE DE L’ENSEIGNEMENT SECONDAIRE,","DE LA FORMATION PROFESSIONNELLE","ET TECHNIQUE"].map(l=>l).forEach((l,i)=>{ let fs=5.7; while(fs>4.6&&tw(l,fs,true)>W-2*F-6) fs-=0.1; csTxt(pdf,cx,y+33.2+i*6.1,l,fs,true,N); });
   csTxt(pdf,cx,y+54,String(etab()||"").toUpperCase(),7.6,true,[0.07,0.09,0.15]); const d=(E.decl&&E.decl.d)||{}; csTxt(pdf,cx,y+61.5,[d.region?"DR "+d.region:"",d.province?"DP "+d.province:""].filter(Boolean).join(" · "),5.9,false,G);
   pdf.box(x+F+3.5,y+65,W-2*F-7,19.5,CS_VERT); csTxt(pdf,cx,y+75.2,"CARTE SCOLAIRE",9.6,true,[1,1,1]); csTxt(pdf,cx,y+82.2,"Année "+a1+" – "+a2,6,true,CS_JAUNE);
@@ -3287,7 +3294,7 @@ function csRecto(pdf,x,y,c,e,num,ph,LG){ const W=CS_W,H=CS_H,F=CS_FR, cx=x+W/2, 
   csCadre(pdf,x,y); csFond(pdf,x,y+100,H-140);
   if(LG) logoPoser(pdf,LG,x+F+3,y+F+3,25,25); else cpxEtoile(pdf,x+F+15.5,y+F+15.5,7,OR);
   csEmbleme(pdf,x+W-F-3-26,y+F+4,26,23);
-  csTxt(pdf,cx,y+F+13.5,"BURKINA FASO",8.2,true,N,W-2*F-62); csTxt(pdf,cx,y+F+20.5,"La Patrie ou la Mort, Nous Vaincrons",4.3,"i",G,W-2*F-60);
+  csTxt(pdf,cx,y+F+13.5,"BURKINA FASO",8.2,true,N,W-2*F-62); csTxt(pdf,cx,y+F+20.5,"La Patrie ou la Mort, nous Vaincrons",4.3,"i",G,W-2*F-60);
   csTxt(pdf,cx,y+40,csAdmLigne(),4.5,true,N,W-2*F-6);
   const bx=x+F+4, bw=W-2*F-8, L=csLignesNom(etab()||"",bw-8,6.6), bh=L.length>1?19:13, by=y+43.5; pdf.box(bx,by,bw,bh,N); pdf.box(bx,by+bh,bw,1.1,OR);
   L.forEach((l,i)=>csTxt(pdf,cx,by+(L.length>1?8+i*7.6:9),l,6.6,true,[1,1,1],bw-6));
@@ -3628,6 +3635,34 @@ function sigBanniere(){ try{ let b=document.getElementById("sigBan"); const beso
 function y1Ecran(id,titre,txt){ const ov=document.createElement("div"); ov.id=id; ov.style.cssText="position:fixed;inset:0;z-index:100000;background:#0C2A57;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;overflow:auto";
   const h=document.createElement("h2"); h.textContent=titre; h.style.cssText="color:#FAC775;margin:6px 0 10px"; const p=document.createElement("p"); p.textContent=txt; p.style.cssText="max-width:460px;line-height:1.5;margin:0 0 14px"; ov.append(h,p); document.body.appendChild(ov); return ov; }
 function y1Btn(ov,t,f,or){ const b=document.createElement("button"); b.type="button"; b.textContent=t; b.style.cssText="display:block;width:100%;max-width:420px;margin:7px auto;padding:15px;border-radius:14px;font-size:1.05rem;font-weight:700;border:2px solid #FAC775;"+(or?"background:#FAC775;color:#0C2A57":"background:transparent;color:#FAC775"); b.onclick=f; ov.appendChild(b); return b; }
+/* Y3K12 (sa demande du 15/12 19:52) : chaque PP renvoie UNE fois sa classe du 1er trimestre au Chef d’établissement (nouvel en-tête, notes corrigées).
+   Même envoi que « ✅ Valider la classe et l’envoyer au Chef d’établissement ». Seulement les PP. Rien n’est effacé ; une seule clé ajoutée (moy-rv3k12@…). */
+function ppRvCle(){ try{ return PFX+"moy-rv3k12@"+CPT.id+"|"+(S.doc&&S.doc.annee||"")+"|"+ncl(CPT.pp||""); }catch(e){ return ""; } }
+function ppRvOblig(){ try{ if(!CPT||CPT.concepteur||!CPT.pp||ENVC) return; if(sessionStorage.getItem("ppRv-x")==="1") return;
+    if(["ppRv","sigObl","vsObl","majU","kcIns","kcCam","kcForm"].some(i=>document.getElementById(i))||document.querySelector(".cpxVoile")) return;
+    const k=ppRvCle(); if(!k||localStorage.getItem(k)) return; const nc=trouverClasse(CPT.pp); if(!nc) return; const D=dossier(nc); if(!D||!(D.eleves||[]).length) return;
+    if((nc===S.classe?S.trimestre:(D.trimestre||S.trimestre))!=="1er trimestre") return;
+    /* déjà envoyé ? = la classe porte la marque « validée » du 1er trimestre, posée par « ✅ Valider la classe… » sur ce téléphone */
+    const deja=!!((D.valid||{})["1er trimestre"]);
+    const manq=(D.matieres||[]).map(m=>({m:m.nom,n:D.eleves.filter(e=>!e.abandon&&typeof (e.notes||{})[m.nom]!=="number").length})).filter(x=>x.n>0);
+    const liste=manq.map(x=>x.m+" ("+x.n+" élève"+(x.n>1?"s":"")+" sans note)").join(", ");
+    const ov=y1Ecran("ppRv","📤 "+(deja?"Renvoyer":"Envoyer")+" ma classe au Chef d’établissement",deja
+      ?"Camarade "+(CPT.nom||"")+", renvoyez une seule fois votre classe de "+nc+" (1er trimestre) au Chef d’établissement : ses bulletins auront le nouvel en-tête et toutes les notes corrigées. Touchez le bouton, tout repart tout seul."
+      :"Camarade "+(CPT.nom||"")+", votre classe de "+nc+" (1er trimestre) n’a pas encore été envoyée au Chef d’établissement."+(manq.length?" Finissez d’abord les notes, puis envoyez-la.":" Toutes les notes sont là : vous pouvez l’envoyer."));
+    const info=document.createElement("p"); info.style.cssText="max-width:460px;line-height:1.45;margin:0 0 10px;color:#FAC775"; ov.appendChild(info);
+    if(manq.length) info.textContent="⚠️ Il manque encore : "+liste+"."+(deja?"":" Ce message reviendra à chaque ouverture tant que la classe n’est pas envoyée.");
+    const fermer=()=>{ try{ sessionStorage.setItem("ppRv-x","1"); }catch(e){} ov.remove(); };
+    let enCours=false, bF=null;
+    const envoyer=async()=>{ if(enCours) return; enCours=true; const msg=$("recusMsg");
+      try{ if(nc!==S.classe) allerClasse(nc); if(msg){ msg.className="msg"; msg.textContent=""; } await $("valider").onclick(); }catch(e){}
+      enCours=false; const ok=!!(msg&&String(msg.className).split(" ").includes("ok"));
+      if(ok){ try{ localStorage.setItem(k,new Date().toISOString()); }catch(e){} ov.remove(); toastK("✅ Classe "+nc+" "+(deja?"renvoyée":"envoyée")+" au Chef d’établissement."); try{ if(S.mode==="pp") renderSaisie(); }catch(e){} }
+      else { info.textContent=(msg&&msg.textContent)?"⚠️ "+msg.textContent:"Rien n’est parti. Réessayez, ou fermez et revenez plus tard."; if(!bF) bF=y1Btn(ov,"Fermer pour l’instant",fermer); } };
+    if(!manq.length) y1Btn(ov,"📤 "+(deja?"Renvoyer":"Envoyer")+" ma classe au Chef d’établissement",envoyer,1);
+    else if(deja){ y1Btn(ov,"📤 Renvoyer quand même au Chef d’établissement",envoyer,1); bF=y1Btn(ov,"Fermer pour l’instant (j’attends les notes)",fermer); }
+    else { bF=y1Btn(ov,"✓ J’ai compris, je finis les notes",fermer,1); y1Btn(ov,"Envoyer quand même (il manque : "+manq.map(x=>x.m).join(", ")+")",envoyer); }
+  }catch(e){} }
+setTimeout(()=>{ try{ ppRvOblig(); }catch(e){} },5000); setInterval(()=>{ try{ ppRvOblig(); }catch(e){} },6000);
 function sigOblig(){ try{ if(!sigEnseignant()||document.getElementById("sigObl")||document.getElementById("majU")) return; /* seulement ceux qui ont des classes (pas la Vie scolaire, ni l’économe, ni un chef sans cours) */ if(!(Object.keys(CPT.aff||{}).length||CPT.pp||(CPT.indiv&&peut("prof")))) return; const k=PFX+"moy-sigY1@"+CPT.id; if(localStorage.getItem(k)==="1"&&sigLire()) return;
     const s=sigLire(); const ov=y1Ecran("sigObl","✍️ Signature obligatoire","Camarade "+(CPT.nom||"")+", signez ici une seule fois. Votre signature sera posée toute seule sur les bulletins de toutes vos classes, et gardée en lieu sûr.");
     const fin=()=>{ try{ localStorage.setItem(k,"1"); }catch(e){} ov.remove(); try{ sigDiffuser(); }catch(e){} try{ localStorage.removeItem(PFX+"moy-rsnd-Y1@"+CPT.id); rsndAuto(); }catch(e){} toastK("✅ Signature enregistrée : elle part toute seule sur les bulletins."); };
@@ -3662,7 +3697,7 @@ function pdfEntete(pdf,titre,sous,land){
   pdf.color(MARINE); let y=42;
   L.forEach(l=>{ if(l.nb){ y+=6; pdf.box(m+14+LX,y-13,40,0.8,ACCENT); } pdf.text(m+14+LX,y,l.t,9.5,true); y+=12; });
   pdf.text(m+14+LX,y+2,"Année scolaire : "+S.doc.annee,9,false);
-  /* X9 : armoiries à gauche de « BURKINA FASO », en haut */ const cxR=W-m-14-76, yB=24+Math.max(30,hb/2-6); armPoser(pdf,cxR-104,yB-28,40,37); pdf.text(cxR,yB,"BURKINA FASO",11,true,"center"); pdf.text(cxR,yB+12,"La Patrie ou la Mort, Nous Vaincrons",8,false,"center");
+  /* X9 : armoiries à gauche de « BURKINA FASO », en haut */ const cxR=W-m-14-76, yB=24+Math.max(30,hb/2-6); armPoser(pdf,cxR-104,yB-28,40,37); pdf.text(cxR,yB,"BURKINA FASO",11,true,"center"); pdf.text(cxR,yB+12,"La Patrie ou la Mort, nous Vaincrons",8,false,"center");
   const yt=24+hb+30;
   pdf.text(W/2,yt,titre,15,true,"center"); pdf.color([0,0,0]);
   if(sous) pdf.text(W/2,yt+17,sous,10.5,true,"center");
@@ -5257,7 +5292,7 @@ function drawBulletin0(pdf,ox,r,ctx,Wp){
   /* X9 : armoiries en haut, au milieu, entre l’adresse de l’école et celle du pays */
   const cr=x0+BW-68; try{ const gL=x0+(LGx?192:186), gR=cr-60, sz=Math.min(32,gR-gL-4); if(sz>=16) armPoser(pdf,(gL+gR)/2,y-11,sz,sz*0.92); else armPoser(pdf,cr-70,y-11,18,17); }catch(e){}
   pdf.color(MARINE); pdf.text(cr,y,"BURKINA FASO",9,true,"center"); pdf.color([0,0,0]);
-  pdf.text(cr,y+10,"La Patrie ou la Mort, Nous Vaincrons",6.6,false,"center"); pdf.box(cr-22,y+15,44,1.2,ACCENT);
+  pdf.text(cr,y+10,"La Patrie ou la Mort, nous Vaincrons",6.6,false,"center"); pdf.box(cr-22,y+15,44,1.2,ACCENT);
   pdf.color(MARINE); pdf.text(cr,y+28,"Année scolaire "+S.doc.annee,8,true,"center"); pdf.color([0,0,0]);
   y=Math.max(y0+L.length*10.5,y+34)+4;
   // titre
@@ -6051,7 +6086,7 @@ async function envoyerRecu(e,cl,i,msg,mode,pid){ mode=mode||"total"; const d=eco
   let LGr=null; try{ LGr=logoLire(); }catch(e){} const lwr=LGr?150:170, clr=LGr?m+36+lwr/2:m+80, yr=y+6; if(LGr) try{ logoPoser(pdf,LGr,m,yr-10,32,32); }catch(e){}
   L.forEach((t,k)=>{ const der=k===L.length-1; pdf.text(clr,yr+k*11,fit(t,der?9.5:7.8,true,lwr),der?9.5:7.8,true,"center"); });
   try{ const gL=m+(LGr?186:165), gR=W-m-62-64, sz=Math.min(34,gR-gL-4); if(sz>=16) armPoser(pdf,(gL+gR)/2,y-10,sz,sz*0.92); else armPoser(pdf,W-m-140,y-10,18,17); }catch(e){}
-  pdf.text(W-m-62,y,"BURKINA FASO",9.5,true,"center"); pdf.color([0,0,0]); pdf.text(W-m-62,y+11,"La Patrie ou la Mort, Nous Vaincrons",6.8,false,"center");
+  pdf.text(W-m-62,y,"BURKINA FASO",9.5,true,"center"); pdf.color([0,0,0]); pdf.text(W-m-62,y+11,"La Patrie ou la Mort, nous Vaincrons",6.8,false,"center");
   pdf.color(MARINE); pdf.text(W-m-62,y+26,"Année scolaire "+S.doc.annee,8.5,true,"center"); pdf.color([0,0,0]);
   const sp=mode==="det"?Math.max(14,22-2*d.P.length):22;
   y=Math.max(yr+L.length*11,y+34)+10; pdf.rect(m,y,W-2*m,30); pdf.color(MARINE); pdf.text(W/2,y+20,(pq?"REÇU – "+pq.nom.toUpperCase()+" – N° ":"REÇU DE PAIEMENT N° ")+String(v.n).padStart(4,"0"),pq?12:14,true,"center"); pdf.color([0,0,0]); y+=44;
@@ -6966,7 +7001,7 @@ function synTxtPdf(t){ return String(t||"").replace(/[^\u0000-ÿ’–—…€�
 function synBlocs(L){ return L.map(c=>{ const H=[...c.querySelectorAll(".synOut,.synMs")]; const D0=H.map(o=>o.style.display); H.forEach(o=>o.style.display="none"); const t=c.innerText; H.forEach((o,i)=>o.style.display=D0[i]); const lg=t.split("\n").map(x=>x.trim()).filter(Boolean); return {t:c.dataset.t||lg[0]||"",L:lg.slice(1)}; }); }
 function synPdf(titre,blocs,dir,sous){ const pdf=PDF(); let y; const NAV=[0.07,0.16,0.33], OR=[0.79,0.59,0.12];
   if(!dir) y=pdfEntete(pdf,synTxtPdf(titre),synTxtPdf(sous||""));
-  else { pdf.page(); const W=pdf.W; armPoser(pdf,52,24,32,34); pdf.color(NAV); pdf.text(74,40,"BURKINA FASO",11,true); pdf.text(74,54,"La Patrie ou la Mort, Nous Vaincrons",8.5,"i"); pdf.text(W-36,40,fit(synTxtPdf(dpNom()).toUpperCase(),10,true,300),10,true,"right"); pdf.box(36,64,W-72,2.5,OR); pdf.text(W/2,92,fit(synTxtPdf(titre),15,true,W-72),15,true,"center"); if(sous) pdf.text(W/2,108,fit(synTxtPdf(sous),10,true,W-72),10,true,"center"); pdf.color([0,0,0]); y=128; }
+  else { pdf.page(); const W=pdf.W; armPoser(pdf,52,24,32,34); pdf.color(NAV); pdf.text(74,40,"BURKINA FASO",11,true); pdf.text(74,54,"La Patrie ou la Mort, nous Vaincrons",8.5,"i"); pdf.text(W-36,40,fit(synTxtPdf(dpNom()).toUpperCase(),10,true,300),10,true,"right"); pdf.box(36,64,W-72,2.5,OR); pdf.text(W/2,92,fit(synTxtPdf(titre),15,true,W-72),15,true,"center"); if(sous) pdf.text(W/2,108,fit(synTxtPdf(sous),10,true,W-72),10,true,"center"); pdf.color([0,0,0]); y=128; }
   const W=pdf.W, m=36, mx=W-2*m; const nl=h=>{ if(y+(h||0)>pdf.H-46){ pdf.page(); y=50; } };
   blocs.forEach(b=>{ y+=6; nl(40); pdf.box(m,y-12,mx,18,NAV); pdf.color([1,1,1]); pdf.text(m+6,y+1,fit(synTxtPdf(b.t),11,true,mx-12),11,true); pdf.color([0,0,0]); y+=20;
     b.L.forEach(l=>{ const w0=synTxtPdf(l).split(" "); let cur=""; const out=[]; w0.forEach(w=>{ const t2=cur?cur+" "+w:w; if(cur&&tw(t2,9.5,false)>mx-10){ out.push(cur); cur=w; } else cur=t2; }); if(cur) out.push(cur); out.forEach(o=>{ nl(); pdf.text(m+6,y,o,9.5,false); y+=13; }); }); });
@@ -8454,7 +8489,7 @@ async function insPdf(r,sigProf,o){ const pdf=PDF(); const rp=r.rap||{}, T=INS_T
   const sgI=s=>s&&s.c?{c:s._b?s.c:atob(s.c),m:"",pw:s.pw,ph:s.ph}:null;
   /* en-tête */
   pdf.page(); y=50; const st=String((r.insp&&r.insp.st)||"").split(/\s*[–\-\/]\s*/).filter(Boolean); ["MINISTÈRE DE L’ÉDUCATION NATIONALE",...st.map(x=>x.toUpperCase())].forEach((l,i)=>pdf.text(40,y+i*13,fit(l,9,true,300),9,true));
-  armPoser(pdf,pdf.W-40-72,y-38,30,30); pdf.text(pdf.W-40,y,"BURKINA FASO",10,true,"right"); pdf.text(pdf.W-40,y+13,"La Patrie ou la Mort, Nous Vaincrons",8.5,false,"right"); pdf.text(pdf.W-40,y+34,r.d||"",9,false,"right"); y+=Math.max(4,st.length+1)*13+22;
+  armPoser(pdf,pdf.W-40-72,y-38,30,30); pdf.text(pdf.W-40,y,"BURKINA FASO",10,true,"right"); pdf.text(pdf.W-40,y+13,"La Patrie ou la Mort, nous Vaincrons",8.5,false,"right"); pdf.text(pdf.W-40,y+34,r.d||"",9,false,"right"); y+=Math.max(4,st.length+1)*13+22;
   if(rp.ok){ titre(T.titre); pdf.box(40,y,W,16,MARINE); pdf.color([1,1,1]); pdf.text(pdf.W/2,y+11.5,T.adm,9.5,true,"center"); pdf.color([0,0,0]); y+=16;
     const C=T.champs.map(([k,t])=>[t,(k==="typ"?rp.typ:k==="tit"?rp.tit:rp[k])||" "]); const half=Math.ceil(C.length/2), Lc=C.slice(0,half), Rc=C.slice(half);
     for(let i=0;i<half;i++){ const h=Math.max(...[Lc[i],Rc[i]].filter(Boolean).map(([a,b])=>finWrap(a+": "+b,9,false,W/2-10).length))*11+7; if(i%2===0) pdf.box(40,y,W,h,[0.93,0.93,0.93]);
@@ -8587,7 +8622,7 @@ function iBilVue(z){ const I=iD(), me=dpCpt(), IN=D.comptes.filter(c=>c.role==="
   cvBtn(z,"📄 PDF du bilan",()=>iBilPdf(B)); cvBtn(z,"✅ Clore la rencontre (garder le bilan)",()=>{ if(!confirm("Clore ce bilan ?")) return; I.bil.push(B); I.bilCur=null; dpSave(); iBilPdf(B); dpTache("iBil","Bilan de suivi"); },"gold");
   cvBtn(z,"📥 Ouvrir la part envoyée par un inspecteur",()=>iOuvrirFichier(()=>dpTache("iBil","Bilan de suivi"))); }
 async function iBilPdf(B){ const pdf=PDF(); pdf.page(); let y=50; const me=dpCpt(); const ent=String(D.meta.entete||dpEnteteDef()).split("\n").concat(["INSPECTION DE "+iMaDisc().toUpperCase()]);
-  ent.forEach((l,i)=>pdf.text(40,y+i*12,fit(l,8.5,true,320),8.5,true)); armPoser(pdf,pdf.W-40-72,y-38,30,30); pdf.text(pdf.W-40,y,"BURKINA FASO",10,true,"right"); pdf.text(pdf.W-40,y+13,"La Patrie ou la Mort, Nous Vaincrons",8.5,false,"right"); y+=ent.length*12+24;
+  ent.forEach((l,i)=>pdf.text(40,y+i*12,fit(l,8.5,true,320),8.5,true)); armPoser(pdf,pdf.W-40-72,y-38,30,30); pdf.text(pdf.W-40,y,"BURKINA FASO",10,true,"right"); pdf.text(pdf.W-40,y+13,"La Patrie ou la Mort, nous Vaincrons",8.5,false,"right"); y+=ent.length*12+24;
   pdf.text(pdf.W/2,y,"BILAN DE SUIVI PÉDAGOGIQUE – "+iMaDisc().toUpperCase(),13,true,"center"); y+=16; pdf.text(pdf.W/2,y,"Rencontre du "+isoFR(B.d)+(B.lieu?" – "+B.lieu:""),10,false,"center"); y+=22;
   const T=[me].concat(D.comptes.filter(c=>c.role==="ins")); const nm=id=>(T.find(c=>c.id===id)||{}).nom||"";
   const para=(t,b)=>finWrap(t,9.5,b,pdf.W-90).forEach(l=>{ if(y>pdf.H-50){ pdf.page(); y=56; } pdf.text(46,y,l,9.5,b); y+=12.5; });
@@ -9739,7 +9774,7 @@ function cvWord(pv){ const C=CONS[pv.k], ty=pv.ty, sess=sessLab(C,ty,pv.sess), e
   const DOTS="<p style='color:#555'>………………………………………………………………………………………………………</p>", dl=dateLettres(pv.date), h1=heureLettres(pv.h1), lc=cvCls(pv);
   const puces=(s,n)=>{ const L=String(s||"").split(/\n+/).map(x=>x.replace(/^[-–•\s]+/,"").trim()).filter(Boolean); return L.length?"<ul>"+L.map(x=>"<li>"+e(x)+"</li>").join("")+"</ul>":DOTS.repeat(n||2); };
   const pres=pv.rows.find(r=>r.q==="P")||{nom:"",l:"président"}, VID="……………………";
-  let H="<table style='width:100%;border:none'><tr><td width='60%' style='vertical-align:top;border:none'><b>"+e(S.doc.entete||"").replace(/\n/g,"<br>")+"</b><br>Année scolaire : "+e(S.doc.annee||"")+"</td><td style='text-align:right;vertical-align:top;border:none'><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, Nous Vaincrons</i></td></tr></table>";
+  let H="<table style='width:100%;border:none'><tr><td width='60%' style='vertical-align:top;border:none'><b>"+e(S.doc.entete||"").replace(/\n/g,"<br>")+"</b><br>Année scolaire : "+e(S.doc.annee||"")+"</td><td style='text-align:right;vertical-align:top;border:none'><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, nous Vaincrons</i></td></tr></table>";
   H+="<h1 style='text-align:center;color:#0b2a55'>"+(pv.k==="cc"&&pv.sess!=="ctl"?"RAPPORT DU COMITÉ DE CONTRÔLE":"PROCÈS-VERBAL")+"</h1><p style='text-align:center'><b>"+e(C.grp?sess+" – Conseil de l’école":C.nom+" – "+sess)+"</b><br><small>("+e(refDe(C))+", art. "+e(cvArts(C,ty))+")</small></p>";
   const sujet=pv.k==="cla"?(lc.length>1?" des classes de "+lc.join(", "):" de la "+(lc[0]||VID)):pv.k==="ens"?" ("+(pv.disc||VID)+")":"";
   H+="<p>L’an "+e(dl?dl.an:VID)+", le "+e(dl?dl.jour:VID)+", à "+e(h1||VID)+", s’est tenue "+(pv.lieu?"dans la "+e(pv.lieu)+" du ":"au ")+e(et)+", la "+e(sess.charAt(0).toLowerCase()+sess.slice(1))+" "+(C.grp?"du Conseil de l’école":"du "+e(C.nom.charAt(0).toLowerCase()+C.nom.slice(1)))+e(sujet)+(pv.k==="cc"?".":", sous la présidence de "+e(pv.liste!=="main"&&pres.nom?pres.nom:VID)+", "+e(pres.l)+".")+(pv.secr?" Secrétaire de séance : "+e(pv.secr)+".":"")+"</p>";
@@ -10285,7 +10320,7 @@ function etPDF(){ const T=etD(); if(!T.g) return; const pdf=PDF(); const us7=Obj
   etSignPDF(pdf,y+20+lg.length*10,"","");
   telecharger("Emploi_du_temps_"+String(S.doc.annee||"").replace(/\W+/g,"-")+(T.def?"_DEFINITIF":"_PROJET")+".pdf",pdf.blob("Emploi du temps "+(S.doc.annee||"")+" – "+etab(),auteur()),$("etMsg"),"✓ PDF créé : une page par professeur, une page par classe et le tableau général."); }
 function etWord(){ const T=etD(); if(!T.g) return; const e=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); const us7=Object.values(T.g).some(o=>Object.keys(o).some(k=>k.endsWith("-7")));
-  const ent="<table style='width:100%;border:none'><tr><td style='border:none;font-size:9pt;font-weight:bold;color:#16305c'>"+e(S.doc.entete||"").replace(/\n/g,"<br>")+"</td><td style='border:none;text-align:center;font-size:9pt'><img src='data:image/jpeg;base64,"+ARM_DEF+"' width='54' height='59'><br><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, Nous Vaincrons</i><br><b>Année scolaire "+e(S.doc.annee||"")+"</b></td></tr></table>";
+  const ent="<table style='width:100%;border:none'><tr><td style='border:none;font-size:9pt;font-weight:bold;color:#16305c'>"+e(S.doc.entete||"").replace(/\n/g,"<br>")+"</td><td style='border:none;text-align:center;font-size:9pt'><img src='data:image/jpeg;base64,"+ARM_DEF+"' width='54' height='59'><br><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, nous Vaincrons</i><br><b>Année scolaire "+e(S.doc.annee||"")+"</b></td></tr></table>";
   const grille=f=>{ let h="<table><tr><th></th>"+ET_J.map(j=>"<th style='background:#16305c;color:#fff'>"+j.toUpperCase()+"</th>").join("")+"</tr>"; ET_H.forEach((hh,hi)=>{ if(hi===7&&!us7) return; h+="<tr><th style='color:#16305c'>"+hh+"</th>"+ET_J.map((j,d)=>"<td"+(hi>4&&!ET_PM.includes(d)?" style='background:#eee'":"")+">"+(f(d,hi)||"")+"</td>").join("")+"</tr>"; }); return h+"</table>"; };
   const sig="<p style='text-align:right;margin-right:40pt'>"+etSigneur()+"<br><br><br><br><b>"+e(T.sign||"")+"</b></p>";
   let doc="<html><head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:3pt;font-family:Arial;font-size:8.5pt;text-align:center;height:26pt}h2{text-align:center;color:#16305c;font-family:Arial}p{font-family:Arial;font-size:10pt}</style></head><body>"; const pages=[];
@@ -11444,7 +11479,7 @@ function dpPdfNote(R){ const N=dpNoteTexte(R), l=R.l; dpPdf(N.titre,(R.num||"")+
   const L2=[]; cur=""; N.fin.split(" ").forEach(w=>{ if(tw(cur+" "+w,10.5,false)>W-100){ L2.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); L2.push(cur); y+=8; L2.forEach(s=>{ if(y>pdf.H-60){ pdf.page(); y=50; } y+=14; pdf.text(48,y,s,10.5,false); });
   dpSign(pdf,y,D.meta.dirTitre||"Le Directeur provincial",D.meta.dirNom||""); },"Note_affectation_"+l.type+".pdf"); }
 function dpWordNote(R){ const N=dpNoteTexte(R), l=R.l, e=dpEsc;
-  const html="<html><head><meta charset='utf-8'><style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:3pt;font-size:9.5pt}th{background:#16305c;color:#fff}</style></head><body><table style='border:none'><tr><td style='border:none;font-size:9pt;font-weight:bold;color:#16305c'>"+e(D.meta.entete||dpEnteteDef()).replace(/\n/g,"<br>")+"</td><td style='border:none;text-align:center;font-size:9pt'><img src='data:image/jpeg;base64,"+ARM_DEF+"' width='54' height='59'><br><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, Nous Vaincrons</i></td></tr></table><h2 style='text-align:center;color:#16305c'>"+N.titre+"</h2>"+(R.num?"<p style='text-align:center'>"+e(R.num)+"</p>":"")+"<p>"+e(N.obj)+"</p><table><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Emploi</th><th>Discipline</th><th>Provenance</th><th>Établissement d’accueil</th></tr>"+l.rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+e(r.mat)+"</td><td><b>"+e(r.n)+"</b></td><td>"+e(r.e)+"</td><td>"+e(r.disc)+"</td><td>"+e(r.dep)+"</td><td><b>"+e(r.acc)+"</b></td></tr>").join("")+"</table><p>"+e(N.fin)+"</p><p style='text-align:right'>"+e((D.meta.prov?D.meta.prov+", ":"")+"le "+dateFR())+"<br><br><b>"+e(D.meta.dirTitre||"Le Directeur provincial")+"</b><br><br><br><br><b>"+e(D.meta.dirNom||"")+"</b></p></body></html>";
+  const html="<html><head><meta charset='utf-8'><style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:3pt;font-size:9.5pt}th{background:#16305c;color:#fff}</style></head><body><table style='border:none'><tr><td style='border:none;font-size:9pt;font-weight:bold;color:#16305c'>"+e(D.meta.entete||dpEnteteDef()).replace(/\n/g,"<br>")+"</td><td style='border:none;text-align:center;font-size:9pt'><img src='data:image/jpeg;base64,"+ARM_DEF+"' width='54' height='59'><br><b>BURKINA FASO</b><br><i>La Patrie ou la Mort, nous Vaincrons</i></td></tr></table><h2 style='text-align:center;color:#16305c'>"+N.titre+"</h2>"+(R.num?"<p style='text-align:center'>"+e(R.num)+"</p>":"")+"<p>"+e(N.obj)+"</p><table><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Emploi</th><th>Discipline</th><th>Provenance</th><th>Établissement d’accueil</th></tr>"+l.rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+e(r.mat)+"</td><td><b>"+e(r.n)+"</b></td><td>"+e(r.e)+"</td><td>"+e(r.disc)+"</td><td>"+e(r.dep)+"</td><td><b>"+e(r.acc)+"</b></td></tr>").join("")+"</table><p>"+e(N.fin)+"</p><p style='text-align:right'>"+e((D.meta.prov?D.meta.prov+", ":"")+"le "+dateFR())+"<br><br><b>"+e(D.meta.dirTitre||"Le Directeur provincial")+"</b><br><br><br><br><b>"+e(D.meta.dirNom||"")+"</b></p></body></html>";
   telecharger("Note_affectation_"+l.type+".doc",new Blob(["\ufeff"+html],{type:"application/msword"}),$("dpMsg"),"✓ Fichier Word créé."); }
 
 function tacheK(k){ const t=(TACHES[S.mode]||[]).find(x=>x.k===k); if(t) ouvrirTache(t); }
@@ -13966,7 +14001,7 @@ function attPage(pdf,a){ const G=ATT_RG[a.rang]||ATT_RG[1], N=[0.059,0.153,0.306
   ent.forEach((l,i)=>{ const sz=i===ent.length-1?8.6:7.4; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>250){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
     out.forEach(t=>{ pdf.color(N); pdf.text(62,y,t,sz,true); y+=9.5; }); y+=1.5; }); pdf.color([0,0,0]);
   const LG=logoLire(); if(LG) logoPoser(pdf,LG,W/2-26,52,52,52);
-  armPoser(pdf,W-130,50,40,37); pdf.color(N); pdf.text(W-130,98,"BURKINA FASO",9.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-130,108,"La Patrie ou la Mort, Nous Vaincrons",6.6,"i","center"); pdf.color([0,0,0]);
+  armPoser(pdf,W-130,50,40,37); pdf.color(N); pdf.text(W-130,98,"BURKINA FASO",9.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-130,108,"La Patrie ou la Mort, nous Vaincrons",6.6,"i","center"); pdf.color([0,0,0]);
   /* titre */
   pdf.color(N); pdf.text(W/2,150,"ATTESTATION DE FÉLICITATIONS",29,true,"center");
   const tw0=tw("ATTESTATION DE FÉLICITATIONS",29,true); pdf.box(W/2-tw0/2,158,tw0,1.2,G.c);
@@ -14021,7 +14056,7 @@ function attAffiche(pdf,cl,periode,annuel,L){ const N=[0.059,0.153,0.306], O=att
   const ent=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5); let y=58;
   ent.forEach((l,i)=>{ const sz=i===ent.length-1?8:6.8; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>210){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
     out.forEach(t=>{ pdf.color(N); pdf.text(46,y,t,sz,true); y+=8.6; }); y+=1; });
-  armPoser(pdf,W-100,44,36,33); pdf.color(N); pdf.text(W-100,88,"BURKINA FASO",8.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-100,97,"La Patrie ou la Mort, Nous Vaincrons",5.8,"i","center");
+  armPoser(pdf,W-100,44,36,33); pdf.color(N); pdf.text(W-100,88,"BURKINA FASO",8.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-100,97,"La Patrie ou la Mort, nous Vaincrons",5.8,"i","center");
   const LG=logoLire(); if(LG) logoPoser(pdf,LG,W/2-22,44,44,44);
   /* titre */
   pdf.box(40,118,W-80,46,N); pdf.color([1,1,1]); pdf.text(W/2,148,"NOS MEILLEURS ÉLÈVES",25,true,"center");
@@ -16213,7 +16248,9 @@ const kcInsK=()=>kcDir()?PFX+"moy-kcinsd@"+kcMoiA():PFX+"moy-kcins@"+((typeof CP
 function kcInsManque(){ if(kcDir()) return kcInsManqueD(); const f=apFiche(), I=kcJ(kcInsK(),{}), [uN,uT]=kcUrg(f.urg), L=[], v=k=>String(f[k]||"").trim();
   if(!v("nom")) L.push("nom"); if(!v("pre")) L.push("pre"); if(!v("mat")) L.push("mat"); if(!v("emploi")) L.push("emploi"); if(!v("disc")&&peut("prof")) L.push("disc"); if(!f.gs&&!I.gsNs) L.push("gs");
   if(!uN) L.push("uN"); if(uT.replace(/\D/g,"").length<8) L.push("uT"); if(!sigLire()) L.push("sig"); if(!I.ph) L.push("ph"); return L; }
-function kcInsOblig(){ try{ if(!kcDir()&&(typeof CPT==="undefined"||!CPT||CPT.concepteur)) return; if(ENVC) return; if(["sigObl","vsObl","majU","kcIns","kcCam","kcForm"].some(i=>document.getElementById(i))||document.querySelector(".cpxVoile")) return; const L=kcInsManque(); if(L.length) kcInsOuvrir(L); }catch(e){} }
+/* Y3K10 (sa demande du 15/12 19:29) : la fiche et la photo ne sont plus imposées à l’entrée. Le code est gardé ; pour les remettre plus tard, mettre KC_INS_OBLIG=true. Chacun peut toujours compléter sa fiche avec le bouton « Ma carte professionnelle ». */
+const KC_INS_OBLIG=false;
+function kcInsOblig(){ try{ if(!KC_INS_OBLIG) return; if(!kcDir()&&(typeof CPT==="undefined"||!CPT||CPT.concepteur)) return; if(ENVC) return; if(["sigObl","vsObl","majU","kcIns","kcCam","kcForm"].some(i=>document.getElementById(i))||document.querySelector(".cpxVoile")) return; const L=kcInsManque(); if(L.length) kcInsOuvrir(L); }catch(e){} }
 function kcInsOuvrir(L){ if(kcDir()) return kcInsOuvrirD(L); const f=apFiche(), [uN,uT]=kcUrg(f.urg), I=kcJ(kcInsK(),{}), nm={nom:"Nom",pre:"Prénom(s)",mat:"Matricule",emploi:"Emploi (ex. Professeur certifié)",disc:"Discipline (ex. Anglais)"}, C=[];
   Object.keys(nm).forEach(k=>{ if(L.includes(k)) C.push({k,l:nm[k],req:1}); });
   if(L.includes("gs")) C.push({k:"gs",l:"Groupe sanguin",req:1,opts:[["","– Choisir –"]].concat(CPX_GS.filter(Boolean).map(g=>[g,g]),[["?","Je ne sais pas (rien sur la carte)"]])});
