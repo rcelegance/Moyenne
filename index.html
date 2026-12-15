@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 15/12/2026 (Y3K12)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 15/12/2026 (Y3K13)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -12479,6 +12479,7 @@ async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env);
         else if(o.txt&&/^#lgo=/.test(o.txt)){ logoRecu(o.txt.slice(5)); }
         else if(o.txt&&/^#dl[sa]=/.test(o.txt)){ try{ const ob=b64d(o.txt.slice(5)); if(o.big){ try{ ob.pdf=JSON.parse(o.big); }catch(e){} } dlsRecu(ob); }catch(e){} }
         else if(o.txt&&/^#att=/.test(o.txt)){ try{ attRecu(lzJ(o.txt.slice(5))); }catch(e){} }
+        else if(o.txt&&/^#atd=/.test(o.txt)){ try{ await attDemRecu(o); }catch(e){} }
         else if(o.txt&&/^#hrs=/.test(o.txt)){ try{ hrsRecu(lzJ(o.txt.slice(5))); }catch(e){} }
         else if(o.txt&&/^#fp[qvr]=/.test(o.txt)){ try{ const ob=b64d(o.txt.slice(5)); if(o.big){ try{ ob.pdf=JSON.parse(o.big); }catch(e){} } fpRecu(ob); }catch(e){} }
         else if(o.txt&&/^#ki[ba]=/.test(o.txt)){ try{ const ob=b64d(o.txt.slice(5)); if(o.big){ try{ ob.pdf=JSON.parse(o.big); }catch(e){} } kibRecu(ob); }catch(e){} }
@@ -13985,26 +13986,60 @@ function attOps(pdf){ const {R,P}=cpxOps(pdf); const rg=c=>c.map(v=>v.toFixed(3)
     vague:(x1,x2,y,amp,per,c,w,ph)=>{ let s=rg(c)+" RG "+(w||0.4)+" w "; for(let x=x1;x<=x2;x+=2){ const yy=y+amp*Math.sin((x/per)*2*Math.PI+(ph||0)); s+=P(x,yy)+(x===x1?" m ":" l "); } R(s+"S 0 G"); },
     vagueV:(y1,y2,x,amp,per,c,w,ph)=>{ let s=rg(c)+" RG "+(w||0.4)+" w "; for(let y=y1;y<=y2;y+=2){ const xx=x+amp*Math.sin((y/per)*2*Math.PI+(ph||0)); s+=P(xx,y)+(y===y1?" m ":" l "); } R(s+"S 0 G"); },
     losange:(cx,cy,r,c)=>R(rg(c)+" rg "+P(cx,cy-r)+" m "+P(cx+r,cy)+" l "+P(cx,cy+r)+" l "+P(cx-r,cy)+" l h f 0 g") }; }
+/* logo exact de l’application (le même SVG que l’écran d’accueil, viewBox 240×280) : bouclier or, fond marine, K blanc, V (coche) or, étoile or ; pale=t : éclairci vers le blanc (filigrane) */
+function attLogoK(pdf,x,y,s,pale){ try{ const {R}=cpxOps(pdf), k=s/240, t=pale||0, mx=c=>c.map(v=>v+(1-v)*t), rg=c=>mx(c).map(v=>v.toFixed(3)).join(" ");
+    const Q=(u,v)=>(x+u*k).toFixed(2)+" "+(pdf.H-(y+v*k)).toFixed(2);
+    const chemin=(d,tr)=>{ tr=tr||((u,v)=>[u,v]); const T=d.match(/[MLVHCZ]|-?\d*\.?\d+/g); let o="", i=0, cx=0, cy=0, c="";
+      while(i<T.length){ const a=T[i]; if(/[MLVHCZ]/.test(a)){ c=a; i++; if(c==="Z"){ o+="h "; continue; } }
+        const n=()=>parseFloat(T[i++]);
+        if(c==="M"||c==="L"){ cx=n(); cy=n(); const q=tr(cx,cy); o+=Q(q[0],q[1])+(c==="M"?" m ":" l "); if(c==="M") c="L"; }
+        else if(c==="V"){ cy=n(); const q=tr(cx,cy); o+=Q(q[0],q[1])+" l "; }
+        else if(c==="H"){ cx=n(); const q=tr(cx,cy); o+=Q(q[0],q[1])+" l "; }
+        else if(c==="C"){ const p=[n(),n(),n(),n(),n(),n()]; cx=p[4]; cy=p[5]; o+=[0,2,4].map(j=>{ const q=tr(p[j],p[j+1]); return Q(q[0],q[1]); }).join(" ")+" c "; } else i++; }
+      return o; };
+    const degrade=(d,c1,c2,v0,v1)=>{ const n=18, hh=(v1-v0)/n; let s2="q "+chemin(d)+"W n ";
+      for(let j=0;j<n;j++){ const f=j/(n-1), c=c1.map((v,m)=>v+(c2[m]-v)*f), ya=v0+j*hh; s2+=rg(c)+" rg "+x.toFixed(2)+" "+(pdf.H-(y+(ya+hh+0.6)*k)).toFixed(2)+" "+(240*k).toFixed(2)+" "+((hh+0.6)*k).toFixed(2)+" re f "; }
+      R(s2+"Q"); };
+    const OR1=[0xf1/255,0xd2/255,0x7a/255], OR2=[0xb8/255,0x86/255,0x0b/255], NV1=[0x1b/255,0x3a/255,0x6b/255], NV2=[0x0b/255,0x1a/255,0x33/255];
+    degrade("M120 8 L224 44 V128 C224 196 180 246 120 272 C60 246 16 196 16 128 V44 Z",OR1,OR2,8,272);
+    degrade("M120 24 L210 55 V128 C210 188 172 232 120 255 C68 232 30 188 30 128 V55 Z",NV1,NV2,24,255);
+    R(rg([0xe8/255,0xc1/255,0x5a/255])+" RG "+(1.6*k).toFixed(2)+" w "+chemin("M120 36 L199 63 V128 C199 182 166 221 120 242 C74 221 41 182 41 128 V63 Z")+"S");
+    R("1 J 1 j "+rg([1,1,1])+" RG "+(22*k).toFixed(2)+" w "+chemin("M80 78 V198")+"S "+chemin("M84 140 L138 84")+"S");
+    R(rg([0.86,0.68,0.25])+" RG "+chemin("M100 150 L128 190 L184 104")+"S 0 J 0 j");
+    R(rg(OR1)+" rg "+chemin("M0,-46 L13.5,-14.2 L43.7,-14.2 L19.1,6.3 L27,38.5 L0,19 L-27,38.5 L-19.1,6.3 L-43.7,-14.2 L-13.5,-14.2Z",(u,v)=>[186+0.3*u,70+0.3*v])+"f");
+    R("0 0 0 rg 0 0 0 RG 1 w"); }catch(e){} }
+/* marque en bas à droite, comme sur les cartes : logo + « KOASKOL » */
+function attMarque(pdf,xr,y,col,s){ const fs=s*0.55, t="KOASKOL", w=tw(t,fs,true); attLogoK(pdf,xr-w-3-s*0.86,y-s*0.1,s*0.86); cpxTxt(pdf,xr,y+s*0.78,t,fs,true,col,"right"); }
+/* Y3K13 (sa demande du 15/12 21:20) : fond des attestations et affiches au style des cartes KOASKOL : dégradé clair, guilloché, micro-texte KOASAFANDE,
+   rosace avec le logo KOASAFANDE en filigrane. Tout est tracé « brut » : rien n’entre dans le texte scellé ni dans les zones réservées au QR. */
+function attFiligrane(pdf,x,y,w,h,G,ro){ try{ const {R,P}=cpxOps(pdf), c255=G.c.map(v=>Math.round(v*255)), mix=t=>G.c.map(v=>v+(1-v)*t), rg=c=>c.map(v=>v.toFixed(3)).join(" ");
+    R("q "+x.toFixed(2)+" "+(pdf.H-y-h).toFixed(2)+" "+w.toFixed(2)+" "+h.toFixed(2)+" re W n");
+    const n=40; for(let i=0;i<n;i++){ const t=i/(n-1), c=[1,1,1].map((v,j)=>v+(G.cl[j]-v)*(0.25+0.75*t)); R(rg(c)+" rg "+x.toFixed(2)+" "+(pdf.H-y-(i+1)*h/n-0.6).toFixed(2)+" "+w.toFixed(2)+" "+(h/n+0.6).toFixed(2)+" re f"); }
+    for(let b=0;b<Math.ceil(h/90);b++) cpxGuil(pdf,x,y+b*90,w,90,c255,0.74);
+    const mt="KOASAFANDE · ", fs=2.4; let t=""; while(tw(t,fs,false)<w) t+=mt;
+    for(let yy=y+12;yy<y+h;yy+=26) R(rg(mix(0.78))+" rg BT /F1 "+fs+" Tf "+x.toFixed(2)+" "+(pdf.H-yy).toFixed(2)+" Td ("+enc(t)+") Tj ET");
+    kcRosace(pdf,ro[0],ro[1],ro[2],mix(0.62)); attLogoK(pdf,ro[0]-ro[2]*0.3,ro[1]-ro[2]*0.36,ro[2]*0.6,0.86);
+    R("Q 0 0 0 rg 0 0 0 RG"); }catch(e){ try{ cpxOps(pdf).R("Q 0 0 0 rg 0 0 0 RG"); }catch(e2){} } }
 /* une page d’attestation (A4 paysage) */
 function attPage(pdf,a){ const G=ATT_RG[a.rang]||ATT_RG[1], N=[0.059,0.153,0.306], O=attOps(pdf);
   pdf.page(true); const W=pdf.W, H=pdf.H, f=/^f/i.test(a.sexe||"");
   /* cadre : bande guillochée (vagues fines, difficile à reproduire) entre deux filets de la couleur du rang */
   pdf.box(18,18,W-36,H-36,G.c); pdf.box(22,22,W-44,H-44,[1,1,1]); pdf.box(22,22,W-44,H-44,G.cl);
   for(let k=0;k<5;k++){ const ph=k*1.25; O.vague(30,W-30,30+k*0.9,3,22,G.c,0.35,ph); O.vague(30,W-30,H-30-k*0.9,3,22,G.c,0.35,ph); O.vagueV(30,H-30,30+k*0.9,3,22,G.c,0.35,ph); O.vagueV(30,H-30,W-30-k*0.9,3,22,G.c,0.35,ph); }
-  pdf.box(40,40,W-80,H-80,[1,1,1]); pdf.rect(40,40,W-80,H-80); pdf.box(40,40,W-80,1.4,N); pdf.box(40,H-41.4,W-80,1.4,N); pdf.box(40,40,1.4,H-80,N); pdf.box(W-41.4,40,1.4,H-80,N);
+  pdf.box(40,40,W-80,H-80,[1,1,1]); attFiligrane(pdf,41.4,41.4,W-82.8,H-82.8,G,[W/2,H/2+18,150]); pdf.rect(40,40,W-80,H-80); pdf.box(40,40,W-80,1.4,N); pdf.box(40,H-41.4,W-80,1.4,N); pdf.box(40,40,1.4,H-80,N); pdf.box(W-41.4,40,1.4,H-80,N);
   pdf.box(46,46,W-92,0.6,G.c); pdf.box(46,H-46.6,W-92,0.6,G.c); pdf.box(46,46,0.6,H-92,G.c); pdf.box(W-46.6,46,0.6,H-92,G.c);
   [[40,40],[W-40,40],[40,H-40],[W-40,H-40]].forEach(([x,y])=>{ O.losange(x,y,9,G.c); O.losange(x,y,4.5,N); });
   /* filigrane discret : grand sceau pâle au centre */
-  O.rosette(W/2,H/2+18,150,48,G.cl); O.anneau(W/2,H/2+18,128,[0.93,0.93,0.93],0.8); O.anneau(W/2,H/2+18,122,[0.95,0.95,0.95],0.5);
+  /* (Y3K13 : remplacé par la rosace KOASAFANDE d’attFiligrane, comme sur les cartes) */
   /* en-tête : à gauche le ministère et l’établissement, au milieu le logo, à droite les armoiries */
-  const ent=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5); let y=66;
-  ent.forEach((l,i)=>{ const sz=i===ent.length-1?8.6:7.4; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>250){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
-    out.forEach(t=>{ pdf.color(N); pdf.text(62,y,t,sz,true); y+=9.5; }); y+=1.5; }); pdf.color([0,0,0]);
+  const ent=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5); let y=60;
+  ent.forEach((l,i)=>{ const sz=i===ent.length-1?7.6:6.6; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>325){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
+    out.forEach(t=>{ pdf.color(N); pdf.text(62,y,t,sz,true); y+=7.6; }); y+=1; }); pdf.color([0,0,0]);
   const LG=logoLire(); if(LG) logoPoser(pdf,LG,W/2-26,52,52,52);
   armPoser(pdf,W-130,50,40,37); pdf.color(N); pdf.text(W-130,98,"BURKINA FASO",9.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-130,108,"La Patrie ou la Mort, nous Vaincrons",6.6,"i","center"); pdf.color([0,0,0]);
   /* titre */
   pdf.color(N); pdf.text(W/2,150,"ATTESTATION DE FÉLICITATIONS",29,true,"center");
-  const tw0=tw("ATTESTATION DE FÉLICITATIONS",29,true); pdf.box(W/2-tw0/2,158,tw0,1.2,G.c);
+  const tw0=tw("ATTESTATION DE FÉLICITATIONS",29,true); pdf.box(W/2-tw0/2,158,tw0/2-16,1.2,G.c); pdf.box(W/2+16,158,tw0/2-16,1.2,G.c); cpxEtoile(pdf,W/2,158.6,6.5,G.c); O.losange(W/2-tw0/2,158.6,3.2,G.c); O.losange(W/2+tw0/2,158.6,3.2,G.c);
   /* ruban du rang */
   const rb=G.t+(a.exaequo?" (EX ÆQUO)":""), rw=tw(rb,11,true)+60; pdf.box(W/2-rw/2,168,rw,20,G.c); O.losange(W/2-rw/2,178,10,G.c); O.losange(W/2+rw/2,178,10,G.c);
   pdf.color([1,1,1]); pdf.text(W/2,182,rb,11,true,"center");
@@ -14041,6 +14076,7 @@ function attPage(pdf,a){ const G=ATT_RG[a.rang]||ATT_RG[1], N=[0.059,0.153,0.306
   poserSig(pdf,sx,398,150,78);
   const d=(E.decl&&E.decl.d)||{}; if(d.nom){ pdf.color(N); pdf.text(sx,494,camarade(String(d.nom)),11,true,"center"); }
   pdf.color([0.4,0.4,0.4]); pdf.text(W/2,H-50,"N° "+a.num,7,false,"center"); pdf.color([0,0,0]);
+  attMarque(pdf,W-56,H-72,N,18);
 }
 /* photo recadrée au format du cadre (centrée) */
 function attPhoto(pdf,im,x,y,w,h){ const r=im.pw/im.ph, R=w/h; let iw=w, ih=h, ix=x, iy=y;
@@ -14051,16 +14087,18 @@ function attAffiche(pdf,cl,periode,annuel,L){ const N=[0.059,0.153,0.306], O=att
   const OR=ATT_RG[1];
   pdf.box(14,14,W-28,H-28,N); pdf.box(18,18,W-36,H-36,[1,1,1]); pdf.box(24,24,W-48,H-48,OR.c); pdf.box(27,27,W-54,H-54,[1,1,1]);
   for(let k=0;k<3;k++){ O.vague(34,W-34,34+k,2.5,18,OR.c,0.3,k*1.3); O.vague(34,W-34,H-34-k,2.5,18,OR.c,0.3,k*1.3); }
+  attFiligrane(pdf,38,38,W-76,H-76,OR,[W/2,700,130]);
   [[27,27],[W-27,27],[27,H-27],[W-27,H-27]].forEach(([x,y])=>{ O.losange(x,y,8,OR.c); O.losange(x,y,4,N); });
   /* en-tête */
-  const ent=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5); let y=58;
-  ent.forEach((l,i)=>{ const sz=i===ent.length-1?8:6.8; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>210){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
-    out.forEach(t=>{ pdf.color(N); pdf.text(46,y,t,sz,true); y+=8.6; }); y+=1; });
+  const ent=(S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5); let y=54;
+  ent.forEach((l,i)=>{ const sz=i===ent.length-1?7.2:6.2; let cur=""; const out=[]; fixOubri(l).split(/\s+/).forEach(w=>{ if(cur&&tw(cur+" "+w,sz,true)>225){ out.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); if(cur) out.push(cur);
+    out.forEach(t=>{ pdf.color(N); pdf.text(46,y,t,sz,true); y+=7.4; }); y+=0.8; });
   armPoser(pdf,W-100,44,36,33); pdf.color(N); pdf.text(W-100,88,"BURKINA FASO",8.5,true,"center"); pdf.color([0.3,0.3,0.3]); pdf.text(W-100,97,"La Patrie ou la Mort, nous Vaincrons",5.8,"i","center");
   const LG=logoLire(); if(LG) logoPoser(pdf,LG,W/2-22,44,44,44);
   /* titre */
   pdf.box(40,118,W-80,46,N); pdf.color([1,1,1]); pdf.text(W/2,148,"NOS MEILLEURS ÉLÈVES",25,true,"center");
   pdf.box(W/2-120,168,240,22,OR.c); pdf.text(W/2,183,"Classe de "+cl+"  •  "+(annuel?"Année scolaire "+S.doc.annee:periode+" "+S.doc.annee),10.5,true,"center"); pdf.color([0,0,0]);
+  if(L.some(x=>x.rang===1)){ cpxEtoile(pdf,W/2-26,210,6,OR.c); cpxEtoile(pdf,W/2,204,8.5,OR.c); cpxEtoile(pdf,W/2+26,210,6,OR.c); }
   /* podium : 2e à gauche, 1er au centre (plus haut), 3e à droite */
   const pl=[{r:2,cx:W/2-170,top:300,pw:112,ph:140,base:520},{r:1,cx:W/2,top:226,pw:142,ph:178,base:520},{r:3,cx:W/2+170,top:322,pw:104,ph:130,base:520}];
   const sol=598;
@@ -14086,7 +14124,8 @@ function attAffiche(pdf,cl,periode,annuel,L){ const N=[0.059,0.153,0.306], O=att
   /* signature du chef */
   const sx=W-140, chef=camarade("Le "+chefTitre()); pdf.color([0.2,0.2,0.2]); pdf.text(sx,sol+100,(S.doc.lieu||"")+", le "+dateFR(),9,false,"center");
   pdf.color(N); pdf.text(sx,sol+113,chef,9.5,true,"center"); poserSig(pdf,sx,sol+118,110,52);
-  const d=(E.decl&&E.decl.d)||{}; if(d.nom){ pdf.text(sx,sol+182,camarade(String(d.nom)),9,true,"center"); } pdf.color([0,0,0]); }
+  const d=(E.decl&&E.decl.d)||{}; if(d.nom){ pdf.text(sx,sol+182,camarade(String(d.nom)),9,true,"center"); } pdf.color([0,0,0]);
+  attMarque(pdf,W-46,H-60,N,15); }
 function attAffichePdf(cl,periode,annuel,L){ const pdf=PDF(); pdf.sansQR=1; attAffiche(pdf,cl,periode,annuel,L); try{ pdf._qr=0; sgPoserQR(pdf,"Affiche des meilleurs élèves – "+cl+" – "+(annuel?"Année "+S.doc.annee:periode)); }catch(e){}
   /* A3 : la même mise en page agrandie (×√2) : la page A4 devient une page A3 nette */
   try{ const c=pdf.cur_(), k=Math.SQRT2; c.unshift("q "+k.toFixed(5)+" 0 0 "+k.toFixed(5)+" 0 0 cm"); c.push("Q"); c.W=841.89; c.H=1190.55; }catch(e){}
@@ -14144,16 +14183,47 @@ async function attTirer(r,quoi,msg){ try{ const L=await attListe(r); if(!L.lengt
     await telecharger(nm,bl,null,quoi==="aff"?"✓ Affiche A3 prête : faites-la tirer en A3 et collez-la en classe.":"✓ Attestations A4 prêtes à imprimer.");
     msg(quoi==="aff"?"✓ Affiche A3 enregistrée (Téléchargements).":"✓ "+L.length+" attestation(s) enregistrée(s) (Téléchargements).",true); }
   catch(e){ msg("Le document n’a pas pu être créé."); } }
+/* Y3K13 : la vie scolaire prépare (photos), puis ENVOIE au chef d’établissement ; c’est le chef qui tire, avec son cachet, sa signature et le QR officiel (règle Y3K9).
+   Envoi par Internet (comme les classes des PP), WhatsApp en secours. Rien n’est effacé : chaque envoi reçu est gardé (les 10 derniers par classe) ; une photo déjà présente chez le chef n’est jamais remplacée. */
+function attChef(){ try{ return (E.comptes||[]).find(c=>!c.off&&c.roles&&c.roles.admin&&!c.concepteur&&telWa(c.tel))||null; }catch(e){ return null; } }
+function attDemL(){ E.attDem=E.attDem||{}; return E.attDem; }
+async function attEnvoyerChef(r,msg){ try{ const ch=attChef(); if(!ch){ msg("Le numéro du Chef d’établissement n’est pas encore enregistré dans KOASKOL : l’administration doit l’ajouter."); return false; }
+    const o={app:"atd",etab:etab(),an:S.doc.annee||"",cl:r.cl,per:r.per,de:(CPT&&CPT.nom)||"",L:(r.L||[]).map(x=>({nom:x.nom,rang:x.rang,moy:x.moy})),t:Date.now()};
+    const P={}; let tot=0; for(const x of (r.L||[])){ try{ const p=await idbGet("csp:"+attPhK(r.cl,x.nom)); if(p&&p.b&&tot+p.b.length<1500000){ P[x.nom]={b:p.b,pw:p.pw||300,ph:p.ph||400}; tot+=p.b.length; } }catch(e){} }
+    const k=r.cl+"|"+r.per; E.attEnvChef=E.attEnvChef||{};
+    let big=""; if(Object.keys(P).length) big=srvBigMettre("atd-"+hcode(k)+"-"+o.t,{ph:P})||"";
+    if(srvEnvoyerTel(ch.tel,"#atd="+lzC(JSON.stringify(o)),big)){ E.attEnvChef[k]=dateFR(); saveE(); msg("✓ Envoyé au Chef d’établissement ("+ch.nom+")"+(big?" avec les photos":"")+". C’est lui qui tire les attestations et l’affiche, avec son cachet, sa signature et le QR officiel. Sans réseau, l’envoi part tout seul dès qu’il y en a.",true); return true; }
+    /* sans Internet dans KOASKOL : WhatsApp en secours (le chef a déjà les notes validées : il retrouve la classe dans « 🏅 Attestations ») */
+    const t2="🏅 Attestations de félicitations – "+r.cl+" – "+attPerTxt(r.per)+"\n\nCamarade "+ch.nom+", la vie scolaire a préparé les attestations et l’affiche des 3 premiers ("+(r.L||[]).map(x=>x.nom).join(", ")+"). Merci de les tirer dans KOASKOL : Administration → 🏅 Attestations et affiches des 3 premiers (elles seront signées avec votre cachet et le QR officiel).";
+    window.open(lienWa(ch.tel,t2),"_blank"); E.attEnvChef[k]=dateFR(); saveE(); msg("WhatsApp s’ouvre : touchez Envoyer. (Les photos ne partent que par Internet.)",true); return true; }
+  catch(e){ msg("L’envoi n’a pas pu être préparé."); return false; } }
+/* chez le chef : réception (seulement si l’envoi vient d’un compte « Vie scolaire » de l’établissement) */
+async function attDemRecu(o){ try{ if(!E||!E.comptes) return; const t=o.de&&telWa(o.de.t); const vs=t&&E.comptes.find(c=>!c.off&&c.roles&&c.roles.vs&&telWa(c.tel)===t); if(!vs) return;
+    const x=lzJ(String(o.txt||"").slice(5)); if(!x||x.app!=="atd"||!x.cl||!x.per) return;
+    const R=attDemL(), k=x.cl+"|"+x.per; R[k]=Array.isArray(R[k])?R[k]:[]; if(R[k].some(y=>y.t===x.t)) return;
+    R[k].unshift({cl:x.cl,per:x.per,de:String(x.de||vs.nom),t:x.t||Date.now(),d:dateFR(),L:(x.L||[]).slice(0,30)}); R[k]=R[k].slice(0,10); saveE();
+    let ph=null; try{ ph=o.big?JSON.parse(o.big).ph:null; }catch(e){}
+    if(ph) for(const nom of Object.keys(ph)){ const p=ph[nom]; if(!p||!p.b) continue; const kk="csp:"+attPhK(x.cl,nom); let ex=null; try{ ex=await idbGet(kk); }catch(e){} if(!ex) await idbSet(kk,{b:p.b,pw:p.pw||300,ph:p.ph||400}); }
+    try{ toastK("🏅 La vie scolaire ("+String(x.de||vs.nom)+") vous a envoyé les attestations de la "+x.cl+" ("+attPerTxt(x.per)+") : tirez-les dans « 🏅 Attestations et affiches des 3 premiers »."); }catch(e){} }catch(e){} }
+/* chez le chef : le coin des documents envoyés par la vie scolaire */
+function attDemBandeau(w,per){ try{ const D=Object.values(attDemL()).map(a=>Array.isArray(a)?a[0]:null).filter(x=>x&&x.per===per); if(!D.length) return;
+    const d=cvEl("div"); d.style.cssText="border:1.5px solid #0C447C;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:.86rem";
+    const h=cvEl("b",{textContent:"📥 Envoyé par la vie scolaire – "+attPerTxt(per)}); d.appendChild(h);
+    D.sort((a,b)=>String(a.cl).localeCompare(String(b.cl),"fr",{numeric:true})).forEach(x=>{ const f=E.attFait&&E.attFait[x.cl+"|"+x.per+"|att"], a=E.attFait&&E.attFait[x.cl+"|"+x.per+"|aff"];
+      d.appendChild(cvEl("div",{textContent:"• "+x.cl+" – reçu le "+x.d+" ("+x.de+") – "+(f?"✓ attestations tirées le "+f:"attestations à tirer")+(a?" · ✓ affiche tirée":" · affiche à tirer")})); });
+    w.appendChild(d); }catch(e){} }
+function attDemAFaire(){ try{ let n=0; Object.values(attDemL()).forEach(a=>{ const x=Array.isArray(a)?a[0]:null; if(x&&!(E.attFait&&E.attFait[x.cl+"|"+x.per+"|att"])) n++; }); return n; }catch(e){ return 0; } }
 /* combien de classes prêtes dont les documents ne sont pas encore tirés */
-function attAFaire(){ try{ let n=0; ATT_PER.forEach(per=>attClasses(per).forEach(r=>{ if(r.valide&&r.L.length&&!(E.attFait&&E.attFait[r.cl+"|"+r.per+"|att"])) n++; })); return n; }catch(e){ return 0; } }
+function attAFaire(){ try{ let n=0; ATT_PER.forEach(per=>attClasses(per).forEach(r=>{ if(r.valide&&r.L.length&&!(S.mode!=="admin"?(E.attEnvChef&&E.attEnvChef[r.cl+"|"+r.per]):(E.attFait&&E.attFait[r.cl+"|"+r.per+"|att"]))) n++; })); return n; }catch(e){ return 0; } }
 /* ---------- écran ---------- */
 let ATT_V="";
 function attVue(){ if(S.mode==="admin") attPousser(); const {z}=cscoOv("🏅 Attestations et affiches des 3 premiers");
   const P=ATT_PER.map(p=>[p,attClasses(p)]); if(!ATT_V){ const pr=P.filter(([p,L])=>L.some(r=>r.valide)); ATT_V=pr.length?pr[pr.length-1][0]:(S.trimestre||ATT_PER[0]); }
   const w=cvEl("div"); z.appendChild(w);
   const re=()=>{ w.innerHTML="";
-    cvP(w,S.mode==="admin"?"Dès qu’une classe est validée par le PP, ses 3 premiers apparaissent ici. Les attestations (A4) et l’affiche de la classe (A3) se signent toutes seules avec votre cachet, votre signature et le QR.":"Les classes validées que le chef d’établissement a reçues arrivent ici. Les documents tirés ici n’ont pas la signature du chef : laissez-le signer à la main (ou signez « Pour le Chef d’établissement »).","color:inherit;font-size:.9rem");
+    cvP(w,S.mode==="admin"?"Dès qu’une classe est validée par le PP, ses 3 premiers apparaissent ici. Les attestations (A4) et l’affiche de la classe (A3) se signent toutes seules avec votre cachet, votre signature et le QR. Les classes que la vie scolaire vous envoie sont marquées 📥.":"Les classes validées arrivent ici. Ajoutez les photos, puis touchez « 📤 Envoyer au Chef d’établissement » : c’est lui qui tire les attestations (A4) et l’affiche (A3), avec son cachet, sa signature et le QR officiel.","color:inherit;font-size:.9rem");
     const ch=cvEl("div"); ch.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"; ATT_PER.forEach(p=>{ const b=cvEl("button",{className:"btn"+(p===ATT_V?"":" alt"),textContent:attPerTxt(p)}); b.style.cssText="flex:1;min-width:120px;padding:6px;margin:0"; b.onclick=()=>{ ATT_V=p; re(); }; ch.appendChild(b); }); w.appendChild(ch);
+    if(S.mode==="admin") attDemBandeau(w,ATT_V);
     const L=attClasses(ATT_V); if(!L.length){ cvP(w,"Aucune classe pour cette période.","color:#8a5a00"); return; }
     cvP(w,"Moyennes minimales : 6e et 5e : 15 · 4e : 14 · 3e : 12 · 2nde et 1re : 13 · Terminale : 12.","font-size:.8rem;color:#555");
     L.forEach(r=>{ const c=cvEl("div",{className:"card"}); c.style.cssText="padding:10px 12px;margin:8px 0;border:1px solid var(--line)";
@@ -14170,6 +14240,11 @@ function attVue(){ if(S.mode==="admin") attPousser(); const {z}=cscoOv("🏅 Att
       if(r.valide){ const bx=cvEl("div"); bx.style.cssText="display:flex;gap:6px;margin-top:6px";
         const b1=cvEl("button",{className:"btn",textContent:"📄 Attestations (A4)"+(E.attFait&&E.attFait[r.cl+"|"+r.per+"|att"]?" ✓":"")}); b1.style.cssText="flex:1;margin:0"; b1.onclick=()=>{ msg("⏳ Préparation…",true); attTirer(r,"att",msg).then(()=>re()); };
         const b2=cvEl("button",{className:"btn",textContent:"🖼️ Affiche (A3)"+(E.attFait&&E.attFait[r.cl+"|"+r.per+"|aff"]?" ✓":"")}); b2.style.cssText="flex:1;margin:0"; b2.onclick=()=>{ msg("⏳ Préparation…",true); attTirer(r,"aff",msg).then(()=>re()); };
+        if(S.mode!=="admin"){ b1.textContent="📄 Exemplaire de travail (A4)"; b2.textContent="🖼️ Exemplaire de travail (A3)"; b1.className="btn alt"; b2.className="btn alt";
+          const ev=E.attEnvChef&&E.attEnvChef[r.cl+"|"+r.per]; const b0=cvEl("button",{className:"btn",textContent:"📤 Envoyer au Chef d’établissement"+(ev?" ✓ (envoyé le "+ev+")":"")}); b0.style.cssText="width:100%;margin:6px 0 0";
+          b0.onclick=()=>{ msg("⏳ Envoi…",true); attEnvoyerChef(r,msg).then(ok=>{ if(ok) b0.textContent="📤 Envoyer au Chef d’établissement ✓ (envoyé le "+dateFR()+")"; }); }; c.appendChild(b0);
+          const nt=cvEl("div",{textContent:"Ou tirer ici un exemplaire de travail, sans la signature du chef (au scan, son QR dira « document de travail, non officiel ») :"}); nt.style.cssText="font-size:.78rem;color:#555;margin:6px 0 0"; c.appendChild(nt); }
+        else { const dm=(attDemL()[r.cl+"|"+r.per]||[])[0]; if(dm){ const dl=cvEl("div",{textContent:"📥 Envoyée par la vie scolaire ("+dm.de+") le "+dm.d+" : à tirer ici, avec votre cachet, votre signature et le QR officiel."}); dl.style.cssText="font-size:.85rem;color:#0C447C;margin:4px 0 0;font-weight:600"; c.appendChild(dl); } }
         bx.append(b1,b2); c.appendChild(bx); }
       c.appendChild(mz); w.appendChild(c); }); };
   re(); }
@@ -14209,7 +14284,7 @@ function dpMeilVue(){ const {z}=cscoOv("🏅 Meilleurs élèves de la province")
   re(); }
 /* ---------- accès, SOS, réception ---------- */
 (function(){ try{
-  const tA={k:"att",ic:"🏅",t:"Attestations et affiches des 3 premiers",get s(){ const n=attAFaire(); return n?"🔔 "+n+" classe(s) prête(s) : attestations A4 et affiche A3 à tirer":"Attestations de félicitations (A4) et affiche de la classe (A3), signées et protégées par QR"; }};
+  const tA={k:"att",ic:"🏅",t:"Attestations et affiches des 3 premiers",get s(){ const n=attAFaire(); const vs=S.mode!=="admin", m=vs?0:attDemAFaire(); return m?"📥 "+m+" classe(s) envoyée(s) par la vie scolaire : attestations et affiche à tirer":n?"🔔 "+n+" classe(s) prête(s) : "+(vs?"à envoyer au Chef d’établissement":"attestations A4 et affiche A3 à tirer"):(vs?"Préparées ici, puis envoyées au Chef d’établissement qui les tire et les signe (QR officiel)":"Attestations de félicitations (A4) et affiche de la classe (A3), signées et protégées par QR"); }};
   ["admin","vs"].forEach(m=>{ const A=TACHES[m]; if(!A||A.some(x=>x&&x.k==="att")) return; const i=A.findIndex(x=>x&&(x.k==="docs"||x.k==="reg")); A.splice(i>=0?i+1:A.length,0,tA); });
   const ot=ouvrirTache; ouvrirTache=function(t){ if(t&&t.k==="att"){ attVue(); return; } return ot.apply(this,arguments); };
   const tD={k:"dpmeil",ic:"🏅",t:"Meilleurs élèves de la province",s:"Les 3 meilleurs, toutes classes confondues · lettre de félicitations prête, signée"};
@@ -16042,14 +16117,14 @@ function kcLogo(pdf,x,y,s,pale){ const {R,P}=cpxOps(pdf), Q=(u,v)=>P(x+u*s,y+v*s
   R("1 J 1 j "+kcC(B,"RG")+" "+(s*0.1).toFixed(2)+" w "+Q(0.36,0.36)+" m "+Q(0.36,0.92)+" l S "+Q(0.68,0.36)+" m "+Q(0.4,0.64)+" l "+Q(0.7,0.92)+" l S");
   R(kcC(O,"RG")+" "+(s*0.08).toFixed(2)+" w "+Q(0.55,0.86)+" m "+Q(0.66,0.98)+" l "+Q(0.9,0.68)+" l S 0 J 0 j 0 0 0 RG");
   cpxEtoile(pdf,x+0.5*s,y+0.22*s,s*0.075,O); }
-function kcMarque(pdf,xr,y,col,s){ s=s||9.5; const fs=s*0.55, t="KOASKOL", /* Y3K3 : logo KOASAFANDE gardé, texte KOASKOL */ w=tw(t,fs,true); kcLogo(pdf,xr-w-2-s,y,s); cpxTxt(pdf,xr,y+s*0.82,t,fs,true,col||KC.nv,"right"); }
+function kcMarque(pdf,xr,y,col,s){ s=s||9.5; const fs=s*0.55, t="KOASKOL", /* Y3K3 : logo KOASAFANDE gardé, texte KOASKOL */ w=tw(t,fs,true); attLogoK(pdf,xr-w-2-s*0.86,y-s*0.08,s*0.86); cpxTxt(pdf,xr,y+s*0.82,t,fs,true,col||KC.nv,"right"); }
 function kcLignes(t,sz,b,max){ const L=[]; let c=""; String(t||"").split(/\s+/).filter(Boolean).forEach(m=>{ const z=c?c+" "+m:m; if(!c||tw(z,sz,b)<=max) c=z; else { L.push(c); c=m; } }); if(c) L.push(c); return L; }
 function kcMinTxt(pdf,cx,y,t,max,col,sz,nmax){ const L=kcLignes(t,sz,true,max).slice(0,nmax||2); L.forEach((l,i)=>cpxTxt(pdf,cx,y+i*(sz+1.3),l,sz,true,col,"center",max)); return L.length; }
 /* fond de sécurité imprimable : dégradé, guilloché, rosace, micro-texte KOASAFANDE, filigrane du logo au centre de la rosace */
 function kcFond(pdf,x,y,W,H,a,b,col,ro){ const {R}=cpxOps(pdf); R("q "+kcRRp(pdf,x,y,W,H,7)+" W n");
   const n=48; for(let i=0;i<n;i++){ const t=i/(n-1); pdf.box(x,y+i*H/n,W,H/n+0.6,a.map((v,j)=>(v+(b[j]-v)*t)/255)); }
   cpxGuil(pdf,x,y,W,H,col,0.86); for(let k=0;k<6;k++) cpxMicro(pdf,x+2,y+H*(k+0.6)/6,W-4,cpxMix(col,0.84),"KOASAFANDE · ");
-  kcRosace(pdf,ro[0],ro[1],ro[2],cpxMix(col,0.8)); kcLogo(pdf,ro[0]-ro[2]*0.3,ro[1]-ro[2]*0.36,ro[2]*0.6,1); }
+  kcRosace(pdf,ro[0],ro[1],ro[2],cpxMix(col,0.8)); attLogoK(pdf,ro[0]-ro[2]*0.3,ro[1]-ro[2]*0.36,ro[2]*0.6,0.86); }
 function kcFin(pdf,x,y,W,H){ cpxOps(pdf).R("Q"); kcRR(pdf,x,y,W,H,7,null,KC.or,0.9); }
 function kcReperes(pdf,x,y,W,H){ const {R}=cpxOps(pdf); R("0.55 0.55 0.55 RG"); const L=5,o=1.5; [[x,y,-1,-1],[x+W,y,1,-1],[x,y+H,-1,1],[x+W,y+H,1,1]].forEach(([a,b,sx,sy])=>{ pdf.line(a+sx*o,b,a+sx*(o+L),b,0.3); pdf.line(a,b+sy*o,a,b+sy*(o+L),0.3); }); R("0 0 0 RG"); }
 function kcQR(pdf,x,y,S,url){ pdf.box(x,y,S,S,[1,1,1]); if(!url){ cpxTxt(pdf,x+S/2,y+S/2-3,"QR à signer",6.5,true,[0.7,0,0],"center"); cpxTxt(pdf,x+S/2,y+S/2+5,"(appareil sans clé de signature)",4.4,false,[0.45,0.45,0.45],"center"); return false; }
