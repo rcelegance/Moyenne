@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 13/12/2026 (Y3)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 15/12/2026 (Y3K9)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -1381,7 +1381,7 @@ function renderEleves(){
     const mo=document.createElement("button"); mo.className="btn alt more"; mo.textContent="✏️"; mo.setAttribute("aria-label","Corriger "+e.nom);
     const x=document.createElement("button"); x.className="x"; x.textContent="✕"; x.setAttribute("aria-label","Retirer "+e.nom);
     x.onclick=()=>{ if(confirm("Retirer "+e.nom+" et ses notes ?")){ S.eleves.splice(i,1); save(); renderEleves(); } }; x.hidden=!adm;
-    d.append(n,sx,mo,x); l.appendChild(d);
+    d.append(n,sx,mo,x); if(adm) kcsBouton(d,n,e); l.appendChild(d);
     const ex=document.createElement("div"); ex.className="ext"; ex.hidden=openExt!==e.id;
     const nl=document.createElement("label"); nl.textContent="Nom et prénoms (corriger)"; const ni=document.createElement("input"); ni.value=e.nom; ni.id="nom-"+e.id; ni.style.width="100%";
     ni.onchange=()=>{ const v=ni.value.replace(/\s+/g," ").trim(); if(!v){ ni.value=e.nom; return; } if(S.eleves.some(y=>y!==e&&norm(y.nom)===norm(v))){ alert("Un autre élève porte déjà ce nom."); ni.value=e.nom; return; }
@@ -1813,9 +1813,9 @@ let RECHARGE=false; function lireLien(){ if(RECHARGE) return true; const h=locat
     try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>grpEcran(o),200); return true; }
   if(h==="#ec"){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(ecEntrer,200); return true; }
   if(/^#ecj=/.test(h)){ const p0=h.slice(5); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>ecJumRecu(p0),200); return true; }
-  if(/^#vp=/.test(h)){ const p0=h.slice(4); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const r=vpStocker(p0); if(!r){ alert("❌ Ce QR de texte est abîmé ou incomplet."); return; } vpVoir(r.id); },150); return true; }
-  if(/^#vc=/.test(h)){ const p0=vcVersV1(h.slice(4)); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>sgVerifierLien(p0||"x"),150); return true; }
-  if(/^#vd=/.test(h)){ const p0=h.slice(4); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>sgVerifierLien(p0),150); return true; }
+  if(/^#vp=/.test(h)){ const p0=h.slice(4); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const r=vpStocker(p0); if(!r){ alert("❌ Ce QR de texte est abîmé ou incomplet."); return; } vpVoir(r.id,"lien"); },150); return true; }
+  if(/^#vc=/.test(h)){ const p0=vcVersV1(h.slice(4)); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const vks=/(^|[?&])src=koasafande(&|$)/.test(location.search); setTimeout(()=>sgVerifierLien(p0||"x",vks?"":"lien"),150); return true; }
+  if(/^#vd=/.test(h)){ const p0=h.slice(4); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const vks=/(^|[?&])src=koasafande(&|$)/.test(location.search); setTimeout(()=>sgVerifierLien(p0,vks?"":"lien"),150); return true; }
   if(/^#crt=/.test(h)){ const p0=decodeURIComponent(h.slice(5)); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const ok=crtRecu(p0); alert(ok?"✓ Certification installée : vos documents sont désormais signés.":"Cette certification ne correspond à aucune clé de ce téléphone. Ouvrez-la sur le bon téléphone, après être entré dans votre espace."); try{ sgBanniere(); }catch(e){} },400); return true; }
   if(/^#cpd=/.test(h)){ let p0=h.slice(5); try{ p0=decodeURIComponent(p0); }catch(e){} try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>{ const ok=cpxRecu(lzJ(p0)); alert(ok?"🪪 Demande de carte professionnelle reçue.\n\nOuvrez « Cartes professionnelles » pour la valider.":"Demande de carte incomplète : demandez à l’agent de la renvoyer."); },400); return false; }
   const mlx=h.match(/^#(dlj|dcq|dca|dcn|dlq|psk)=([A-Za-z0-9_-]+)/); if(mlx){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const o=b64d(mlx[2]); try{ if(o&&o.bx&&mlx[1]!=="dlq") srvApprendre(o); }catch(e){} setTimeout(()=>lxvLien(mlx[1],o,false),350); return false; }
@@ -2591,8 +2591,17 @@ function sgMesCles(){ const L=[]; try{ Object.keys(localStorage).filter(k=>k.sta
 /* certificats : "C1." + données + "." + signature de l’émetteur */
 function sgCertFaire(K,sub){ const pl={k:sub.k,x:sub.x,y:sub.y,r:sub.r,n:sub.n,s:sub.s,p:sub.p||"",g:sub.g||"",f:sub.f||"",i:K.kid,d:new Date().toISOString().slice(0,10)}; const t="C1."+sgB64(sgU8(JSON.stringify(pl))); return t+"."+sgSigner(K,t); }
 function sgCertLire(c){ const m=String(c||"").match(/^(C1\.[A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) return null; try{ return {t:m[1],sig:m[2],pl:JSON.parse(new TextDecoder().decode(sgUnB64(m[1].slice(3))))}; }catch(e){ return null; } }
-function sgDroit(I,S){ if(!I) return S.r==="conc"; if(I.r==="conc") return ["chef","dir","drh","staff"].includes(S.r); if(I.r==="chef") return S.r==="staff"&&S.s===I.s; if(I.r==="dir") return (S.r==="staff"||S.r==="drh")&&S.s===I.s;
-  if(I.r==="drh") return (S.r==="chef"&&nrmA(S.p)===nrmA(I.p))||(S.r==="staff"&&S.s===I.s); return false; }
+function sgDroit(I,S){ if(!I) return S.r==="conc"; if(I.r==="conc") return ["chef","dir","drh","staff"].includes(S.r); if(I.r==="chef") return S.r==="staff"&&sgMemeEtab(S.s,I.s); if(I.r==="dir") return (S.r==="staff"||S.r==="drh")&&sgMemeEtab(S.s,I.s);
+  if(I.r==="drh") return (S.r==="chef"&&nrmA(S.p)===nrmA(I.p))||(S.r==="staff"&&sgMemeEtab(S.s,I.s)); return false; }
+/* Y3K4 : même établissement même si l’écriture diffère (majuscules, accents, espaces, points) ; jamais plus strict qu’avant */
+function sgMemeEtab(a,b){ if(a===b) return true; const n=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""); return !!n(a)&&n(a)===n(b); }
+/* Y3K4 : certificats déjà présents sur CE téléphone (ma clé, ceux que j’ai donnés, ceux reçus par le concepteur) : chacun reste vérifié jusqu’à la racine */
+function sgLocaux(kid){ const L=[]; const add=c=>{ try{ const z=sgCertLire(c); if(z&&z.pl.k===kid&&!L.includes(c)) L.push(c); }catch(e){} };
+  try{ sgMesCles().forEach(x=>{ if(x.K&&x.K.kid===kid&&x.K.cert) add(x.K.cert); }); }catch(e){}
+  try{ JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]").forEach(o=>{ if(o&&o.k===kid&&o.c) add(o.c); }); }catch(e){}
+  try{ const A=JSON.parse(localStorage.getItem(PFX+"moy-rg-acc")||"null"); if(A&&A.c) Object.keys(A.c).forEach(add); }catch(e){}
+  return L; }
+function sgMienne(kid){ try{ return sgMesCles().find(x=>x.K&&x.K.kid===kid&&x.K.x&&x.K.y)||null; }catch(e){ return null; } }
 /* registre public (Firestore) : certs/{kid}/v/* et rev/{kid}/v/* */
 const SG_FS=()=>"https://firestore.googleapis.com/v1/projects/"+SRV.proj+"/databases/(default)/documents/";
 async function sgRegListe(col,kid){ const r=await fetch(SG_FS()+col+"/"+kid+"/v?pageSize=20&key="+SRV.key); if(r.status===404) return []; if(!r.ok) throw new Error("registre "+r.status); const j=await r.json(); return (j.documents||[]).map(d=>{ const f=d.fields||{}; return (f.c||f.r||{}).stringValue||""; }).filter(Boolean); }
@@ -2601,6 +2610,7 @@ const sgCache=()=>{ try{ return JSON.parse(localStorage.getItem("moy-sgcache")||
 async function sgChaine(kid,prof){ prof=prof||0; if(prof>5) return {err:"chaîne trop longue"}; if(kid==="ROOT"){ const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB; return {ok:true,pl:{k:"ROOT",x:R0.x,y:R0.y,r:"root",n:"KOASKOL (concepteur)"}}; }
   const C=sgCache(); let L=C[kid]?[C[kid]]:[]; let net=true; if(!L.length){ try{ L=await sgRegListe("certs",kid); }catch(e){ net=false; } }
   if(!L.length){ try{ const G=await rgCharger(2); if(G&&G.c[kid]) L=G.c[kid].slice(); }catch(e){} } /* Firebase muet ou coupé : registre de secours (GitHub / copie du téléphone) */
+  for(const c of sgLocaux(kid)) if(!L.includes(c)) L.push(c); /* Y3K4 : certificats gardés sur ce téléphone */
   if(!L.length) return {err:net?"inconnu":"internet"};
   for(const c of L){ const z=sgCertLire(c); if(!z||z.pl.k!==kid) continue; const I=await sgChaine(z.pl.i,prof+1); if(!I.ok){ if(I.err==="internet") return I; continue; }
     if(!sgDroit(I.pl.r==="root"?null:I.pl,z.pl)) continue; if(!(await sgVerif(I.pl.x,I.pl.y,z.t,z.sig))) continue;
@@ -2689,7 +2699,10 @@ function vcEnc(b){ let n=1n; for(const v of b) n=(n<<8n)|BigInt(v); let s=""; wh
 function vcDec(s){ let n=0n; for(const ch of String(s).toUpperCase()){ const i=VC_A.indexOf(ch); if(i<0) return null; n=n*38n+BigInt(i); } const o=[]; while(n>0n){ o.unshift(Number(n&255n)); n>>=8n; } if(o[0]!==1) return null; return new Uint8Array(o.slice(1)); }
 
 /* lien de la carte : QR court (V2) ; si impossible, ancien format V1 */
-function sgCarteLien(data){ const cp=sgCompte(); if(!cp) return null; const K=sgCle(cp); if(!K) return null; if(ENVF) data="FORMATION – SANS VALEUR\n"+data; else if(ENVC) data="SPÉCIMEN – DÉMONSTRATION, SANS VALEUR\n"+data;
+/* Y3K4 : prévenir (avis sans OK) quand on produit un QR avec une signature pas encore certifiée, et relancer la certification / la publication */
+function sgAvisCert(cp,K){ try{ if(ENVF||ENVC||!K||(K.cert&&K.pub)) return; setTimeout(()=>{ try{ sgTour(); }catch(e){} },400); if(K.cert||window.__sgAvis===K.kid) return; window.__sgAvis=K.kid;
+  setTimeout(()=>{ try{ toastK("⚠️ Votre signature numérique n’est pas encore certifiée : au scan, ce QR sera dit « faux » tant que la certification n’est pas arrivée. "+(cp.r==="conc"?"Certifiez votre clé de concepteur (🔏 Signatures numériques).":cp.r==="chef"?"Le concepteur (ou la Direction provinciale) doit certifier votre téléphone.":"Le chef d’établissement (ou le Directeur) doit ouvrir KOASKOL avec Internet.")); }catch(e){} },300); }catch(e){} }
+function sgCarteLien(data){ const cp=sgCompte(); if(!cp) return null; const K=sgCle(cp); if(!K) return null; sgAvisCert(cp,K); if(ENVF) data="FORMATION – SANS VALEUR\n"+data; else if(ENVC) data="SPÉCIMEN – DÉMONSTRATION, SANS VALEUR\n"+data;
   const sig=sgSigner(K,K.kid+"|"+data), v1="https://rcelegance.github.io/Moyenne/#vd=V1."+K.kid+"."+sig+"."+lzC(data);
   try{ const p=vcPack(data), sb=sgUnB64(sig); if(!p||sb.length!==64) return v1; let b;
     if(K.kid==="ROOT"){ b=new Uint8Array(65+p.length); b[0]=3; b.set(sb,1); b.set(p,65); }
@@ -2773,13 +2786,15 @@ function vpBloc(data,P){ const z=vpSceauInfo(data); if(!z) return; try{ localSto
   if(st.ok){ P("✅ <b>TEXTE COMPLET VÉRIFIÉ</b> ("+z.n+" QR de texte + ce sceau). Comparez mot pour mot avec le papier :","color:#2E7D32;font-weight:700"); const d=P("","white-space:pre-wrap;background:#eef8f0;border:2px solid #2E7D32;border-radius:10px;padding:10px;font-size:.9rem"); d.textContent=st.texte; }
   else if(st.texte) P("❌ <b>TEXTE MODIFIÉ</b> : les QR de texte ne correspondent pas à ce sceau. Le papier a été changé.","color:#C2410C;font-weight:800");
   else P("📄 Ce document a aussi <b>"+z.n+" QR de texte</b> alignés en bas. Scannez-les (avec l’application : une seule photo de la bande suffit). Déjà lus : "+st.have+" / "+z.n+".","color:#13294b"); }
-function vpVoir(id){ const st=vpEtat(id); const v=document.createElement("div"); v.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:100001;display:flex;align-items:center;justify-content:center;padding:12px"; const b=document.createElement("div"); b.style.cssText="background:#fff;max-width:520px;width:100%;max-height:90vh;overflow:auto;border-radius:16px;padding:16px;border-top:6px solid #c9971f"; v.appendChild(b); document.body.appendChild(v);
+function vpVoir(id,src){ const st=vpEtat(id); const v=document.createElement("div"); v.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:100001;display:flex;align-items:center;justify-content:center;padding:12px"; const b=document.createElement("div"); b.style.cssText="background:#fff;max-width:520px;width:100%;max-height:90vh;overflow:auto;border-radius:16px;padding:16px;border-top:6px solid #c9971f"; v.appendChild(b); document.body.appendChild(v);
   const P=(h,st2)=>{ const e=document.createElement("p"); e.innerHTML=h; e.style.cssText="margin:8px 0;"+(st2||""); b.appendChild(e); return e; };
   P("<b style='color:#13294b;font-size:1.1rem'>🔎 Texte scellé du document</b>");
-  if(st.ok){ P("✅ <b>TEXTE COMPLET AUTHENTIQUE</b> : il correspond au sceau signé. Comparez mot pour mot avec le papier :","color:#2E7D32;font-weight:700"); const d=P("","white-space:pre-wrap;background:#eef8f0;border:2px solid #2E7D32;border-radius:10px;padding:10px;font-size:.9rem"); d.textContent=st.texte; }
-  else if(st.texte&&st.sc) P("❌ <b>TEXTE MODIFIÉ</b> : ces QR de texte ne correspondent pas au sceau signé.","color:#C2410C;font-weight:800");
+  if(st.ok&&st.sc&&st.sc.tv){ P(st.sc.tv,"color:#8a5a00;font-weight:700"); const d=P("","white-space:pre-wrap;background:#fff7e0;border:2px solid #c9971f;border-radius:10px;padding:10px;font-size:.9rem"); d.textContent=st.texte; }
+  else if(st.ok){ P("✅ <b>"+(src==="lien"?"CE TEXTE SEMBLE AUTHENTIQUE":"DOCUMENT AUTHENTIQUE (texte complet)")+"</b> : il correspond au sceau signé. Comparez mot pour mot avec le papier :","color:#2E7D32;font-weight:700"); const d=P("","white-space:pre-wrap;background:#eef8f0;border:2px solid #2E7D32;border-radius:10px;padding:10px;font-size:.9rem"); d.textContent=st.texte; }
+  else if(st.texte&&st.sc) P("❌ <b>DOCUMENT FALSIFIÉ</b> : ces QR de texte ne correspondent pas au sceau signé.","color:#C2410C;font-weight:800");
   else if(st.texte) P("📄 Tous les QR de texte sont lus. Scannez maintenant le <b>QR-sceau</b> (à côté de la signature) pour prouver qui a signé.","color:#13294b;font-weight:700");
   else P("📄 QR de texte lus : <b>"+st.have+" / "+(st.n||"?")+"</b>."+(st.manque.length?" Il manque : "+st.manque.join(", ")+".":"")+" Scannez les autres, puis le <b>QR-sceau</b> à côté de la signature.","color:#13294b");
+  if(src==="lien") P(KV_AVIS,"background:#fff7e0;border:2px solid #c9971f;border-radius:10px;padding:10px;font-size:.92rem;color:#13294b"); /* Y3K5 */
   const k=document.createElement("button"); k.className="btn gold"; k.textContent="Fermer"; k.style.cssText="display:block;width:100%;margin-top:12px"; k.onclick=()=>v.remove(); b.appendChild(k); }
 /* place les QR de texte, alignés, en bas de la dernière page (sinon sur une page « suite ») */
 function vpPoser(api,V){ const urls=V.u, qs=urls.map(u=>qrCarte(u)), nM=Math.max(...qs.map(q=>q.getModuleCount())), S=Math.ceil(nM*1.70), gap=10;
@@ -2808,28 +2823,45 @@ function kvAttente(txt){ kvCss(); return "<div class='kvV'><span class='kvScan'>
 function kvBouclier(col,signe){ const m=signe==="ok"?"<path d='M70 140 L106 178 L172 98' stroke='#fff' stroke-width='24' stroke-linecap='round' stroke-linejoin='round' fill='none'/>":signe==="ko"?"<path d='M80 94 L160 174 M160 94 L80 174' stroke='#fff' stroke-width='24' stroke-linecap='round'/>":"<path d='M120 84 V146' stroke='#fff' stroke-width='24' stroke-linecap='round'/><circle cx='120' cy='182' r='14' fill='#fff'/>";
   return "<svg class='kvPop' viewBox='0 0 240 280' width='104' height='121' aria-hidden='true'><path d='M120 8 L224 44 V128 C224 196 180 246 120 272 C60 246 16 196 16 128 V44 Z' fill='"+col+"'/><path d='M120 24 L210 55 V128 C210 188 172 232 120 255 C68 232 30 188 30 128 V55 Z' fill='#fff' opacity='.14'/>"+m+"</svg>"; }
 /* message existant (« ✅ TITRE : explication ») → grand verdict */
-function kvVerdict(msg,col){ kvCss(); const c=String(col||"").toLowerCase(); const signe=c==="#2E7D32"?"ok":c==="#C2410C"?"ko":"warn";
+function kvVerdict(msg,col){ kvCss(); const c=String(col||"").toLowerCase(); const signe=c==="#2e7d32"?"ok":c==="#c2410c"?"ko":"warn";
   let t=String(msg||"").replace(/^[^A-Za-zÀ-ÿ0-9«(]+/,""); let titre=t, corps=""; const k=t.search(/ : | – /); if(k>0&&k<70){ titre=t.slice(0,k); corps=t.slice(k+3); }
   corps=corps?corps.charAt(0).toUpperCase()+corps.slice(1):"";
   return "<div class='kvV'>"+kvBouclier(col,signe)+"<b class='t' style='color:"+col+"'>"+titre+"</b>"+(corps?"<p>"+corps+"</p>":"")+"</div>"; }
-async function sgVerifierLien(p){ const m=String(p).match(/^V1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_+$-]+)$/);
+/* Y3K5 : ouvert par un scanner simple → « semble authentique », adresse à contrôler, conseil d’utiliser nos applications (faux sites) */
+const KV_AVIS="🔒 <b>Attention aux faux sites</b> : l’adresse en haut de l’écran doit être <b>rcelegance.github.io/Moyenne</b>. Toute autre adresse est un faux site. Pour confirmer, scannez ce document avec l’application <b>KOASKOL</b> ou <b>KOASAFANDE</b>.";
+function kvSemble(t){ return String(t).replace(/^✅ DOCUMENT AUTHENTIQUE/,"✅ CE DOCUMENT SEMBLE AUTHENTIQUE").replace(/^✅ CARTE AUTHENTIQUE/,"✅ CETTE CARTE SEMBLE AUTHENTIQUE"); }
+/* ---------- Y3K9 : document de travail (sa demande du 15/12) ----------
+   Un document officiel (bulletin, relevé, procès-verbal, attestation, certificat, note de service, reçu d’argent…) signé SEULEMENT par un professeur
+   (ou la vie scolaire, ou l’intendance hors argent) ne sort plus « authentique » : signature juste, mais « document de travail, non officiel ».
+   Il fait foi seulement s’il est signé par le chef d’établissement ou l’administration (et, pour l’argent, aussi l’intendance / l’économe).
+   Les documents propres au professeur (fiches, cahier de texte, devoirs, suivis, cartes…) gardent leur verdict. Rien n’est changé dans les QR. */
+const KV_OFF_ARG=/^(RE[CÇ]U|SYNTH[EÈ]SE DES PAIEMENTS|LIVRE JOURNAL|PROJET DE BUDGET|RAPPORT FINANCIER|BILAN FINANCIER)/i;
+const KV_OFF_SCO=/^(BULLETIN|RELEV[EÉ] DES NOTES|PROC[EÈ]S-VERBAL|PV |ATTESTATION|CERTIFICAT|LETTRE DE F[EÉ]LICITATIONS|NOS MEILLEURS [EÉ]L[EÈ]VES|AFFICHE DES MEILLEURS|NOTE DE SERVICE|ORDRE DE MISSION|AUTORISATION D|TRANSMISSION D|NOTE DE TRANSMISSION|FICHE DE CLASSEMENT|TABLEAU D[’']HONNEUR|MOYENNE ANNUELLE ET PASSAGE|DEMANDE DE CONG[EÉ] DE MATERNIT|[EÉ]TAT NOMINATIF|RAPPORT DE RENTR[EÉ]E|REGISTRE DES DOCUMENTS)/i;
+const kvEsc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function kvTravail(data,pl){ try{ if(!pl||pl.r!=="staff") return null; const f=String(pl.f||"").trim(); if(!/^(Professeur|Professeur principal|Vie scolaire|Intendance)$/.test(f)) return null;
+    const L=String(data||"").split("\n").map(x=>x.trim()).filter(Boolean); let t=L[0]||""; if(/^(FORMATION|SPÉCIMEN)/i.test(t)) t=L[1]||"";
+    const arg=KV_OFF_ARG.test(t), sco=!arg&&KV_OFF_SCO.test(t); if(!arg&&!sco) return null; if(arg&&f==="Intendance") return null;
+    return "⚠️ DOCUMENT DE TRAVAIL"+(/^Professeur/.test(f)?" DU PROFESSEUR":"")+", NON OFFICIEL : la signature est juste et le contenu n’a pas été changé, mais ce document a été produit par "+kvEsc(pl.n)+" ("+kvEsc(f)+") pour son propre travail. Ce n’est pas le document officiel : seul le document signé par "+(arg?"l’économe (intendance) ou le chef d’établissement":"le chef d’établissement")+" fait foi."; }catch(e){ return null; } }
+function kvTravailVp(data,tv){ try{ const z=vpSceauInfo(data); if(!z) return; const o=JSON.parse(localStorage.getItem(vpKS(z.id))||"null")||{n:z.n,emp:z.emp}; o.tv=tv; localStorage.setItem(vpKS(z.id),JSON.stringify(o)); }catch(e){} }
+async function sgVerifierLien(p,src){ const lien=src==="lien"; const m=String(p).match(/^V1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_+$-]+)$/);
   const v=document.createElement("div"); v.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px"; const b=document.createElement("div"); b.style.cssText="background:#fff;max-width:520px;width:100%;max-height:90vh;overflow:auto;border-radius:16px;padding:16px;border-top:6px solid #c9971f;font-size:1rem"; v.appendChild(b); document.body.appendChild(v);
   const P=(h,st)=>{ const e=document.createElement("p"); e.innerHTML=h; e.style.cssText="margin:8px 0;"+(st||""); b.appendChild(e); return e; };
   b.appendChild(kvEntete()); const etat=P(kvAttente(),"margin:4px 0");
-  const fin=(t,col)=>{ etat.innerHTML=kvVerdict(t,col); etat.setAttribute("data-v",t); try{ navigator.vibrate&&navigator.vibrate(col==="#2E7D32"?60:[90,60,90]); }catch(e){} b.appendChild(kvPied()); b.insertBefore(etat,b.children[1]||null); const k=document.createElement("button"); k.className="btn gold"; k.textContent="Fermer"; k.style.cssText="display:block;width:100%;margin-top:12px"; k.onclick=()=>v.remove(); b.appendChild(k); };
-  if(!m) return fin("❌ Ce code n’est pas un document KOASKOL valide.","#C2410C");
-  let data=""; try{ data=lzD(m[3]); }catch(e){} if(!data) return fin("❌ Ce code est abîmé ou incomplet.","#C2410C");
+  const fin=(t,col)=>{ if(lien&&col==="#2E7D32") t=kvSemble(t); if(lien) P(KV_AVIS,"background:#fff7e0;border:2px solid #c9971f;border-radius:10px;padding:10px;font-size:.92rem;color:#13294b"); etat.innerHTML=kvVerdict(t,col); etat.setAttribute("data-v",t); try{ navigator.vibrate&&navigator.vibrate(col==="#2E7D32"?60:[90,60,90]); }catch(e){} b.appendChild(kvPied()); b.insertBefore(etat,b.children[1]||null); const k=document.createElement("button"); k.className="btn gold"; k.textContent="Fermer"; k.style.cssText="display:block;width:100%;margin-top:12px"; k.onclick=()=>v.remove(); b.appendChild(k); };
+  if(!m) return fin("❌ FAUX DOCUMENT : ce code n’est pas un document KOASKOL valide.","#C2410C");
+  let data=""; try{ data=lzD(m[3]); }catch(e){} if(!data) return fin("❌ QR ABÎMÉ OU INCOMPLET : il ne peut pas être vérifié. Rescannez le document ; s’il reste illisible, demandez un original à l’établissement.","#C2410C");
   const det=P("","white-space:pre-wrap;background:#f6f8fc;border-radius:10px;padding:10px;font-size:.92rem"); det.textContent=data;
   const C=await sgChaine(m[1]);
-  if(C.err==="internet") return fin("⚠️ Impossible de vérifier maintenant : il faut Internet la première fois pour ce signataire. Réessayez avec une connexion.","#8a5a00");
-  if(!C.ok&&/^SPÉCIMEN/.test(data)){ vpBloc(data,P); return fin("🟣 SPÉCIMEN DE DÉMONSTRATION : le QR se lit correctement, mais ce document n’a aucune valeur officielle.","#6a1b9a"); } if(!C.ok) return fin(/^FORMATION/.test(data)?"⚠️ Document de FORMATION (essai) : il n’a aucune valeur.":"❌ FAUX : le signataire n’est pas reconnu par KOASKOL.","#C2410C");
+  if(C.err==="internet") return fin("⚠️ VÉRIFICATION IMPOSSIBLE : il faut Internet la première fois pour ce signataire. Réessayez avec une connexion.","#8a5a00");
+  if(!C.ok&&/^SPÉCIMEN/.test(data)){ vpBloc(data,P); return fin("🟣 SPÉCIMEN : document de démonstration, le QR se lit correctement mais il n’a aucune valeur officielle.","#6a1b9a"); } if(!C.ok&&!/^FORMATION/.test(data)){ const moi=sgMienne(m[1]); if(moi&&await sgVerif(moi.K.x,moi.K.y,m[1]+"|"+data,m[2])) return fin(moi.K.cert?"⏳ SIGNATAIRE EN ATTENTE DE CERTIFICATION : signé par ce téléphone, le contenu est intact et votre certificat existe, mais celui de la personne qui vous a certifié n’est pas encore publié (elle doit ouvrir KOASKOL avec Internet). Sur un autre téléphone, ce document serait encore dit « faux ». Voir 🔏 Signatures numériques.":"⏳ SIGNATAIRE EN ATTENTE DE CERTIFICATION : signé par ce téléphone, le contenu est intact, mais la signature de ce téléphone n’est pas encore certifiée. Sur un autre téléphone, ce document serait dit « faux ». Voir 🔏 Signatures numériques.","#8a5a00"); } /* Y3K4 */
+  if(!C.ok) return fin(/^FORMATION/.test(data)?"🟣 FORMATION : document d’essai, il n’a aucune valeur.":"❌ FAUX DOCUMENT : le signataire n’est pas reconnu par KOASKOL.","#C2410C");
   const ok=await sgVerif(C.pl.x,C.pl.y,m[1]+"|"+data,m[2]);
-  if(!ok) return fin("❌ DOCUMENT MODIFIÉ OU FAUX : la signature ne correspond pas à ce contenu.","#C2410C");
+  if(!ok) return fin("❌ DOCUMENT FALSIFIÉ : le contenu a été changé après la signature.","#C2410C");
   P("Signé par : <b>"+dpEsc(C.pl.n)+"</b> – "+dpEsc(C.pl.f||"")+"<br>"+dpEsc(C.pl.s||"")+(C.pl.p?" ("+dpEsc(C.pl.p)+")":"")+"<br><small>Certifié par : "+dpEsc((C.parent&&C.parent.pl&&C.parent.pl.n)||"")+"</small>","font-size:.92rem");
-  if(C.rev&&C.fin) return fin("⚠️ Signature juste, mais "+dpEsc(C.pl.n)+" n’est plus en fonction depuis le "+dpEsc(C.rev)+" (passation). Un document daté d’avant reste valable ; daté d’après, il n’a pas de valeur.","#8a5a00");
-  if(C.rev) return fin("⚠️ Signature juste, mais la clé de ce téléphone a été déclarée perdue le "+dpEsc(C.rev)+". Demandez une confirmation à l’établissement.","#8a5a00");
-  if(/^FORMATION/.test(data)) return fin("⚠️ Document de FORMATION (essai) : il n’a aucune valeur.","#8a5a00");
-  vpBloc(data,P); { const cv=cpxVerifFin(data); if(cv) return fin(cv[0],cv[1]); } fin("✅ DOCUMENT AUTHENTIQUE : le contenu ci-dessous est bien celui qui a été signé.","#2E7D32"); }
+  if(C.rev&&C.fin) return fin("⚠️ SIGNATAIRE PLUS EN FONCTION : signature juste, mais "+dpEsc(C.pl.n)+" n’est plus en fonction depuis le "+dpEsc(C.rev)+" (passation). Un document daté d’avant reste valable ; daté d’après, il n’a pas de valeur.","#8a5a00");
+  if(C.rev) return fin("⚠️ CLÉ DÉCLARÉE PERDUE : signature juste, mais la clé de ce téléphone a été déclarée perdue le "+dpEsc(C.rev)+". Demandez une confirmation à l’établissement.","#8a5a00");
+  if(/^FORMATION/.test(data)) return fin("🟣 FORMATION : document d’essai, il n’a aucune valeur.","#8a5a00");
+  vpBloc(data,P); { const cv=cpxVerifFin(data); if(cv) return fin(cv[0],cv[1]); } { const tv=kvTravail(data,C.pl); if(tv){ kvTravailVp(data,tv); return fin(tv,"#8a5a00"); } } fin("✅ DOCUMENT AUTHENTIQUE : le contenu ci-dessous est bien celui qui a été signé.","#2E7D32"); }
 /* demandes de certification (automatiques) */
 async function sgEnvoyerTel(tel,txt){ if(!tel) return false; if(srvPousser(tel,txt)){ srvVider(); return true; } try{ const b=await annTelLire(tel); if(b){ srvDirect(b,txt,tel); return true; } }catch(e){} return false; }
 function sgCrq(cp,K){ return {k:K.kid,x:K.x,y:K.y,r:cp.r,n:cp.n,s:cp.s,p:cp.p,g:cp.g,f:cp.f,a:cp.a,tel:cp.tel||"",mat:cp.mat||"",de:srvBx()}; }
@@ -2844,8 +2876,8 @@ async function sgTour(){ try{ if(ENVF||ENVC||!navigator.onLine||!srvActif()) ret
     if(n){ K.crqT=Date.now(); sgSave(cp.a,K); } }catch(e){} }
 const sgFK=()=>PFX+"moy-crq";
 const sgFile=()=>{ try{ return JSON.parse(localStorage.getItem(sgFK())||"[]"); }catch(e){ return []; } };
-function sgAuto(cp,o){ if(cp.r==="chef") return o.r==="staff"&&o.s===cp.s&&(E.comptes||[]).some(c=>!c.off&&("e:"+c.id)===o.a&&telWa(c.tel)===telWa(o.tel));
-  if(cp.r==="dir") return (o.r==="staff"||o.r==="drh")&&o.s===cp.s&&(D.comptes||[]).some(c=>!c.off&&("d:"+NIV+":"+c.id)===o.a);
+function sgAuto(cp,o){ if(cp.r==="chef") return o.r==="staff"&&sgMemeEtab(o.s,cp.s)&&(E.comptes||[]).some(c=>!c.off&&("e:"+c.id)===o.a&&telWa(c.tel)===telWa(o.tel));
+  if(cp.r==="dir") return (o.r==="staff"||o.r==="drh")&&sgMemeEtab(o.s,cp.s)&&(D.comptes||[]).some(c=>!c.off&&("d:"+NIV+":"+c.id)===o.a);
   if(cp.r==="drh"&&o.r==="chef") return nrmA(o.p)===nrmA(cp.p)&&!!o.mat&&(D.chefs||[]).some(c=>nrmA(c.mat)===nrmA(o.mat)); return false; }
 function sgAccorder(o){ const cp=sgCompte(), K=sgCle(cp); if(!K||!K.cert&&cp.r!=="conc") return false; if(cp.r==="conc"&&!K.cert) return false;
   const cert=sgCertFaire(K,o); if(o.de) srvDirect(o.de,"#crt="+cert,o.tel); sgRegEcrire("certs",o.k,"c",cert).catch(()=>{});
@@ -2857,11 +2889,20 @@ function crtRecu(c){ const z=sgCertLire(c); if(!z) return false; const M=sgMesCl
 function sgBanniere(){ try{ let b=document.getElementById("sgBan"); const cp=sgCompte(); const K=cp?sgCle(cp):null; const n=sgFile().length; let t="";
     if(cp&&cp.r==="conc"&&K&&!K.cert) t="🔏 Certifiez votre clé de concepteur (une seule fois)"; else if(n&&K&&K.cert) t="🔏 "+n+" signature(s) de téléphone à certifier – Ouvrir";
     if(!t){ if(b) b.remove(); return; } if(!b){ b=document.createElement("button"); b.id="sgBan"; b.style.cssText="position:fixed;left:12px;right:12px;top:10px;z-index:9989;background:#fff;color:#13294b;border:2px solid #c9971f;border-radius:14px;padding:10px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)"; b.onclick=sgEcran; document.body.appendChild(b); } b.textContent=t; }catch(e){} }
+/* Y3K4 : contrôle de la chaîne de certification de MA clé (dit pourquoi un vrai document serait dit faux) */
+async function sgDiag(K){ if(!K) return ""; if(ENVF||ENVC) return "";
+  if(!K.cert) return "⏳ <b>Pas encore</b> : ce téléphone n’est pas encore certifié. Tant qu’il ne l’est pas, vos QR sont dits « faux » au scan, même sur un vrai document.";
+  const C=await sgChaine(K.kid);
+  if(C.ok){ const N=[]; let p=C; while(p&&p.pl){ N.push(p.pl.n||""); p=p.parent; } return C.rev?"⚠️ Votre clé a été révoquée le "+dpEsc(C.rev)+".":"✅ <b>Oui</b> : chaîne complète ("+N.filter(Boolean).map(dpEsc).join(" ← ")+"). Vos documents sont reconnus authentiques au scan."; }
+  if(C.err==="internet") return "⚠️ Contrôle impossible sans Internet. Réessayez avec une connexion.";
+  if(!K.pub) return "⏳ <b>Pas encore</b> : votre certificat n’est pas encore publié sur Internet. Rouvrez KOASKOL avec une connexion.";
+  return "❌ <b>Pas encore</b> : votre certificat existe, mais la personne qui vous a certifié n’est pas encore reconnue publiquement. Elle doit ouvrir KOASKOL avec Internet ; si c’est le chef d’établissement, le concepteur doit d’abord certifier son téléphone."; }
 function sgP(z,h,st){ const p=document.createElement("p"); p.innerHTML=h; p.style.cssText="margin:6px 0;"+(st||""); z.appendChild(p); return p; }
 function sgEcran(){ const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); const {v,b}=srvVoile("🔏 Signatures numériques");
   if(cp.r==="conc"&&!K.cert){ sgP(b,"Une seule fois : copiez la demande ci-dessous, ouvrez votre <b>outil privé</b> → onglet <b>🔏 Certifier</b>, collez-la, puis ouvrez le lien qu’il fabrique sur ce téléphone.");
     const t="CRQ1."+sgB64(sgU8(JSON.stringify(sgCrq(cp,K)))); const ta=document.createElement("textarea"); ta.value=t; ta.readOnly=true; ta.style.cssText="width:100%;min-height:80px"; b.appendChild(ta); srvBtn(b,"📋 Copier la demande",()=>{ try{ navigator.clipboard.writeText(t); }catch(e){} ta.select(); },"gold"); }
   sgP(b,K.cert?"✅ Votre téléphone signe vos documents ("+dpEsc(cp.f)+").":"⏳ Votre téléphone attend sa certification : elle arrive toute seule par Internet.","font-weight:700");
+  { const dg=sgP(b,"🔎 Contrôle en cours : vos documents seront-ils reconnus au scan ?","font-size:.92rem;color:#13294b"); sgDiag(K).then(t=>{ dg.innerHTML=t; }).catch(()=>{ dg.textContent=""; }); } /* Y3K4 */
   const F=sgFile(); if(F.length&&K.cert){ sgP(b,"<b>À certifier</b> (vérifiez que c’est bien la personne) :"); F.forEach(o=>{ const c=document.createElement("div"); c.style.cssText="border:1px solid #e3e7ef;border-radius:12px;padding:8px;margin:6px 0"; b.appendChild(c);
       sgP(c,"<b>"+dpEsc(o.n)+"</b> – "+dpEsc(o.f)+"<br>"+dpEsc(o.s)+(o.p?" ("+dpEsc(o.p)+")":"")+(o.tel?"<br>📞 "+dpEsc(o.tel):"")+(o.mat?" · mat. "+dpEsc(o.mat):""));
       srvBtn(c,"✅ Certifier",()=>{ if(sgAccorder(o)){ localStorage.setItem(sgFK(),JSON.stringify(sgFile().filter(x=>x.k!==o.k))); v.remove(); sgBanniere(); sgEcran(); } },"gold");
@@ -2929,10 +2970,10 @@ function phAmeliorer(cv,o){ o=o||{}; const W=cv.width,H=cv.height, g=cv.getConte
   const lim=v=>Math.max(0.93,Math.min(1.07,v)); const kr=lim(m/(sr||1)), kg=lim(m/(sg||1)), kb=lim(m/(sb||1));
   /* 2. niveaux : 0,5 % et 99,5 % de la luminance */
   const hist=new Uint32Array(256); for(let i=0;i<d.length;i+=4){ const Y=(0.299*d[i]*kr+0.587*d[i+1]*kg+0.114*d[i+2]*kb)|0; hist[Math.min(255,Math.max(0,Y))]++; }
-  let lo=0,hi=255,c=0; for(let v=0;v<256;v++){ c+=hist[v]; if(c>N*0.005){ lo=v; break; } } c=0; for(let v=255;v>=0;v--){ c+=hist[v]; if(c>N*0.005){ hi=v; break; } } if(hi-lo<60){ lo=Math.max(0,lo-20); hi=Math.min(255,hi+20); }
+  let lo=0,hi=255,c=0; for(let v=0;v<256;v++){ c+=hist[v]; if(c>N*0.005){ lo=v; break; } } c=0; for(let v=255;v>=0;v--){ c+=hist[v]; if(c>N*0.005){ hi=v; break; } } if(hi-lo<60){ lo=Math.max(0,lo-20); hi=Math.min(255,hi+20); } if(o.fidele){ lo=Math.min(lo,16); hi=Math.max(hi,240); } /* Y3K6 : étirement doux, la peau garde sa vraie teinte */
   /* 3. lumière du visage : on vise un visage ni sombre ni brûlé (gamma limité) */
   let fs=0,fn=0; for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2){ if(!inE(x,y,0.7)) continue; const i=(y*W+x)*4; const Y=0.299*d[i]*kr+0.587*d[i+1]*kg+0.114*d[i+2]*kb; fs+=(Math.max(0,Math.min(1,(Y-lo)/(hi-lo)))); fn++; }
-  const fm=fn?fs/fn:0.5, cible=Math.max(0.2,Math.min(0.6,fm+(0.48-fm)*0.45)); let gam=Math.log(cible)/Math.log(Math.max(0.05,Math.min(0.95,fm))); gam=Math.max(0.75,Math.min(1.25,gam));
+  const fm=fn?fs/fn:0.5, cible=Math.max(0.2,Math.min(0.6,fm+(0.48-fm)*(o.fidele?0.3:0.45))); let gam=Math.log(cible)/Math.log(Math.max(0.05,Math.min(0.95,fm))); gam=o.fidele?Math.max(0.88,Math.min(1.12,gam)):Math.max(0.75,Math.min(1.25,gam));
   const LUT=new Uint8ClampedArray(256); for(let v=0;v<256;v++){ const t0=v/255; let t=Math.max(0,Math.min(1,(v-lo)/(hi-lo))); t=0.7*t+0.3*t0; t=Math.pow(t,gam); t=0.5+(t-0.5)*1.06; LUT[v]=Math.round(Math.max(0,Math.min(1,t))*255); }
   for(let i=0;i<d.length;i+=4){ d[i]=LUT[Math.min(255,(d[i]*kr)|0)]; d[i+1]=LUT[Math.min(255,(d[i+1]*kg)|0)]; d[i+2]=LUT[Math.min(255,(d[i+2]*kb)|0)]; }
   /* 4. fond éclairci : seulement si le fond (bords du haut et des côtés) est uni */
@@ -2967,7 +3008,7 @@ function cpxPhoto(cb,mode){ const fi=document.createElement("input"); fi.type="f
 let CPXA={ph:null};
 function cpxAgent(z,retour){ const M=cpxMoi(); const msg=t=>{ const m=z.querySelector(".cpxMsg"); if(m){ m.className="msg cpxMsg "+(/^✓/.test(t)?"ok":/^⏳/.test(t)?"pulse":"bad"); m.textContent=t; } };
   const b0=cvEl("button",{className:"btn alt",textContent:"‹ Retour"}); b0.onclick=retour||(()=>{ AV.vue="main"; renderAP(); }); z.appendChild(b0);
-  const h=cvEl("h2",{textContent:"🪪 Ma carte professionnelle"}); h.style.cssText="margin:8px 0 4px;font-size:1.15rem"; z.appendChild(h); z.appendChild(cvEl("p",{className:"msg cpxMsg"}));
+  const h=cvEl("h2",{textContent:"🪪 Ma carte professionnelle"}); h.style.cssText="margin:8px 0 4px;font-size:1.15rem"; z.appendChild(h); z.appendChild(cvEl("p",{className:"msg cpxMsg"})); try{ kcBloc(z,M); }catch(e){}
   if(!M){ cvP(z,"Entrez d’abord dans votre espace."); return; }
   const st=cpxL(cpxEtatK(M),null);
   if(st&&st.etat){ const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid "+(st.etat==="ref"?"#C2410C":st.etat==="ok"?"#2E7D32":"#c9a227");
@@ -3017,7 +3058,7 @@ function cpxNum(){ const C=cpxCfg(), an=new Date().getFullYear(); C.seq=C.seq||{
 function cpxChef(z,retour){ const Q=cpxQui(), C=cpxCfg(), M=cpxMoi(); const mz=cvEl("p",{className:"msg cpxMsg"}); const msg=(t,ok)=>{ const m=z.querySelector(".cpxMsg"); if(m){ m.className="msg cpxMsg "+(ok?"ok":"bad"); m.textContent=t; } };
   const re=()=>{ z.innerHTML=""; cpxChef(z,retour); };
   const b0=cvEl("button",{className:"btn alt",textContent:"‹ Retour"}); b0.onclick=retour||(()=>{ ouvrirMenu(); }); z.appendChild(b0);
-  const h=cvEl("h2",{textContent:"🪪 Cartes professionnelles"}); h.style.cssText="margin:8px 0 4px;font-size:1.15rem"; z.appendChild(h); z.appendChild(mz);
+  const h=cvEl("h2",{textContent:"🪪 Cartes professionnelles"}); h.style.cssText="margin:8px 0 4px;font-size:1.15rem"; z.appendChild(h); z.appendChild(mz); try{ kcBloc(z,null); }catch(e){}
   const dpTire=Q==="etab"&&!!C.dp;
   { const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #13294b;background:#f6f8fc";
     if(Q==="etab"){ w.innerHTML="<b>Qui tire les cartes de votre personnel ?</b>"; [["","🏫 L’établissement"],["1","🏢 La Direction provinciale (décision du Ministère)"]].forEach(([v,t])=>{ const l=cvEl("label"); l.style.cssText="display:block;font-weight:400;margin:6px 0"; const r=cvEl("input",{type:"radio",name:"cpxq",checked:(C.dp?"1":"")===v}); r.style.width="auto"; r.onchange=()=>{ const c2=cpxCfg(); c2.dp=v?1:0; cpxS("moy-cpx-cfg",c2); re(); }; l.append(r," "+t); w.appendChild(l); }); }
@@ -5176,6 +5217,8 @@ const BUL_QRMAX=65;
 function bulQRContenu(r,ctx){ const z=bulQRLignes(r,ctx), ed="Édité le "+dateFR();
   const un=z.L.concat(z.N.length?[z.N.join(" ")]:[],[ed]).join("\n"); let u=null; try{ u=sgDocLien(un); }catch(e){}
   if(!u) return {u:[bulQRTexte0(r,ctx)],t:[un]}; try{ bulQRTexte0(r,ctx); }catch(e){}
+  /* Y3K – règle : UN SEUL QR par bulletin (toutes les notes dans le même QR, jamais de 2e QR) */
+  return {u:[u],t:[un]};
   if(!/#vc=/.test(u)||qrCarte(u).getModuleCount()<=BUL_QRMAX||z.N.length<4) return {u:[u],t:[un]};
   const h=Math.ceil(z.N.length/2), t1=z.L.concat(["Notes 1/2 : "+z.N.slice(0,h).join(" "),ed]).join("\n"), t2=[z.L[0],z.L[1],"Notes 2/2 : "+z.N.slice(h).join(" "),ed].join("\n");
   let a=null,b=null; try{ a=sgDocLien(t1); b=sgDocLien(t2); }catch(e){} return (a&&b)?{u:[a,b],t:[t1,t2]}:{u:[u],t:[un]}; }
@@ -8950,7 +8993,7 @@ const SOS=[
  {r:"prof",q:"Envoyer mes notes au PP",m:"envoyer notes pp principal moyennes valider transmettre",f:()=>errInfo("<b>Moyennes et envoi au PP</b> → choisissez la classe → « ✅ Valider et envoyer au PP ». Avec Internet, elles arrivent seules chez le PP.","p-res","Moyennes et envoi au PP")},
  {r:"prof",q:"Voir toutes mes notes et le classement de ma matière",m:"voir tableau toutes notes classement rang moyenne verifier liste complete",f:()=>errInfo("<b>Moyennes et envoi au PP</b> : tableau complet (devoirs, composition, moyenne). Choisissez « Par rang » pour le classement.","p-res","Moyennes et envoi au PP")},
  {r:"pp admin",q:"Recevoir les notes des professeurs",m:"recevoir notes professeurs integrer lien message fichier arrive",f:()=>{ fermerErr(); ouvrirRecevoirNotes(); }},
- {r:"prof",q:"Un écran orange « Vérifiez vos moyennes » bloque mon envoi",m:"rouge verifier moyennes envoi bloque gris",f:()=>errInfo("Avant chaque envoi, touchez le rond <b>« Cliquez ici : voir toutes mes moyennes »</b>. Lisez la liste avec vos élèves. Pour chaque ligne orange, touchez <b>« Oui, c’est juste »</b> ou <b>« Corriger »</b>. Ce qui est marqué ⛔ (composition manquante, note au-dessus de 20) doit être corrigé. Le bouton vert « J’ai vérifié : envoyer » s’allume ensuite.")},{r:"prof",q:"Devoir 1 ou 2 « inexistant » : que répondre ?",m:"devoir inexistant manquant normal",f:()=>errInfo("Seule la <b>composition</b> est obligatoire. Si vous n’avez pas fait ce devoir, répondez <b>« Oui, c’est normal »</b>. Si vous l’avez fait mais pas saisi, touchez <b>« Corriger »</b> et saisissez-le.")},{r:"pp admin",q:"Les bulletins demandent une vérification",m:"bulletin verifier rouge matiere aucune note erreur calcul",f:()=>errInfo("Avant les bulletins, l’application montre les matières sans note et les moyennes à revoir. Confirmez ou corrigez chaque ligne orange. Si vous voyez <b>« Erreur de calcul détectée »</b>, ne tirez pas les bulletins et prévenez le concepteur.","docs","Bulletins et documents PDF")},{r:"vs",q:"Un écran orange s’affiche avant d’envoyer au PP",m:"vie scolaire verifier points absences rouge",f:()=>errInfo("Touchez <b>« voir toute la liste »</b>, vérifiez les heures et les points de chaque élève, confirmez les lignes orange, puis <b>« J’ai vérifié : envoyer au PP »</b>.")},{r:"prof",q:"Ma demande d’affectation est « irrecevable »",m:"affectation irrecevable anciennete trois ans commune province region",f:()=>errInfo("Le texte 2025-2026 exige <b>3 années consécutives</b> dans votre commune (même province), votre province (autre province) ou votre région (autre région) ; <b>6 ans</b> dans votre région de recrutement si vous avez été recruté pour une région ; <b>1 année</b> au poste pour une permutation. Vérifiez vos dates d’arrivée dans Acte privé → Besoin d’affectation, puis touchez « Ma demande est-elle recevable ? ».")},{r:"prof",q:"Trouver un collègue pour une permutation",m:"permutation permuter echanger poste collegue engagement",f:()=>errInfo("Acte privé → <b>Permutation</b> : écrivez votre emploi, votre discipline, votre commune, province et région, et jusqu’à 3 lieux souhaités (écrits exactement), puis <b>Publier</b>. Touchez <b>Chercher</b> de temps en temps. Votre nom et votre téléphone ne partent que si vous proposez ou acceptez. Après l’accord, tirez le <b>modèle d’engagement</b> (à recopier à la main) et la <b>demande conjointe</b>, puis faites votre demande « Permutation » vers votre chef.")},{r:"prof pp admin vs eco",q:"Vérifier qu’un document est vrai (QR code)",m:"verifier document qr code faux falsifie authentique bulletin recu signature",f:()=>errInfo("Scannez le <b>QR code</b> du document avec l’appareil photo de n’importe quel téléphone : la page KOASKOL s’ouvre et dit <b>✅ authentique</b> ou <b>❌ modifié ou faux</b>, avec le vrai contenu. Il faut Internet la première fois pour un établissement. Un document sans QR code valide doit être refusé.")},{r:"prof pp admin vs eco",q:"Ma signature n’apparaît pas sur les bulletins",m:"signature cachet photo bulletin professeur absente",f:()=>errInfo("Menu → <b>Mon cachet et ma signature</b> : prenez la photo une seule fois (feuille blanche, à la lumière), touchez <b>✓ Garder</b>. Avec Internet, elle part toute seule chez les PP et l’administration et se pose sur vos lignes des bulletins. Vérifiez aussi que l’administration vous a bien attribué la matière dans cette classe.")},{r:"admin",q:"Téléphone perdu : bloquer sa signature",m:"telephone perdu vole signature revoquer cle certification",f:()=>{ try{ sgEcran(); }catch(e){ errInfo("Entrez dans votre espace, puis réessayez."); } }},{r:"vs eco admin",q:"Cartes scolaires des élèves (CIS)",m:"carte scolaire cis eleve photo 1000 tirer imprimer badge scolarite part",f:()=>{ fermerErr(); cscoVue(); }},{r:"admin vs",q:"Mettre le logo de l’établissement",m:"logo etablissement embleme documents cartes entete",f:()=>{ fermerErr(); logoVue(); }},{r:"vs admin",q:"Le cachet du Directeur manque sur les cartes scolaires",m:"cachet directeur signature carte scolaire verso manque",f:()=>errInfo("Le Directeur photographie une fois <b>Mon cachet et ma signature</b>, avec Internet : son cachet arrive tout seul chez la vie scolaire et l’intendance. Ensuite, retirez les cartes.")},{r:"prof pp admin vs eco",q:"Faire ma carte professionnelle",m:"carte professionnelle photo badge identite demande groupe sanguin",f:()=>errInfo("Acte privé → <b>🪪 Ma carte professionnelle</b>. Vérifiez votre fiche (nom, prénoms, matricule, emploi, discipline, groupe sanguin) : une case vide n’apparaît pas sur la carte. Prenez votre photo (cadrée toute seule, ajustable), puis « Envoyer ma demande » : elle part par Internet chez le chef. Payez à celui qui délivre la carte le prix qu’il a fixé. Une carte tous les 2 ans.")},{r:"admin",q:"Valider et tirer les cartes professionnelles",m:"carte professionnelle valider tirer imprimer planche encaisser paiement",f:()=>{ fermerErr(); tacheK("cartes"); }},{r:"prof pp admin vs eco",q:"J’ai perdu ma carte professionnelle",m:"carte professionnelle perdue duplicata vol",f:()=>errInfo("Acte privé → <b>🪪 Ma carte professionnelle</b> → « Demander un duplicata (carte perdue) ». Le duplicata est payant (prix fixé par celui qui délivre) et porte un nouveau numéro.")},{r:"prof pp admin vs eco",q:"Vérifier une carte professionnelle",m:"verifier carte professionnelle qr fausse expiree authentique",f:()=>errInfo("Scannez le <b>QR code au verso</b> de la carte avec n’importe quel téléphone : la page dit ✅ authentique et valable, ⚠️ expirée, ou ❌ fausse. Comparez ensuite la photo et le nom avec la personne.")},{r:"admin",q:"Envoyer l’accès à tout le personnel (groupe WhatsApp)",m:"acces lien groupe personnel envoyer tous codes collegues recu rien definitif",f:()=>{ fermerErr(); tacheK("personnel"); setTimeout(()=>{ try{ grpPreparer(); }catch(e){} },300); }},{r:"prof pp vs eco ce",q:"Je n’ai pas reçu mon accès",m:"acces recu pas lien code entrer aucun compte groupe",f:()=>errInfo("Le Directeur envoie <b>un lien dans le groupe WhatsApp du personnel</b>. Touchez ce lien, touchez <b>votre nom</b>, tapez <b>votre code</b> (le même que pendant la formation). Il faut un peu d’Internet. Si rien n’arrive au bout de quelques minutes, demandez au Directeur d’ouvrir l’application un instant.")},{r:"admin vs",q:"Débloquer les cartes (650 F la carte)",m:"carte scolaire professionnelle credit bloque payer debloquer recharger 150 photo",f:()=>{ fermerErr(); crEcran(0); }},{r:"admin",q:"Voir et envoyer la synthèse de l’établissement",m:"synthese statistiques resultats reussite discipline infrastructures besoins batiments photos direction provinciale",f:()=>{ fermerErr(); synEcole(); }},{r:"pp admin",q:"Tirer les bulletins",m:"bulletin imprimer tirer pdf document parents",f:()=>errInfo("<b>Bulletins et documents PDF</b> : choisissez la classe et le trimestre, puis le bulletin.","docs","Bulletins et documents PDF")},
+ {r:"prof",q:"Un écran orange « Vérifiez vos moyennes » bloque mon envoi",m:"rouge verifier moyennes envoi bloque gris",f:()=>errInfo("Avant chaque envoi, touchez le rond <b>« Cliquez ici : voir toutes mes moyennes »</b>. Lisez la liste avec vos élèves. Pour chaque ligne orange, touchez <b>« Oui, c’est juste »</b> ou <b>« Corriger »</b>. Ce qui est marqué ⛔ (composition manquante, note au-dessus de 20) doit être corrigé. Le bouton vert « J’ai vérifié : envoyer » s’allume ensuite.")},{r:"prof",q:"Devoir 1 ou 2 « inexistant » : que répondre ?",m:"devoir inexistant manquant normal",f:()=>errInfo("Seule la <b>composition</b> est obligatoire. Si vous n’avez pas fait ce devoir, répondez <b>« Oui, c’est normal »</b>. Si vous l’avez fait mais pas saisi, touchez <b>« Corriger »</b> et saisissez-le.")},{r:"pp admin",q:"Les bulletins demandent une vérification",m:"bulletin verifier rouge matiere aucune note erreur calcul",f:()=>errInfo("Avant les bulletins, l’application montre les matières sans note et les moyennes à revoir. Confirmez ou corrigez chaque ligne orange. Si vous voyez <b>« Erreur de calcul détectée »</b>, ne tirez pas les bulletins et prévenez le concepteur.","docs","Bulletins et documents PDF")},{r:"vs",q:"Un écran orange s’affiche avant d’envoyer au PP",m:"vie scolaire verifier points absences rouge",f:()=>errInfo("Touchez <b>« voir toute la liste »</b>, vérifiez les heures et les points de chaque élève, confirmez les lignes orange, puis <b>« J’ai vérifié : envoyer au PP »</b>.")},{r:"prof",q:"Ma demande d’affectation est « irrecevable »",m:"affectation irrecevable anciennete trois ans commune province region",f:()=>errInfo("Le texte 2025-2026 exige <b>3 années consécutives</b> dans votre commune (même province), votre province (autre province) ou votre région (autre région) ; <b>6 ans</b> dans votre région de recrutement si vous avez été recruté pour une région ; <b>1 année</b> au poste pour une permutation. Vérifiez vos dates d’arrivée dans Acte privé → Besoin d’affectation, puis touchez « Ma demande est-elle recevable ? ».")},{r:"prof",q:"Trouver un collègue pour une permutation",m:"permutation permuter echanger poste collegue engagement",f:()=>errInfo("Acte privé → <b>Permutation</b> : écrivez votre emploi, votre discipline, votre commune, province et région, et jusqu’à 3 lieux souhaités (écrits exactement), puis <b>Publier</b>. Touchez <b>Chercher</b> de temps en temps. Votre nom et votre téléphone ne partent que si vous proposez ou acceptez. Après l’accord, tirez le <b>modèle d’engagement</b> (à recopier à la main) et la <b>demande conjointe</b>, puis faites votre demande « Permutation » vers votre chef.")},{r:"prof pp admin vs eco",q:"Vérifier qu’un document est vrai (QR code)",m:"verifier document qr code faux falsifie authentique bulletin recu signature",f:()=>errInfo("Scannez le <b>QR code</b> du document avec l’appareil photo de n’importe quel téléphone : la page KOASKOL s’ouvre et dit <b>✅ semble authentique</b>, <b>❌ document falsifié</b> ou <b>❌ faux document</b>, avec le vrai contenu. Attention aux faux sites : l’adresse doit être rcelegance.github.io/Moyenne ; pour confirmer, scannez avec l’application KOASKOL ou KOASAFANDE. Il faut Internet la première fois pour un établissement. Un document sans QR code valide doit être refusé.")},{r:"prof pp admin vs eco",q:"Ma signature n’apparaît pas sur les bulletins",m:"signature cachet photo bulletin professeur absente",f:()=>errInfo("Menu → <b>Mon cachet et ma signature</b> : prenez la photo une seule fois (feuille blanche, à la lumière), touchez <b>✓ Garder</b>. Avec Internet, elle part toute seule chez les PP et l’administration et se pose sur vos lignes des bulletins. Vérifiez aussi que l’administration vous a bien attribué la matière dans cette classe.")},{r:"admin",q:"Téléphone perdu : bloquer sa signature",m:"telephone perdu vole signature revoquer cle certification",f:()=>{ try{ sgEcran(); }catch(e){ errInfo("Entrez dans votre espace, puis réessayez."); } }},{r:"vs eco admin",q:"Cartes scolaires des élèves (CIS)",m:"carte scolaire cis eleve photo 1000 tirer imprimer badge scolarite part",f:()=>{ fermerErr(); cscoVue(); }},{r:"admin vs",q:"Mettre le logo de l’établissement",m:"logo etablissement embleme documents cartes entete",f:()=>{ fermerErr(); logoVue(); }},{r:"vs admin",q:"Le cachet du Directeur manque sur les cartes scolaires",m:"cachet directeur signature carte scolaire verso manque",f:()=>errInfo("Le Directeur photographie une fois <b>Mon cachet et ma signature</b>, avec Internet : son cachet arrive tout seul chez la vie scolaire et l’intendance. Ensuite, retirez les cartes.")},{r:"prof pp admin vs eco",q:"Faire ma carte professionnelle",m:"carte professionnelle photo badge identite demande groupe sanguin",f:()=>errInfo("Acte privé → <b>🪪 Ma carte professionnelle</b>. Vérifiez votre fiche (nom, prénoms, matricule, emploi, discipline, groupe sanguin) : une case vide n’apparaît pas sur la carte. Prenez votre photo (cadrée toute seule, ajustable), puis « Envoyer ma demande » : elle part par Internet chez le chef. Payez à celui qui délivre la carte le prix qu’il a fixé. Une carte tous les 2 ans.")},{r:"admin",q:"Valider et tirer les cartes professionnelles",m:"carte professionnelle valider tirer imprimer planche encaisser paiement",f:()=>{ fermerErr(); tacheK("cartes"); }},{r:"prof pp admin vs eco",q:"J’ai perdu ma carte professionnelle",m:"carte professionnelle perdue duplicata vol",f:()=>errInfo("Acte privé → <b>🪪 Ma carte professionnelle</b> → « Demander un duplicata (carte perdue) ». Le duplicata est payant (prix fixé par celui qui délivre) et porte un nouveau numéro.")},{r:"prof pp admin vs eco",q:"Vérifier une carte professionnelle",m:"verifier carte professionnelle qr fausse expiree authentique",f:()=>errInfo("Scannez le <b>QR code au verso</b> de la carte avec n’importe quel téléphone : la page dit ✅ authentique et valable, ⚠️ expirée, ou ❌ fausse. Comparez ensuite la photo et le nom avec la personne.")},{r:"admin",q:"Envoyer l’accès à tout le personnel (groupe WhatsApp)",m:"acces lien groupe personnel envoyer tous codes collegues recu rien definitif",f:()=>{ fermerErr(); tacheK("personnel"); setTimeout(()=>{ try{ grpPreparer(); }catch(e){} },300); }},{r:"prof pp vs eco ce",q:"Je n’ai pas reçu mon accès",m:"acces recu pas lien code entrer aucun compte groupe",f:()=>errInfo("Le Directeur envoie <b>un lien dans le groupe WhatsApp du personnel</b>. Touchez ce lien, touchez <b>votre nom</b>, tapez <b>votre code</b> (le même que pendant la formation). Il faut un peu d’Internet. Si rien n’arrive au bout de quelques minutes, demandez au Directeur d’ouvrir l’application un instant.")},{r:"admin vs",q:"Débloquer les cartes (650 F la carte)",m:"carte scolaire professionnelle credit bloque payer debloquer recharger 150 photo",f:()=>{ fermerErr(); crEcran(0); }},{r:"admin",q:"Voir et envoyer la synthèse de l’établissement",m:"synthese statistiques resultats reussite discipline infrastructures besoins batiments photos direction provinciale",f:()=>{ fermerErr(); synEcole(); }},{r:"pp admin",q:"Tirer les bulletins",m:"bulletin imprimer tirer pdf document parents",f:()=>errInfo("<b>Bulletins et documents PDF</b> : choisissez la classe et le trimestre, puis le bulletin.","docs","Bulletins et documents PDF")},
  {r:"eco",q:"Tirer (imprimer) les reçus",m:"recu imprimer tirer pdf planche feuille",f:()=>errInfo("<b>Imprimer les reçus</b> : 8 reçus par feuille A4.","planche","Imprimer les reçus")},
  {r:"eco",q:"Un élève vient payer",m:"paiement payer verser eleve ancien nouveau scolarite argent frais",f:()=>errInfo("<b>Paiements et reçus</b> → choisissez la classe → touchez l’élève → « Totalité » ou « Paiement d’une partie ».","paie","Paiements et reçus")},
  {r:"accueil prof pp admin vs eco ce",q:"Mettre à jour l’application (nouvelle version)",m:"mise a jour version nouvelle actualiser installer",f:()=>errInfo("Avec Internet : fermez complètement l’application (bouton des applications récentes, glissez-la vers le haut), puis rouvrez-la. La version est écrite tout en bas de l’accueil.")},
@@ -10287,12 +10330,15 @@ function scanAnalyser(txt){ const t=String(txt||"").trim(); const R=(type,verdic
   if(/^V1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_+$-]+$/.test(t)) return R("sysgeps","","",t);
   let u=null; try{ if(/^[a-z][a-z0-9+.-]*:/i.test(t)) u=new URL(t); }catch(e){ u=null; }
   if(!u){ if(/^www\./i.test(t)||/^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(t)){ try{ u=new URL("https://"+t); }catch(e){} } }
+  if(!u){ const mb=t.match(/\nCode de contrôle ([A-Z0-9]{4}-[A-Z0-9]{4})$/); if(mb&&/\nBulletin du /.test(t)){ let ok=false, mod=false; try{ const j=E&&E.qrLog&&E.qrLog[mb[1]]; ok=!!(j&&j.t&&t.indexOf(j.t+"\nÉdité le ")===0); mod=!!(j&&j.t&&!ok); }catch(e){} /* Y3K4 */
+    if(mod) return R("texte","❌ DOCUMENT FALSIFIÉ : ce code de contrôle a été édité sur ce téléphone, mais avec un autre contenu. Ce QR a été changé.","#C2410C");
+    return ok?R("texte","✅ BULLETIN CONFORME AU JOURNAL DE CE TÉLÉPHONE : il a été édité ici avec exactement ce contenu. Ce QR n’a pas de signature numérique (édité sans compte connecté) : sur un autre téléphone, il ne prouve rien.","#2E7D32"):R("texte","⚠️ BULLETIN SANS SIGNATURE NUMÉRIQUE : ce QR (code de contrôle "+mb[1]+") ne se vérifie que sur le téléphone qui l’a édité. Ici, il ne prouve ni vrai ni faux : demandez à l’établissement de vérifier ce code.","#8a5a00"); } }
   if(!u) return R("texte","❌ PAS UN DOCUMENT SIGNÉ : ce QR contient seulement du texte. N’importe qui peut écrire ce texte et en faire un QR : il ne prouve rien.","#C2410C");
   const hote=u.hostname.toLowerCase(), imite=/sysgeps|sys-geps|zamsgo|koaskol|koasafande|rcelegance|moyenne/i.test(t.replace(/^https:\/\/rcelegance\.github\.io\/Moyenne/i,""));
   const vrai=u.protocol==="https:"&&hote===SCAN_HOTE&&!u.username&&!u.password&&!u.port&&(u.pathname===SCAN_CHEMIN||u.pathname.indexOf(SCAN_CHEMIN+"/")===0);
   if(vrai){ const m=(u.hash||"").match(/^#vd=(.+)$/); if(m) return R("sysgeps","","",m[1]); const mc=(u.hash||"").match(/^#vc=([0-9A-Za-z.\-]+)$/); if(mc){ const v=vcVersV1(mc[1]); return v?R("sysgeps","","",v):R("vide","❌ Ce code est abîmé ou incomplet.","#C2410C"); }
     return R("site","⚠️ Ce QR ouvre bien le vrai site KOASKOL, mais il ne contient AUCUN document signé. Il ne prouve rien sur le papier.","#8a5a00"); }
-  if(imite||/sysgeps|zamsgo|koaskol|koasafande|rcelegance/i.test(hote)) return R("imite","❌ FAUX – IMITATION : ce QR imite KOASKOL, mais il mène vers « "+hote+" ». Le seul vrai site est "+SCAN_HOTE+SCAN_CHEMIN+". N’ouvrez pas ce lien et n’y tapez aucun code.","#C2410C");
+  if(imite||/sysgeps|zamsgo|koaskol|koasafande|rcelegance/i.test(hote)) return R("imite","❌ IMITATION : ce QR imite KOASKOL, mais il mène vers « "+hote+" ». Le seul vrai site est "+SCAN_HOTE+SCAN_CHEMIN+". N’ouvrez pas ce lien et n’y tapez aucun code.","#C2410C");
   return R("autre","❌ PAS UN DOCUMENT KOASKOL : ce QR mène vers « "+hote+" ». Un QR ordinaire ne prouve rien : n’importe qui peut en fabriquer.","#C2410C"); }
 function scanQRDessin(cv,texte){ const q=new QRGEN(-1,1); q.addData(unescape(encodeURIComponent(texte))); q.make(); const n=q.getModuleCount(), m=4, k=Math.max(3,Math.floor(260/(n+2*m))); cv.width=cv.height=(n+2*m)*k; const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.fillStyle="#000"; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect((c+m)*k,(r+m)*k,k,k); }
 let SCAN_TOUS=[];
@@ -12377,6 +12423,7 @@ async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env);
         if(o.mid&&!o.ack){ const T=srvL("trt",{}); if(src==="ns"&&T[o.mid]) return; T[o.mid]=Date.now(); const ks=Object.keys(T); if(ks.length>400) ks.sort((x,y)=>T[x]-T[y]).slice(0,ks.length-400).forEach(x=>delete T[x]); srvS("trt",T); }
         if(o.ack){ const O=srvL("out",[]); O.forEach(x=>{ if(!x.ack&&x.mid===o.ack&&x.etat!=="recu"){ x.etat="recu"; x.recu=dateFR(); } }); srvS("out",O); }
         else if(o.txt&&/^#sv[ps]=/.test(o.txt)){ try{ await svPhotoRecu(o); }catch(e){} }
+        else if(o.txt&&/^#kc[fsapg]=/.test(o.txt)){ try{ await kcRecu(o); }catch(e){} }
         else if(o.txt&&/^#sv[gqra]=/.test(o.txt)){ try{ await sauvRecu(o); }catch(e){} }
         else if(o.txt&&/^#cf[gaqrc]=/.test(o.txt)){ try{ await cfsRecu(o); }catch(e){} }
         else if(o.txt&&/^#ann=/.test(o.txt)){ try{ annRecu(o); }catch(e){} }
@@ -15917,6 +15964,538 @@ function txcPasse(){ try{ document.querySelectorAll("main p.help:not([data-txc])
 window.__crxPret=1;
 (function(){ const r=window.__crxRedo; window.__crxRedo=null; try{ if(r==="menu"&&!$("menu").hidden) ouvrirMenu(); else if(r==="dp"&&!$("dpx").hidden&&dpCpt()&&$("dpZone").querySelector(".tuile,.cab-secs")) dpMenu(); }catch(e){ console.error(e); } })();
 
+/* ================= CARTES V2 (Y3K3) : PROFESSIONNELLE HORIZONTALE, SCOLAIRE VERTICALE, PHOTO AUTOMATIQUE, ENVOI À L’ATELIER =================
+   AJOUT SEULEMENT. Rien d’existant n’est modifié ni effacé. Nouvelles clés uniquement :
+   IndexedDB : kcf:/kch:/kcr: (fiches), kcl: (logo d’établissement reçu par l’atelier), kcph: (photo d’inscription)
+   localStorage : moy-kcf-idx (par compte), moy-kch-idx, moy-kcr-idx, moy-kch-at (ancien, plus lu), moy-kch-atc (producteur validé par le concepteur), moy-kch-lg, moy-kcs-x (par compte), moy-kcins@…, moy-kch-atd, moy-kcpay */
+const KC={nv:[12/255,42/255,87/255],or:[201/255,162/255,39/255],vt:[11/255,94/255,58/255],tx:[14/255,42/255,31/255],gr:[0.36,0.42,0.52],gv:[0.33,0.42,0.37],
+  pa:[0xEE,0xF3,0xF9],pb:[0xDC,0xE6,0xF2],sa:[0xF7,0xFA,0xF8],sb:[0xE5,0xEE,0xE9],nv255:[12,42,87],vt255:[11,94,58]};
+const KC_ST={faite:"📸 faite",attente:"⏳ en attente d’envoi",envoyee:"📤 envoyée",chef:"📤 envoyée (copie chez le chef)",recue:"🏭 reçue à l’atelier",imprimee:"🖨️ imprimée",livree:"✅ livrée",remplacee:"♻️ remplacée"};
+const KC_STC={faite:"📸 faite",attente:"⏳ à envoyer",envoyee:"📤 envoyée",chef:"📤 envoyée",recue:"📤 envoyée",imprimee:"🖨️ imprimée",livree:"✅ livrée"};
+const KC_RG={faite:0,attente:1,envoyee:2,chef:2.5,recue:3,imprimee:4,livree:5,remplacee:9};
+const kcJ=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } };
+const kcW=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+const kcIK=r=>(r==="f"?PFX:"")+"moy-kc"+r+"-idx";
+const kcIdx=r=>kcJ(kcIK(r),[]);
+function kcIdxMaj(r,id,o){ const L=kcIdx(r); let x=L.find(y=>y.id===id); if(!x){ x={id}; L.unshift(x); } Object.assign(x,o); kcW(kcIK(r),L); return x; }
+async function kcGet(r,id){ try{ return await idbGet("kc"+r+":"+id); }catch(e){ return null; } }
+async function kcPut(r,f){ await idbSet("kc"+r+":"+f.id,f); }
+const kcLeger=f=>({id:f.id,t:f.t,an:f.an||"",n:f.n,p:f.p,s:f.s,g:f.t==="sco"?(f.cl||""):(f.srv||f.em||""),k:f.k||"",st:f.st||"",q:f.q||"",qa:f.qa||"",num:f.num||"",d:f.d,rem:f.rem||"",sup:f.sup&&!f.sc?f.sup:""});
+function kcMin(){ const L=String(S&&S.doc&&S.doc.entete||"").split("\n").map(x=>x.trim()).filter(Boolean); const m=L.find(l=>/minist/i.test(l)); return (m||"MINISTÈRE DE L’ENSEIGNEMENT SECONDAIRE ET DE LA FORMATION PROFESSIONNELLE ET TECHNIQUE").toUpperCase(); }
+function kcLieu(){ const d=(typeof E!=="undefined"&&E&&E.decl&&E.decl.d)||{}; let s=""; try{ s=etab(); }catch(e){} return {s:s||d.etab||"",pv:d.province||"",rg:d.region||""}; }
+function kcHash(b64){ try{ return Array.from(sgSha(sgU8(String(b64)))).slice(0,8).map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase(); }catch(e){ return ""; } }
+function kcUrg(u){ u=String(u||"").trim(); const t=(u.match(/(\+?\d[\d .]{6,}\d)\s*$/)||[])[1]||""; return [u.slice(0,u.length-t.length).replace(/[\s–:,-]+$/,"").trim(),t.trim()]; }
+/* qui signe le QR (clé KOASKOL de ce téléphone) : nom, fonction, établissement, province, région, téléphone */
+function kcSignataire(){ try{ const c=sgCompte(); if(!c||!c.n) return ""; const lieu=[c.s,[c.p,c.g].filter(Boolean).join(", ")].filter(Boolean).join(" – "); return ["Signé par : "+c.n+(c.f?", "+c.f:""),lieu,c.tel?"Tél. "+c.tel:""].filter(Boolean).join(" – "); }catch(e){ return ""; } }
+/* le chef signe : numéro, dates, puis QR signé avec sa clé (gardé dans la fiche) */
+function kcSignerQR(g){ try{ kcCompleter(g); if(g.qr) return true; const s=kcSignataire(); const u=sgCarteLien(kcQRTexte(Object.assign({},g,{sgn:s}))); if(u){ g.qr=u; g.sgn=s; return true; } }catch(e){} return false; }
+function kcQRTexte(f){ const nm=(f.n+" "+(f.p||"")).trim(), ph=f.h?"Photo du titulaire : #"+f.h:"", sn=f.sgn||"";
+  if(f.t==="sco") return ["CARTE SCOLAIRE N° "+f.num,nm,f.dn?"Né(e) le "+f.dn:"",f.mat?"Matricule "+f.mat:"","Classe "+f.cl+" – année "+f.an,f.s,"Valable jusqu’au "+f.exp,ph,sn].filter(Boolean).join("\n");
+  return ["CARTE PROFESSIONNELLE N° "+f.num,nm,f.mat?"Matricule "+f.mat:"",f.em||"",f.s,"Délivrée le "+f.dd,"Valable jusqu’au "+f.exp,ph,sn].filter(Boolean).join("\n"); }
+/* ---------- dessin ---------- */
+const kcC=(c,op)=>c.map(v=>v.toFixed(3)).join(" ")+" "+op;
+function kcRRp(pdf,x,y,w,h,r){ const {P}=cpxOps(pdf), k=0.5523*r; return P(x+r,y)+" m "+P(x+w-r,y)+" l "+P(x+w-r+k,y)+" "+P(x+w,y+r-k)+" "+P(x+w,y+r)+" c "+P(x+w,y+h-r)+" l "+P(x+w,y+h-r+k)+" "+P(x+w-r+k,y+h)+" "+P(x+w-r,y+h)+" c "+P(x+r,y+h)+" l "+P(x+r-k,y+h)+" "+P(x,y+h-r+k)+" "+P(x,y+h-r)+" c "+P(x,y+r)+" l "+P(x,y+r-k)+" "+P(x+r-k,y)+" "+P(x+r,y)+" c h"; }
+function kcRR(pdf,x,y,w,h,r,fill,stroke,lw){ const {R}=cpxOps(pdf); R((fill?kcC(fill,"rg")+" ":"")+(stroke?kcC(stroke,"RG")+" "+(lw||0.6)+" w ":"")+kcRRp(pdf,x,y,w,h,r)+" "+(fill&&stroke?"B":fill?"f":"S")+" 0 0 0 rg 0 0 0 RG"); }
+function kcRosace(pdf,cx,cy,r,col){ const {R,P}=cpxOps(pdf); R(kcC(col,"RG")+" 0.3 w");
+  for(let j=0;j<18;j++){ const a=j*Math.PI/18; let p=""; for(let i=0;i<=48;i++){ const t=i/48*2*Math.PI, ex=r*Math.cos(t), ey=r*0.34*Math.sin(t); p+=P(cx+ex*Math.cos(a)-ey*Math.sin(a),cy+ex*Math.sin(a)+ey*Math.cos(a))+(i?" l ":" m "); } R(p+"S"); }
+  for(let k=0;k<3;k++){ let p=""; for(let i=0;i<=120;i++){ const t=i/120*2*Math.PI, rr=r*(0.62+0.12*k)+r*0.05*Math.sin(12*t+k); p+=P(cx+rr*Math.cos(t),cy+rr*Math.sin(t))+(i?" l ":" m "); } R(p+"S"); } R("0 0 0 RG"); }
+/* logo KOASAFANDE : écu or, K blanc, ✓ or, étoile ; pale=1 : filigrane très clair */
+function kcLogo(pdf,x,y,s,pale){ const {R,P}=cpxOps(pdf), Q=(u,v)=>P(x+u*s,y+v*s);
+  const mx=c=>pale?c.map(v=>v+(1-v)*0.88):c, O=mx(KC.or), N=mx(KC.nv), B=pale?[0.97,0.98,0.99]:[1,1,1];
+  const ecu=(k,col)=>{ const o=(1-k)/2, U=u=>o+u*k, V=v=>o*1.2+v*k; R(kcC(col,"rg")+" "+Q(U(0.5),V(0))+" m "+Q(U(1),V(0.13))+" l "+Q(U(1),V(0.58))+" l "+Q(U(1),V(0.88))+" "+Q(U(0.78),V(1.08))+" "+Q(U(0.5),V(1.2))+" c "+Q(U(0.22),V(1.08))+" "+Q(U(0),V(0.88))+" "+Q(U(0),V(0.58))+" c "+Q(U(0),V(0.13))+" l h f 0 0 0 rg"); };
+  ecu(1,O); ecu(0.8,N);
+  R("1 J 1 j "+kcC(B,"RG")+" "+(s*0.1).toFixed(2)+" w "+Q(0.36,0.36)+" m "+Q(0.36,0.92)+" l S "+Q(0.68,0.36)+" m "+Q(0.4,0.64)+" l "+Q(0.7,0.92)+" l S");
+  R(kcC(O,"RG")+" "+(s*0.08).toFixed(2)+" w "+Q(0.55,0.86)+" m "+Q(0.66,0.98)+" l "+Q(0.9,0.68)+" l S 0 J 0 j 0 0 0 RG");
+  cpxEtoile(pdf,x+0.5*s,y+0.22*s,s*0.075,O); }
+function kcMarque(pdf,xr,y,col,s){ s=s||9.5; const fs=s*0.55, t="KOASKOL", /* Y3K3 : logo KOASAFANDE gardé, texte KOASKOL */ w=tw(t,fs,true); kcLogo(pdf,xr-w-2-s,y,s); cpxTxt(pdf,xr,y+s*0.82,t,fs,true,col||KC.nv,"right"); }
+function kcLignes(t,sz,b,max){ const L=[]; let c=""; String(t||"").split(/\s+/).filter(Boolean).forEach(m=>{ const z=c?c+" "+m:m; if(!c||tw(z,sz,b)<=max) c=z; else { L.push(c); c=m; } }); if(c) L.push(c); return L; }
+function kcMinTxt(pdf,cx,y,t,max,col,sz,nmax){ const L=kcLignes(t,sz,true,max).slice(0,nmax||2); L.forEach((l,i)=>cpxTxt(pdf,cx,y+i*(sz+1.3),l,sz,true,col,"center",max)); return L.length; }
+/* fond de sécurité imprimable : dégradé, guilloché, rosace, micro-texte KOASAFANDE, filigrane du logo au centre de la rosace */
+function kcFond(pdf,x,y,W,H,a,b,col,ro){ const {R}=cpxOps(pdf); R("q "+kcRRp(pdf,x,y,W,H,7)+" W n");
+  const n=48; for(let i=0;i<n;i++){ const t=i/(n-1); pdf.box(x,y+i*H/n,W,H/n+0.6,a.map((v,j)=>(v+(b[j]-v)*t)/255)); }
+  cpxGuil(pdf,x,y,W,H,col,0.86); for(let k=0;k<6;k++) cpxMicro(pdf,x+2,y+H*(k+0.6)/6,W-4,cpxMix(col,0.84),"KOASAFANDE · ");
+  kcRosace(pdf,ro[0],ro[1],ro[2],cpxMix(col,0.8)); kcLogo(pdf,ro[0]-ro[2]*0.3,ro[1]-ro[2]*0.36,ro[2]*0.6,1); }
+function kcFin(pdf,x,y,W,H){ cpxOps(pdf).R("Q"); kcRR(pdf,x,y,W,H,7,null,KC.or,0.9); }
+function kcReperes(pdf,x,y,W,H){ const {R}=cpxOps(pdf); R("0.55 0.55 0.55 RG"); const L=5,o=1.5; [[x,y,-1,-1],[x+W,y,1,-1],[x,y+H,-1,1],[x+W,y+H,1,1]].forEach(([a,b,sx,sy])=>{ pdf.line(a+sx*o,b,a+sx*(o+L),b,0.3); pdf.line(a,b+sy*o,a,b+sy*(o+L),0.3); }); R("0 0 0 RG"); }
+function kcQR(pdf,x,y,S,url){ pdf.box(x,y,S,S,[1,1,1]); if(!url){ cpxTxt(pdf,x+S/2,y+S/2-3,"QR à signer",6.5,true,[0.7,0,0],"center"); cpxTxt(pdf,x+S/2,y+S/2+5,"(appareil sans clé de signature)",4.4,false,[0.45,0.45,0.45],"center"); return false; }
+  let q; try{ q=new QRGEN(-1,0); const i=url.search(/#v[cp]=/); if(i>0&&/^[0-9A-Z.\-]+$/.test(url.slice(i+4))){ q.addData(url.slice(0,i+4)); q.dataList.push(new vcSeg(url.slice(i+4))); } else q.addData(unescape(encodeURIComponent(url))); q.make(); }catch(e){ q=qrCarte(url); }
+  const n=q.getModuleCount(), m=3, cs=S/(n+2*m), ox=x+m*cs, oy=y+m*cs;
+  for(let r=0;r<n;r++){ let k=0; while(k<n){ if(q.isDark(r,k)){ let j=k; while(j<n&&q.isDark(r,j)) j++; pdf.box(ox+k*cs,oy+r*cs,(j-k)*cs+0.05,cs+0.05,[0,0,0]); k=j; } else k++; } } return true; }
+/* photo : bords fondus dans le fond de la carte (aucun cadre) */
+function kcFondu(b64,a,b,y0,y1){ return new Promise(ok=>{ if(!b64) return ok(null); const im=new Image();
+  im.onload=()=>{ try{ const W=300,H=400, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"); g.drawImage(im,0,0,W,H); const D=g.getImageData(0,0,W,H), d=D.data, m=0.15;
+      for(let yy=0;yy<H;yy++){ const t=y0+(y1-y0)*yy/H, F=a.map((v,j)=>v+(b[j]-v)*t); for(let xx=0;xx<W;xx++){ let w=Math.min(1,Math.min(xx,W-1-xx)/(W*m),yy/(H*m*0.7)); if(yy>H*0.72) w=Math.min(w,Math.max(0,(H-1-yy)/(H*0.28))); if(w>=1) continue; w=w*w*(3-2*w); const i=(yy*W+xx)*4; for(let k=0;k<3;k++) d[i+k]=d[i+k]*w+F[k]*(1-w); } }
+      g.putImageData(D,0,0); ok({c:atob(cv.toDataURL("image/jpeg",0.9).split(",")[1]),pw:W,ph:H}); }catch(e){ try{ ok({c:atob(b64),pw:300,ph:400}); }catch(_){ ok(null); } } };
+  im.onerror=()=>ok(null); im.src="data:image/jpeg;base64,"+b64; }); }
+/* signature (ou cachet + signature) posée au centre d’une case */
+function kcSigPoser(pdf,s,x,y,w,h){ let w2=w, h2=w*s.ph/s.pw; if(h2>h){ h2=h; w2=h*s.pw/s.ph; } pdf.img(x+(w-w2)/2,y+(h-h2)/2,w2,h2,s); }
+/* signature telle que gardée par l’appli (base64) ; seule=true : la signature sans cachet si elle existe */
+function kcSigBrut(seule){ try{ const k=sigCle(); if(!k) return null; let o=seule?JSON.parse(localStorage.getItem(k+"~seule")||"null"):null; if(!o||!o.c) o=JSON.parse(localStorage.getItem(k)||"null"); return o&&o.c?{c:o.c,m:o.m||"",pw:o.pw,ph:o.ph}:null; }catch(e){ return null; } }
+/* cachet + signature du chef d’établissement déjà arrivés sur ce téléphone (envoyés par l’appli dès qu’il a signé) */
+function kcSigChefBrut(){ if(kcDir()) return kcSigChefD(); if(kcEstChef()) return kcSigBrut(false); try{ for(const c of ((typeof E!=="undefined"&&E&&E.comptes)||[]).filter(c=>!c.off&&c.roles&&c.roles.admin)){ let o=null; try{ o=JSON.parse(localStorage.getItem(PFX+"moy-sigx@"+c.id)||"null"); }catch(e){} if((!o||!o.c)&&typeof S!=="undefined"&&S&&S.sigx&&S.sigx[c.id]) o=S.sigx[c.id]; if(o&&o.c) return {c:o.c,m:o.m||"",pw:o.pw,ph:o.ph}; } }catch(e){} return null; }
+function kcEstChef(){ const _d=kcDir(); if(_d) return _d.role==="dir"; try{ if(CPT&&CPT.roles&&CPT.roles.admin) return true; const M=cpxMoi(); return !!(M&&M.chef); }catch(e){ return false; } }
+function kcProRecto(pdf,x,y,f,ph){ const W=CPX_W,H=CPX_H, wh=[1,1,1], N=KC.nv, G=KC.gr;
+  kcFond(pdf,x,y,W,H,KC.pa,KC.pb,KC.nv255,[x+W*0.6,y+92,46]);
+  pdf.box(x,y,W,36,N); pdf.box(x,y+36,W,1.3,KC.or);
+  const AR=csArm(); kcRR(pdf,x+6,y+4.5,27,27,3.5,wh); if(AR) logoPoser(pdf,AR,x+7.5,y+6,24,24);
+  cpxTxt(pdf,x+39,y+17,"BURKINA FASO",8.8,true,wh); cpxTxt(pdf,x+39,y+26.5,"La Patrie ou la Mort, nous Vaincrons",5.3,"i",wh,null,96);
+  const tp=tw("PROFESSIONNELLE",7.4,true); cpxEtoile(pdf,x+W-8-tp-9,y+20.5,6.5,KC.or); cpxTxt(pdf,x+W-8,y+15.5,"CARTE",5.6,true,wh,"right"); cpxTxt(pdf,x+W-8,y+25.5,"PROFESSIONNELLE",7.4,true,KC.or,"right");
+  const nl=kcMinTxt(pdf,x+W/2,y+45,f.min,W-16,N,5.6,2); cpxTxt(pdf,x+W/2,y+45+nl*6.9,f.s,5.8,false,G,"center",W-16);
+  if(ph) pdf.img(x+7,y+63,57,76,ph);
+  const fx=x+71, fw=W-71-8, lab=(t,yy)=>cpxTxt(pdf,fx,yy,t,4.5,true,G);
+  lab("NOM",y+66); cpxTxt(pdf,fx,y+75.5,f.n,9.6,true,N,null,fw);
+  lab("PRÉNOM(S)",y+82); cpxTxt(pdf,fx,y+90,f.p,7.8,true,N,null,fw);
+  lab("MATRICULE",y+96.5); cpxTxt(pdf,fx,y+104.5,f.mat,7.8,true,N,null,fw);
+  lab("EMPLOI",y+111); cpxTxt(pdf,fx,y+118.5,f.em,6.8,true,N,null,fw);
+  if(f.gs){ lab("GROUPE SANGUIN",y+126); const bw=27,bx=fx,by=y+128.5; kcRR(pdf,bx,by,bw,12,2.5,N); cpxTxt(pdf,bx+bw/2,by+8.6,f.gs,7.4,true,wh,"center"); }
+  kcMarque(pdf,x+W-8,y+H-15); kcFin(pdf,x,y,W,H); }
+function kcProVerso(pdf,x,y,f,url,sg,sc){ const W=CPX_W,H=CPX_H, wh=[1,1,1], N=KC.nv, G=KC.gr;
+  kcFond(pdf,x,y,W,H,KC.pa,KC.pb,KC.nv255,[x+55,y+75,52]);
+  pdf.box(x,y,W,22,N); pdf.box(x,y+22,W,1.2,KC.or); cpxTxt(pdf,x+9,y+14.5,"CARTE PROFESSIONNELLE",8,true,wh); cpxTxt(pdf,x+W-9,y+14.5,"N° "+(f.num||"—"),7,true,KC.or,"right");
+  const S=88, qx=x+11, qy=y+30; kcRR(pdf,qx-3,qy-3,S+6,S+6,4,wh,KC.or,0.5); kcQR(pdf,qx,qy,S,url);
+  cpxTxt(pdf,qx+S/2,y+129,"VÉRIFIER CETTE CARTE",6,true,N,"center"); cpxTxt(pdf,qx+S/2,y+136,"avec KOASAFANDE",5.4,"i",G,"center");
+  const rx=x+112, rw=W-112-9, lab=(t,xx,yy)=>cpxTxt(pdf,xx,yy,t,4.4,true,G);
+  lab("DATE DE DÉLIVRANCE",rx,y+33); cpxTxt(pdf,rx,y+41.5,f.dd||"",7.4,true,N); lab("DATE D’EXPIRATION",rx+64,y+33); cpxTxt(pdf,rx+64,y+41.5,f.exp||"",7.4,true,N);
+  lab("PERSONNE À PRÉVENIR EN CAS DE BESOIN",rx,y+53); cpxTxt(pdf,rx,y+61.5,f.uN||"……………………………",6.6,true,N,null,rw); cpxTxt(pdf,rx,y+69.5,"Tél. "+(f.uT||"……………………"),6.2,false,N,null,rw);
+  const bw=(rw-5)/2, by=y+76, bh=40; [["SIGNATURE ET CACHET","DE L’AUTORITÉ"],["SIGNATURE","DU TITULAIRE"]].forEach((t,i)=>{ const bx=rx+i*(bw+5); kcRR(pdf,bx,by,bw,bh,3,wh,N,0.5); cpxTxt(pdf,bx+bw/2,by+6,t[0],3.9,true,N,"center"); cpxTxt(pdf,bx+bw/2,by+10.5,t[1],3.9,true,N,"center"); });
+  if(sc) kcSigPoser(pdf,sc,rx+3,by+12,bw-6,bh-14);
+  if(sg){ const bx=rx+bw+5; let w2=bw-6, h2=w2*sg.ph/sg.pw; if(h2>bh-15){ h2=bh-15; w2=h2*sg.pw/sg.ph; } pdf.img(bx+(bw-w2)/2,by+13+(bh-15-h2)/2,w2,h2,sg); }
+  cpxTxt(pdf,rx+rw/2,y+125,"Carte strictement personnelle",6,true,N,"center");
+  kcMarque(pdf,x+W-8,y+H-15); kcFin(pdf,x,y,W,H); }
+function kcScoRecto(pdf,x,y,f,ph,LG){ const W=CS_W,H=CS_H, wh=[1,1,1], V=KC.vt, T=KC.tx, G=KC.gv, cx=x+W/2;
+  const nl=kcLignes(f.min,4.9,true,W-12).slice(0,3).length, ly=y+49+nl*6.2, py=ly+24;
+  kcFond(pdf,x,y,W,H,KC.sa,KC.sb,KC.vt255,[cx,py+42,54]);
+  pdf.box(x,y,W,41,V); pdf.box(x,y+41,W,1.2,KC.or);
+  const AR=csArm(); kcRR(pdf,x+5,y+6,27,27,3.5,wh); if(AR) logoPoser(pdf,AR,x+6.5,y+7.5,24,24);
+  cpxTxt(pdf,x+37,y+14,"BURKINA FASO",8.2,true,wh); cpxTxt(pdf,x+37,y+21.5,"La Patrie ou la Mort, nous Vaincrons",4.3,"i",wh,null,W-42); cpxTxt(pdf,x+37,y+33,"CARTE SCOLAIRE",8.4,true,KC.or,null,W-42);
+  kcMinTxt(pdf,cx,y+50,f.min,W-12,T,4.9,3);
+  if(LG) logoPoser(pdf,LG,x+7,ly,22,22); const tx0=LG?x+33:x+8, tc=(tx0+x+W-8)/2, tm=x+W-8-tx0;
+  cpxTxt(pdf,tc,ly+9,f.s,6.6,true,V,"center",tm); cpxTxt(pdf,tc,ly+16.5,[f.pv,f.rg].filter(Boolean).join(" · "),4.9,false,G,"center",tm);
+  if(ph) pdf.img(cx-31.5,py,63,84,ph);
+  const lab=(t,xx,yy)=>cpxTxt(pdf,xx,yy,t,4.3,true,G,"center"), yb=py+89;
+  lab("NOM",cx,yb); cpxTxt(pdf,cx,yb+9,f.n,9.8,true,T,"center",W-14); lab("PRÉNOM(S)",cx,yb+15.5); cpxTxt(pdf,cx,yb+23,f.p,7.2,true,T,"center",W-14);
+  const c1=x+W*0.28, c2=x+W*0.72; lab("NÉ(E) LE",c1,yb+29.5); lab("MATRICULE",c2,yb+29.5); cpxTxt(pdf,c1,yb+36.5,f.dn||"—",6.6,true,T,"center",W/2-8); cpxTxt(pdf,c2,yb+36.5,f.mat||"—",6.6,true,T,"center",W/2-8);
+  const bw=(W-16-5)/2, by=Math.min(yb+40,y+H-24); kcRR(pdf,x+8,by,bw,14,3,V); cpxTxt(pdf,x+8+bw/2,by+5.2,"CLASSE",3.8,true,wh,"center"); cpxTxt(pdf,x+8+bw/2,by+11.8,f.cl||"",7,true,wh,"center",bw-4);
+  kcRR(pdf,x+13+bw,by,bw,14,3,KC.or); cpxTxt(pdf,x+13+1.5*bw,by+5.2,"ANNÉE SCOLAIRE",3.8,true,wh,"center"); cpxTxt(pdf,x+13+1.5*bw,by+11.8,f.an||"",7,true,wh,"center",bw-4);
+  kcMarque(pdf,x+W-7,y+H-9,V,6.2); kcFin(pdf,x,y,W,H); }
+function kcScoVerso(pdf,x,y,f,url,sc){ const W=CS_W,H=CS_H, wh=[1,1,1], V=KC.vt, T=KC.tx, G=KC.gv, cx=x+W/2;
+  kcFond(pdf,x,y,W,H,KC.sa,KC.sb,KC.vt255,[cx,y+88,62]);
+  pdf.box(x,y,W,24,V); pdf.box(x,y+24,W,1.2,KC.or); cpxTxt(pdf,cx,y+15.5,"CARTE SCOLAIRE",8.6,true,wh,"center");
+  cpxTxt(pdf,cx,y+35,"N° "+(f.num||"—"),6.6,true,V,"center");
+  const S=92, qx=cx-S/2, qy=y+41; kcRR(pdf,qx-3,qy-3,S+6,S+6,4,wh,KC.or,0.5); kcQR(pdf,qx,qy,S,url);
+  cpxTxt(pdf,cx,y+146,"VÉRIFIER CETTE CARTE",6,true,T,"center"); cpxTxt(pdf,cx,y+153,"avec KOASAFANDE",5.2,"i",G,"center");
+  cpxTxt(pdf,cx,y+163,"VALABLE POUR L’ANNÉE",4.4,true,G,"center"); cpxTxt(pdf,cx,y+171.5,f.an||"",8,true,V,"center");
+  cpxTxt(pdf,cx,y+181,"PARENT À PRÉVENIR EN CAS DE BESOIN",4.2,true,G,"center"); cpxTxt(pdf,cx,y+188.5,f.uN||"……………………………",6.4,true,T,"center",W-14); cpxTxt(pdf,cx,y+195.5,"Tél. "+(f.uT||"……………………"),6,false,T,"center",W-14);
+  kcRR(pdf,x+8,y+200,W-16,28,3,wh,V,0.5); cpxTxt(pdf,cx,y+206,"SIGNATURE ET CACHET DU CHEF D’ÉTABLISSEMENT",3.7,true,V,"center",W-20); if(sc) kcSigPoser(pdf,sc,x+12,y+208,W-24,18.5);
+  cpxTxt(pdf,x+9,y+H-5,"Carte strictement personnelle",4.8,true,T); kcMarque(pdf,x+W-7,y+H-9,V,6.2); kcFin(pdf,x,y,W,H); }
+/* ---------- numéro, dates, PDF ---------- */
+/* numéro unique sans compteur partagé : tiré de l’identifiant de la fiche (le même sur tous les téléphones) */
+function kcNumero(t,id){ const an=new Date().getFullYear(); return "KSK-"+(t==="sco"?"E-":"")+an+"-"+(kcHash(String(id||uid()))||"").slice(0,8); }
+function kcCompleter(f){ if(f.num) return false; f.num=kcNumero(f.t,f.id); f.dd=dateFR(); f.exp=f.t==="sco"?"31/07/"+(String(f.an||"").slice(-4)||csAnnee()[1]):cpxExp(f.dd); return true; }
+async function kcLogoEt(f){ try{ if(f.lg&&f.lg.c) return {c:atob(f.lg.c),pw:f.lg.pw,ph:f.lg.ph}; const o=await idbGet("kcl:"+nrmA(f.s)); if(o&&o.c) return {c:atob(o.c),pw:o.pw,ph:o.ph}; }catch(e){} try{ if(nrmA(f.s)===nrmA(etab())) return logoLire(); }catch(e){} return null; }
+async function kcImages(f){ const sco=f.t==="sco", y0=sco?92/CS_H:63/CPX_H, y1=sco?176/CS_H:139/CPX_H; const ph=await kcFondu(f.ph,sco?KC.sa:KC.pa,sco?KC.sb:KC.pb,y0,y1);
+  const dec=o=>{ try{ return o&&o.c?{c:atob(o.c),m:o.m?atob(o.m):"",pw:o.pw,ph:o.ph}:null; }catch(e){ return null; } };
+  return {ph,sg:dec(f.sg),sc:dec(f.sc),LG:sco?await kcLogoEt(f):null}; }
+function kcDessiner(pdf,x,y,f,im,verso,url){ if(f.t==="sco") return verso?kcScoVerso(pdf,x,y,f,url,im.sc):kcScoRecto(pdf,x,y,f,im.ph,im.LG); return verso?kcProVerso(pdf,x,y,f,url,im.sg,im.sc):kcProRecto(pdf,x,y,f,im.ph); }
+const kcGrp=f=>f.t==="sco"?(f.cl||""):(f.srv||f.em||"");
+const kcTri=L=>L.slice().sort((a,b)=>String(a.s||"").localeCompare(String(b.s||""),"fr")||String(kcGrp(a)).localeCompare(String(kcGrp(b)),"fr",{numeric:true})||String(a.n+" "+a.p).localeCompare(String(b.n+" "+b.p),"fr",{numeric:true}));
+async function kcPdf(L,mode,mz,r){ L=kcTri(L.filter(Boolean)); if(!L.length) return; const pdf=PDF(); pdf.sansQR=1; const sco=L[0].t==="sco", W=sco?CS_W:CPX_W, H=sco?CS_H:CPX_H;
+  for(const f of L){ if(kcCompleter(f)&&r){ try{ await kcPut(r,f); kcIdxMaj(r,f.id,{num:f.num}); }catch(e){} } }
+  const urls=L.map(f=>{ if(f.qr) return f.qr; try{ return sgCarteLien(kcQRTexte(Object.assign({},f,{sgn:kcSignataire()}))); }catch(e){ return null; } }), ims=[]; for(const f of L) ims.push(await kcImages(f));
+  if(mode==="carte") L.forEach((f,i)=>{ pdf.page(); pdf.size(W,H); kcDessiner(pdf,0,0,f,ims[i],false); pdf.page(); pdf.size(W,H); kcDessiner(pdf,0,0,f,ims[i],true,urls[i]); });
+  else { const C=sco?3:2, Rw=sco?3:5, Gp=8, ML=(595.28-C*W-(C-1)*Gp)/2, MT=(841.89-Rw*H-(Rw-1)*Gp)/2, n=C*Rw, pos=(i,v)=>{ const c=i%C, rr=Math.floor(i/C); return [ML+(v?C-1-c:c)*(W+Gp),MT+rr*(H+Gp)]; };
+    for(let s=0;s<L.length;s+=n){ const lot=L.slice(s,s+n);
+      pdf.page(); lot.forEach((f,i)=>{ const [x,y]=pos(i,false); kcDessiner(pdf,x,y,f,ims[s+i],false); kcReperes(pdf,x,y,W,H); }); cpxTxt(pdf,297.6,MT-4,"RECTO – planche "+(s/n+1)+" – coupez sur les repères",6,false,[0.5,0.5,0.5],"center");
+      pdf.page(); lot.forEach((f,i)=>{ const [x,y]=pos(i,true); kcDessiner(pdf,x,y,f,ims[s+i],true,urls[s+i]); kcReperes(pdf,x,y,W,H); }); cpxTxt(pdf,297.6,MT-4,"VERSO – au dos de la planche "+(s/n+1)+" (retournement bord long)",6,false,[0.5,0.5,0.5],"center"); } }
+  const sans=urls.filter(u=>!u).length, nom=(sco?"Cartes_scolaires_":"Cartes_professionnelles_")+(mode==="carte"?"format_carte_":"A4_")+dateFR().replace(/\//g,"-")+".pdf";
+  await telecharger(nom,pdf.blob(sco?"Cartes scolaires":"Cartes professionnelles","KOASAFANDE"),mz,"✓ PDF prêt ("+L.length+" carte(s))."+(sans?" ⚠️ "+sans+" QR non signé(s) : ce téléphone n’a pas de clé de signature.":"")); }
+/* ---------- appareil photo automatique (gabarit, prise toute seule, recadrage type CNIB, sans bouton OK) ---------- */
+function kcPeau(d,W,H){ const C=new Array(W).fill(0), Rr=new Array(H).fill(0); let n=0;
+  for(let y=0;y<H*0.85;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4, r=d[i],g=d[i+1],b=d[i+2], Y=0.299*r+0.587*g+0.114*b, cb=128-0.168736*r-0.331264*g+0.5*b, cr=128+0.5*r-0.418688*g-0.081312*b; if(Y>30&&cb>=77&&cb<=127&&cr>=133&&cr<=173){ C[x]++; Rr[y]++; n++; } }
+  if(n<W*H*0.03) return null; const mc=Math.max(...C), mr=Math.max(...Rr); const x0=C.findIndex(v=>v>mc*0.3), x1=W-1-C.slice().reverse().findIndex(v=>v>mc*0.3), y0=Rr.findIndex(v=>v>mr*0.3); let y1=y0; for(let y=y0;y<H;y++){ if(Rr[y]>mr*0.3) y1=y; else if(y-y1>4) break; }
+  const w=x1-x0+1; return {x:x0,y:y0,w,h:Math.min(y1-y0+1,w*1.45)}; }
+function kcVerif(d,W,H,F,der){ if(!F) return "Placez le visage dans l’ovale";
+  const x0=Math.max(0,F.x|0), x1=Math.min(W,(F.x+F.w)|0), y0=Math.max(0,F.y|0), y1=Math.min(H,(F.y+F.h)|0), fcx=F.x+F.w/2, fcy=F.y+F.h/2; let s=0,c=0,L=0,Rg=0,lp=0,lp2=0,nl=0;
+  const Yv=(x,y)=>{ const i=(y*W+x)*4; return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; };
+  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ const v=Yv(x,y); s+=v; c++; const i=(y*W+x)*4, r=d[i],g=d[i+1],b=d[i+2], cb=128-0.168736*r-0.331264*g+0.5*b, cr=128+0.5*r-0.418688*g-0.081312*b; if(v>30&&cb>=77&&cb<=127&&cr>=133&&cr<=173){ if(x<fcx) L++; else Rg++; }
+    if(x>0&&y>0&&x<W-1&&y<H-1){ const l=4*v-Yv(x-1,y)-Yv(x+1,y)-Yv(x,y-1)-Yv(x,y+1); lp+=l; lp2+=l*l; nl++; } }
+  const Ym=c?s/c:0; if(Ym<70) return "Plus de lumière, s’il vous plaît"; if(Ym>222) return "Trop de lumière : évitez le soleil direct";
+  if(F.w/W<0.34) return "Approchez"; if(F.w/W>0.68) return "Reculez un peu";
+  if(Math.abs(fcx-W*0.5)>W*0.09||Math.abs(fcy-H*0.42)>H*0.1) return "Mettez le visage bien dans l’ovale";
+  if(Math.min(L,Rg)/Math.max(1,L,Rg)<0.6) return "Regardez en face";
+  if(der&&Math.hypot(fcx-der.cx,fcy-der.cy)>W*0.035) return "Ne bougez plus…";
+  const va=nl?lp2/nl-(lp/nl)*(lp/nl):0; if(va<18) return "FLOU"; return ""; }
+function kcFondUni(d,W,H){ /* Y3K6 : le mur derrière est-il clair et uni ? (haut et côtés, hors visage) */ const P=[]; for(let y=0;y<H*0.55;y+=2){ for(let x=0;x<W*0.12;x+=2){ P.push((y*W+x)*4); P.push((y*W+(W-1-x))*4); } } for(let y=0;y<H*0.08;y+=2) for(let x=0;x<W;x+=2) P.push((y*W+x)*4);
+  let r=0,g=0,b=0; P.forEach(i=>{ r+=d[i]; g+=d[i+1]; b+=d[i+2]; }); r/=P.length; g/=P.length; b/=P.length; let v=0; P.forEach(i=>{ const a=d[i]-r,e=d[i+1]-g,c=d[i+2]-b; v+=a*a+e*e+c*c; }); v=Math.sqrt(v/P.length); return v<34&&(r+g+b)/3>70; }
+function kcCam(o,cb){ o=o||{}; const md=navigator.mediaDevices; if(!md||!md.getUserMedia) return cpxPhoto(cb,o.face==="environment"?"environment":"user");
+  let face=o.face||"user", st=null, fin=false, bons=0, flous=0, der=null, occ=false, dF=null, fd=null; const pro=!!o.pro; let fondN=0, pris=false; /* Y3K6 : pro = photo professionnelle fidèle */ try{ if("FaceDetector" in window) fd=new FaceDetector({fastMode:true,maxDetectedFaces:1}); }catch(e){ fd=null; }
+  const el=(t,css,txt)=>{ const e=document.createElement(t); if(css) e.style.cssText=css; if(txt) e.textContent=txt; return e; };
+  const ov=el("div","position:fixed;inset:0;z-index:100020;background:#06142b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px;overflow:auto"); ov.id="kcCam";
+  const bw=Math.max(180,Math.min(window.innerWidth*0.9,window.innerHeight*0.6*0.75)), bx=el("div","position:relative;width:"+bw+"px;height:"+(bw*4/3)+"px;overflow:hidden;border-radius:14px;background:#000;flex:none");
+  const vd=el("video","width:100%;height:100%;object-fit:cover"); vd.setAttribute("playsinline",""); vd.muted=true; vd.autoplay=true;
+  bx.append(vd,el("div","position:absolute;left:23%;top:16%;width:54%;height:52%;border:3px dashed #FAC775;border-radius:50%;box-shadow:0 0 0 999px rgba(6,20,43,.45);pointer-events:none"),el("div","position:absolute;left:10%;right:10%;top:74%;height:30%;border:3px dashed rgba(250,199,117,.55);border-radius:50% 50% 0 0;pointer-events:none"));
+  const ms=el("div","min-height:2.6em;font-size:1.08rem;font-weight:700;text-align:center;color:#FAC775","Ouverture de la caméra…"), row=el("div","display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:440px");
+  const B=(t,f,g)=>{ const b=el("button","flex:1;min-width:110px;padding:12px;border-radius:12px;font-weight:700;border:2px solid #FAC775;"+(g?"background:#FAC775;color:#0C2A57":"background:transparent;color:#FAC775"),t); b.type="button"; b.onclick=f; row.appendChild(b); return b; };
+  ov.append(el("div","font-weight:700;text-align:center",o.titre||"📸 Photo d’identité"),bx,ms,row,el("div","font-size:.8rem;opacity:.8;text-align:center;max-width:420px","La photo se prend toute seule quand le visage est bien placé, de face, net et éclairé. Devant un mur clair, sans lunettes noires ni chapeau.")); document.body.appendChild(ov);
+  const ca=document.createElement("canvas"); ca.width=120; ca.height=160; const ga=ca.getContext("2d",{willReadFrequently:true});
+  const zone=()=>{ const vw=vd.videoWidth, vh=vd.videoHeight; if(!vw||!vh) return null; let sw=vw, sh=vw*4/3; if(sh>vh){ sh=vh; sw=vh*3/4; } return [(vw-sw)/2,(vh-sh)/2,sw,sh]; };
+  let tick=null; const stop=()=>{ fin=true; clearInterval(tick); try{ st&&st.getTracks().forEach(t=>t.stop()); }catch(e){} }, fermer=()=>{ stop(); ov.remove(); };
+  const prendre=F=>{ return kcProPrendre(F); /* Y3K6 : nouvelle prise (ancienne ci-dessous gardée, plus utilisée) */ if(fin) return; const z=zone(); if(!z) return; const cv=document.createElement("canvas"); cv.width=300; cv.height=400; const g=cv.getContext("2d"); let [sx,sy,sw,sh]=z;
+    if(F){ const k=z[2]/120, fw=F.w*k, fcx=z[0]+(F.x+F.w/2)*k, fty=z[1]+F.y*k; let w2=Math.min(z[2],Math.max(fw/0.5,z[2]*0.55)), h2=w2*4/3; if(h2>vd.videoHeight){ h2=vd.videoHeight; w2=h2*0.75; }
+      sx=Math.max(0,Math.min(vd.videoWidth-w2,fcx-w2/2)); sy=Math.max(0,Math.min(vd.videoHeight-h2,fty-fw*0.42-h2*0.04)); sw=w2; sh=h2; }
+    g.drawImage(vd,sx,sy,sw,sh,0,0,300,400); try{ phAmeliorer(cv,{fond:true}); }catch(e){} const u=cv.toDataURL("image/jpeg",0.88); fermer(); try{ toastK("✅ Photo prise"); }catch(e){} cb({b:u.split(",")[1],pw:300,ph:400,prev:u}); };
+  /* Y3K6 – meilleure photo (cartes pro et scolaires) : 5 images de suite, on garde la plus nette ; réduction soignée ; lumière corrigée sans changer la teinte de la peau ; aucune retouche du visage ; on voit la photo et on la garde ou on la reprend (cartes pro et scolaires) */
+  const cadre=F=>{ const z=zone(); if(!z) return null; let [sx,sy,sw,sh]=z;
+    if(F){ const k=z[2]/120, fw=F.w*k, fcx=z[0]+(F.x+F.w/2)*k, fty=z[1]+F.y*k; let w2=Math.min(z[2],Math.max(fw/0.5,z[2]*0.55)), h2=w2*4/3; if(h2>vd.videoHeight){ h2=vd.videoHeight; w2=h2*0.75; }
+      sx=Math.max(0,Math.min(vd.videoWidth-w2,fcx-w2/2)); sy=Math.max(0,Math.min(vd.videoHeight-h2,fty-fw*0.42-h2*0.04)); sw=w2; sh=h2; } return [sx,sy,sw,sh]; };
+  const nette=c=>{ const t=document.createElement("canvas"); t.width=150; t.height=200; const g=t.getContext("2d",{willReadFrequently:true}); g.imageSmoothingQuality="high"; g.drawImage(c,0,0,150,200); const d=g.getImageData(0,0,150,200).data, Y=(x,y)=>{ const i=(y*150+x)*4; return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; };
+    let a=0,b=0,n=0; for(let y=40;y<130;y++) for(let x=40;x<110;x++){ const l=4*Y(x,y)-Y(x-1,y)-Y(x+1,y)-Y(x,y-1)-Y(x,y+1); a+=l; b+=l*l; n++; } return n?b/n-(a/n)*(a/n):0; };
+  async function kcProPrendre(F){ if(fin||pris) return; const c0=cadre(F); if(!c0) return; pris=true; ms.textContent="📸 Ne bougez plus…"; let best=null, sc=-1;
+    for(let i=0;i<5;i++){ const c=cadre(F)||c0, cv=document.createElement("canvas"); cv.width=600; cv.height=800; const g=cv.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(vd,c[0],c[1],c[2],c[3],0,0,600,800); const v=nette(cv); if(v>sc){ sc=v; best=cv; } await new Promise(r=>setTimeout(r,110)); if(fin) return; }
+    const cv=document.createElement("canvas"); cv.width=300; cv.height=400; const g=cv.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(best,0,0,300,400); try{ phAmeliorer(cv,{fidele:1}); }catch(e){}
+    const u=cv.toDataURL("image/jpeg",0.88); stop(); ov.innerHTML=""; const pv=el("img","width:240px;height:320px;border-radius:10px;border:3px solid #FAC775;background:#fff;object-fit:cover"); pv.src=u; const r2=el("div","display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:440px");
+    const B2=(t,f,gd)=>{ const b=el("button","flex:1;min-width:130px;padding:12px;border-radius:12px;font-weight:700;border:2px solid #FAC775;"+(gd?"background:#FAC775;color:#0C2A57":"background:transparent;color:#FAC775"),t); b.type="button"; b.onclick=f; r2.appendChild(b); };
+    B2("✓ Garder cette photo",()=>{ ov.remove(); try{ toastK("✅ Photo prise"); }catch(e){} cb({b:u.split(",")[1],pw:300,ph:400,prev:u}); },1); B2("🔁 Reprendre",()=>{ ov.remove(); kcCam(o,cb); }); B2("Annuler",()=>ov.remove());
+    ov.append(el("div","font-weight:700;text-align:center",o.titre||"📸 Photo d’identité"),pv,el("div","font-size:.9rem;text-align:center;max-width:420px","Voici la photo telle qu’elle sera sur la carte : visage net, lumière corrigée, rien d’autre n’est changé."),r2); }
+  async function analyser(){ if(fin||occ||vd.readyState<2) return; const z=zone(); if(!z) return; occ=true;
+    try{ ga.drawImage(vd,z[0],z[1],z[2],z[3],0,0,120,160); const d=ga.getImageData(0,0,120,160).data; let F=null;
+      if(fd){ try{ const r=await fd.detect(ca); if(r&&r[0]){ const b=r[0].boundingBox; F={x:b.x,y:b.y,w:b.width,h:b.height}; } }catch(e){ fd=null; F=kcPeau(d,120,160); } } else F=kcPeau(d,120,160);
+      let m=kcVerif(d,120,160,F,der); if(m==="FLOU"){ flous++; m=flous>6?"":"Ne bougez plus…"; } else if(!m) flous=0;
+      if(pro&&!m&&fondN<14&&!kcFondUni(d,120,160)){ fondN++; m="Placez-vous devant un mur clair et uni"; }
+      der=F?{cx:F.x+F.w/2,cy:F.y+F.h/2}:null; if(F) dF=F;
+      if(m){ bons=0; ms.textContent=m; } else { bons++; ms.textContent=bons>=3?"✅ Parfait !":"Ne bougez plus…"; if(bons>=3) prendre(F); } }catch(e){} occ=false; }
+  async function ouvrir(){ try{ st&&st.getTracks().forEach(t=>t.stop()); }catch(e){}
+    try{ st=await md.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1440}},audio:false}); vd.srcObject=st; vd.style.transform=face==="user"?"scaleX(-1)":""; await vd.play().catch(()=>{}); ms.textContent="Placez le visage dans l’ovale"; }
+    catch(e){ fermer(); alert("La caméra ne s’ouvre pas ici. Prenez la photo avec l’appareil photo du téléphone : vous recadrerez ensuite."); cpxPhoto(cb,face); } }
+  B("📸 Prendre",()=>prendre(dF),1); B("🔄 Caméra",()=>{ face=face==="user"?"environment":"user"; bons=0; ouvrir(); }); B("🖼️ Galerie",()=>{ fermer(); cpxPhoto(cb,"galerie"); }); B("Annuler",fermer);
+  ouvrir(); tick=setInterval(analyser,350); }
+/* ---------- petit formulaire (pleine page) ---------- */
+function kcForm(titre,txt,champs,ok,obl){ const ov=document.createElement("div"); ov.id=obl?"kcIns":"kcForm"; ov.style.cssText="position:fixed;inset:0;z-index:"+(obl?100000:100015)+";background:#0C2A57;overflow:auto;padding:16px";
+  const b=document.createElement("div"); b.style.cssText="background:#fff;color:#13294b;border-radius:14px;padding:14px;max-width:460px;margin:0 auto;border-top:6px solid #C9A227"; ov.appendChild(b); document.body.appendChild(ov);
+  b.innerHTML="<h3 style='margin:0 0 6px;font-size:1.1rem'>"+titre+"</h3><p style='margin:0 0 10px;font-size:.92rem'>"+txt+"</p>"; const V={};
+  champs.forEach(c=>{ const l=document.createElement("label"); l.style.cssText="display:block;margin:8px 0;font-weight:700;font-size:.92rem"; l.textContent=c.l; let i;
+    if(c.opts){ i=document.createElement("select"); c.opts.forEach(([v,t])=>{ const op=document.createElement("option"); op.value=v; op.textContent=t; i.appendChild(op); }); i.value=c.v||""; }
+    else if(c.btn){ i=document.createElement("button"); i.type="button"; i.className="btn "+(c.fait?"alt":"gold"); i.textContent=(c.fait?"✅ ":"")+c.btn; i.onclick=()=>c.f(fait=>{ c.fait=fait; i.className="btn alt"; i.textContent="✅ "+c.btn; }); }
+    else { i=document.createElement("input"); i.value=c.v||""; if(c.ph) i.placeholder=c.ph; if(c.tel) i.inputMode="tel"; if(c.date) i.placeholder="jj/mm/aaaa"; }
+    i.style.cssText="display:block;width:100%;margin-top:4px;padding:10px;font-size:1rem;box-sizing:border-box"; V[c.k]=i; l.appendChild(i); b.appendChild(l); });
+  const m=document.createElement("p"); m.style.cssText="color:#C2410C;font-weight:700;min-height:1.2em;margin:8px 0"; b.appendChild(m);
+  const go=document.createElement("button"); go.type="button"; go.className="btn gold"; go.style.cssText="display:block;width:100%;padding:14px;font-size:1.05rem"; go.textContent=obl?"✓ Enregistrer ma fiche":"✓ Continuer"; b.appendChild(go);
+  go.onclick=()=>{ const R={}; for(const c of champs){ if(c.btn){ if(c.req&&!c.fait){ m.textContent="Il manque : "+c.btn.replace(/^[^ ]+ /,""); return; } continue; } const v=String(V[c.k].value||"").replace(/\s+/g," ").trim(); if(c.req&&!v){ m.textContent="Il manque : "+c.l; V[c.k].focus(); return; } if(c.date&&v&&!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)){ m.textContent="Date : écrivez jj/mm/aaaa"; return; } R[c.k]=v; } ok(R,ov); };
+  if(!obl){ const an=document.createElement("button"); an.type="button"; an.className="btn alt"; an.style.cssText="display:block;width:100%;margin-top:8px"; an.textContent="Annuler"; an.onclick=()=>ov.remove(); b.appendChild(an); }
+  return ov; }
+/* ---------- élèves : bouton « Carte scolaire » devant chaque nom ---------- */
+const kcsCle=e=>csK(S.classe||"",e);
+const kcsX=()=>kcJ(PFX+"moy-kcs-x",{});
+function kcsStatut(e){ const k=kcsCle(e); return kcIdx("f").find(x=>x.k===k&&x.st!=="remplacee")||null; }
+function kcsNomP(nom){ const P=String(nom||"").trim().split(/\s+/).filter(Boolean); let i=0; while(i<P.length-1&&/[A-ZÀ-Þ]/.test(P[i])&&P[i]===P[i].toUpperCase()) i++; if(!i) i=1; return [P.slice(0,i).join(" ").toUpperCase(),P.slice(i).join(" ")]; }
+function kcsBouton(d,n,e){ try{ if(!S||!S.classe||!e) return; const x=kcsStatut(e), b=document.createElement("button"); b.type="button"; b.className="btn alt"; b.style.cssText="padding:3px 6px;font-size:.7rem;line-height:1.1;margin:0 6px 0 0;flex:none;width:auto;max-width:86px;white-space:normal"; b.textContent=x?(KC_STC[x.st]||"🪪 Carte"):"🪪 Carte scolaire"; b.title="Carte scolaire de "+e.nom; b.onclick=ev=>{ ev.stopPropagation(); kcsFaire(e); }; d.insertBefore(b,n); }catch(_){} }
+function kcsFaire(e){ const x0=kcsStatut(e);
+  if(!x0&&kcPayReste()<=0) return kcPayVue();
+  if(x0&&!confirm("Fiche de "+e.nom+" : "+(KC_ST[x0.st]||x0.st)+".\n\nRefaire une nouvelle photo ? L’ancienne fiche est gardée et marquée « remplacée ».")) return;
+  const k=kcsCle(e), x=kcsX()[k]||{}, go=()=>kcCam({face:"environment",titre:"📸 "+e.nom},o=>kcsCreer(e,o,x0));
+  const dn=e.dn||x.dn||"", uT=e.tel||x.uT||"", uN=x.uN||"", mat=e.mat||e.matricule||x.mat||""; if(dn&&uN&&uT&&(mat||x.sansMat)) return go();
+  const C=[]; if(!dn) C.push({k:"dn",l:"Né(e) le",date:1,req:1}); if(!mat&&!x.sansMat) C.push({k:"mat",l:"Matricule (laissez vide s’il n’en a pas encore)"}); if(!uN) C.push({k:"uN",l:"Parent à prévenir : nom",req:1,ph:"ex. ZONGO Issa"}); if(!uT) C.push({k:"uT",l:"Parent à prévenir : téléphone",req:1,tel:1,ph:"70 00 00 00"});
+  kcForm("🪪 Carte scolaire de "+e.nom,"Ces informations manquent pour la carte. Elles sont gardées à part : la liste de la classe n’est pas modifiée.",C,(R,ov)=>{ const X=kcsX(), y=Object.assign({},X[k]||{}); Object.keys(R).forEach(q=>{ if(R[q]) y[q]=R[q]; }); if(C.some(c=>c.k==="mat")&&!R.mat) y.sansMat=1; X[k]=y; if(!kcW(PFX+"moy-kcs-x",X)) return alert("Mémoire pleine : rien n’a été enregistré."); ov.remove(); go(); }); }
+async function kcsCreer(e,o,x0){ const k=kcsCle(e), x=kcsX()[k]||{}, [n,p]=kcsNomP(e.nom), [a1,a2]=csAnnee(), L=kcLieu();
+  const f={id:uid()+uid(),t:"sco",k,n,p,dn:e.dn||x.dn||"",mat:String(e.mat||e.matricule||x.mat||"").toUpperCase(),cl:S.classe||"",an:a1+"-"+a2,uN:x.uN||"",uT:e.tel||x.uT||"",s:L.s,pv:L.pv,rg:L.rg,min:kcMin(),ph:o.b,h:kcHash(o.b),d:dateFR(),rem:x0?x0.id:""};
+  await kcNouvelle(f); try{ renderEleves(); }catch(_){} }
+async function kcNouvelle(f){ f.st="attente"; f.q="chef"; f.qa="at"; f.par=(typeof CPT!=="undefined"&&CPT&&CPT.nom)||((kcDir()||{}).nom)||"";
+  const _sup=f.t==="pro"?kcSupNiv():""; if(_sup){ f.sup=_sup; f.q="up"; } else { if(!f.sc){ const sc=kcSigChefBrut(); if(sc) f.sc=sc; } kcSignerQR(f); }
+  try{ await kcPut("f",f); }catch(e){ alert("La fiche n’a pas pu être gardée dans le téléphone (mémoire pleine ?). Réessayez."); return false; }
+  kcIdxMaj("f",f.id,kcLeger(f)); if(f.rem){ const o=kcIdx("f").find(y=>y.id===f.rem); if(o) kcIdxMaj("f",f.rem,{st:"remplacee",q:""}); }
+  try{ toastK(navigator.onLine?"✅ Fiche faite : elle part toute seule.":"✅ Fiche faite : elle partira dès qu’Internet revient."); }catch(e){} setTimeout(kcTour,400); return true; }
+/* ---------- agent : données de la carte professionnelle ---------- */
+function kcpDonnees(){ if(kcDir()) return kcpDonneesD(); const f=apFiche(), [uN,uT]=kcUrg(f.urg), L=kcLieu(); return {n:String(f.nom||"").trim().toUpperCase(),p:String(f.pre||"").trim(),mat:String(f.mat||"").trim().toUpperCase(),em:[f.emploi,f.disc].map(v=>String(v||"").trim()).filter(Boolean).join(" – "),gs:f.gs||"",uN,uT,s:L.s,pv:L.pv,rg:L.rg,min:kcMin(),srv:String(f.disc||f.emploi||"").trim()}; }
+async function kcpCreer(o){ const D=kcpDonnees(), prev=kcIdx("f").find(x=>x.t==="pro"&&x.st!=="remplacee"); const sg=kcSigBrut(true)||kcSigTD();
+  return kcNouvelle(Object.assign({id:uid()+uid(),t:"pro",k:"pro",ph:o.b,h:kcHash(o.b),d:dateFR(),sg,rem:prev?prev.id:""},D)); }
+/* ---------- inscription obligatoire : tout ce qu’il faut pour la carte et la signature des bulletins ---------- */
+const kcInsK=()=>kcDir()?PFX+"moy-kcinsd@"+kcMoiA():PFX+"moy-kcins@"+((typeof CPT!=="undefined"&&CPT&&CPT.id)||"local");
+function kcInsManque(){ if(kcDir()) return kcInsManqueD(); const f=apFiche(), I=kcJ(kcInsK(),{}), [uN,uT]=kcUrg(f.urg), L=[], v=k=>String(f[k]||"").trim();
+  if(!v("nom")) L.push("nom"); if(!v("pre")) L.push("pre"); if(!v("mat")) L.push("mat"); if(!v("emploi")) L.push("emploi"); if(!v("disc")&&peut("prof")) L.push("disc"); if(!f.gs&&!I.gsNs) L.push("gs");
+  if(!uN) L.push("uN"); if(uT.replace(/\D/g,"").length<8) L.push("uT"); if(!sigLire()) L.push("sig"); if(!I.ph) L.push("ph"); return L; }
+function kcInsOblig(){ try{ if(!kcDir()&&(typeof CPT==="undefined"||!CPT||CPT.concepteur)) return; if(ENVC) return; if(["sigObl","vsObl","majU","kcIns","kcCam","kcForm"].some(i=>document.getElementById(i))||document.querySelector(".cpxVoile")) return; const L=kcInsManque(); if(L.length) kcInsOuvrir(L); }catch(e){} }
+function kcInsOuvrir(L){ if(kcDir()) return kcInsOuvrirD(L); const f=apFiche(), [uN,uT]=kcUrg(f.urg), I=kcJ(kcInsK(),{}), nm={nom:"Nom",pre:"Prénom(s)",mat:"Matricule",emploi:"Emploi (ex. Professeur certifié)",disc:"Discipline (ex. Anglais)"}, C=[];
+  Object.keys(nm).forEach(k=>{ if(L.includes(k)) C.push({k,l:nm[k],req:1}); });
+  if(L.includes("gs")) C.push({k:"gs",l:"Groupe sanguin",req:1,opts:[["","– Choisir –"]].concat(CPX_GS.filter(Boolean).map(g=>[g,g]),[["?","Je ne sais pas (rien sur la carte)"]])});
+  if(L.includes("uN")) C.push({k:"uN",l:"Personne à prévenir : nom",req:1,ph:"ex. OUEDRAOGO Awa"}); if(L.includes("uT")) C.push({k:"uT",l:"Personne à prévenir : téléphone",req:1,tel:1,ph:"70 00 00 00"});
+  if(L.includes("sig")) C.push({k:"sig",btn:"✍️ Signer avec le doigt (bulletins et carte)",req:1,f:fait=>sigPad(o=>{ if(sigGarder(o)){ try{ sigDiffuser(); }catch(e){} fait(1); } else alert("Signature non enregistrée : réessayez."); })});
+  if(L.includes("ph")) C.push({k:"ph",btn:"📸 Ma photo d’identité (prise automatique)",req:1,f:fait=>kcCam({face:"user",pro:1,titre:"📸 Votre photo d’identité"},async o=>{ try{ await idbSet("kcph:"+CPT.id,{b:o.b,pw:o.pw,ph:o.ph,d:dateFR()}); const J=kcJ(kcInsK(),{}); J.ph=dateFR(); kcW(kcInsK(),J); fait(1); }catch(e){ alert("Photo non enregistrée : réessayez."); } })});
+  kcForm("🪪 Ma fiche (une seule fois)","Camarade "+cpxE(CPT.nom||"")+", complétez votre fiche une seule fois. Elle sert à votre carte professionnelle et à la signature des bulletins : on ne vous la redemandera plus. Ce qui est déjà rempli est gardé tel quel.",C,async(R,ov)=>{
+    const g=apFiche(); ["nom","pre","mat","emploi","disc"].forEach(k=>{ if(R[k]&&!String(g[k]||"").trim()) g[k]=k==="nom"||k==="mat"?R[k].toUpperCase():R[k]; });
+    const J=kcJ(kcInsK(),{}); if(R.gs&&!g.gs){ if(R.gs==="?") J.gsNs=1; else g.gs=R.gs; }
+    if(R.uN||R.uT){ const [a,b]=kcUrg(g.urg); g.urg=((a||R.uN||"")+" – "+(b&&b.replace(/\D/g,"").length>=8?b:(R.uT||b||""))).trim(); }
+    apSave(g); J.fait=dateFR(); kcW(kcInsK(),J);
+    if(kcInsManque().length){ ov.remove(); return; }
+    ov.remove(); toastK("✅ Fiche complète : plus rien ne vous sera redemandé.");
+    try{ if(!kcIdx("f").some(x=>x.t==="pro")){ const p=await idbGet("kcph:"+CPT.id); if(p&&p.b) await kcpCreer({b:p.b}); } }catch(e){} },1); }
+/* ---------- envoi : expéditeur → chef d’établissement (copie gardée) → atelier ; file hors ligne, rien d’envoyé deux fois ---------- */
+/* Y3K2 : le producteur des cartes est TOUJOURS KOASAFANDE ; seul le concepteur peut mettre un autre producteur et le valider (clé moy-kch-atc).
+   L’ancien réglage moy-kch-at n’est plus lu, mais il n’est pas effacé. */
+const KC_AT0={nom:"KOASAFANDE",tel:"",px:"",om:""};
+const kcEstConc=()=>{ try{ if(typeof CPT!=="undefined"&&CPT&&CPT.concepteur) return true; const c=dpCpt(); return !!(c&&c.concepteur); }catch(e){ return false; } };
+const kcAt=()=>{ const a=kcJ("moy-kch-atc",null); return a&&typeof a==="object"&&a.v==="conc"&&String(a.nom||"").trim()?a:Object.assign({},KC_AT0); };
+async function kcDeposer(tel,txt){ const n=telWa(tel); if(!n) throw new Error("numéro invalide"); let b=srvL("book",{})[n]; if(!b||!b.u) b=await annTelLire(tel); if(!b||!b.u) throw new Error("destinataire pas encore joignable par Internet");
+  await srvIdent(); await srvDeposer(b.u,await srvChiffrer({x:b.x,y:b.y},{v:1,txt,mid:uid()+uid(),de:srvBx(),nom:srvMonNom()})); return true; }
+const kcPaquet=(f,to)=>{ const g=Object.assign({},f,{to}); delete g.q; delete g.qa; delete g.st; delete g.err; return "#kcf="+lzC(JSON.stringify(g)); };
+async function kcVersChef(f){ if(kcDir()) return kcVersChefD(f); let M=null; try{ M=cpxMoi(); }catch(e){} if(M&&M.chef){ await kcChefRecoit(Object.assign({},f),srvBx()); return "chef"; }
+  const H=((typeof E!=="undefined"&&E&&E.comptes)||[]).filter(c=>!c.off&&c.tel&&c.roles&&c.roles.admin&&(!CPT||c.id!==CPT.id)); if(!H.length) return "Aucun chef d’établissement avec un numéro dans la liste du personnel.";
+  let err=""; for(const h of H){ try{ await kcDeposer(h.tel,kcPaquet(f,"chef")); return "ok"; }catch(e){ err=String(e&&e.message||e).slice(0,90); } } return err||"chef injoignable pour l’instant"; }
+async function kcVersAtelier(f,A){ const g=Object.assign({},f); delete g.de; const LS=kcJ("moy-kch-lg",{}), lk=telWa(A.tel)+"|"+nrmA(f.s);
+  if(f.t==="sco"&&!LS[lk]){ try{ const o=E&&E.doc&&E.doc.logo; if(o&&o.c) g.lg={c:o.c,pw:o.pw,ph:o.ph}; }catch(e){} }
+  try{ await kcDeposer(A.tel,kcPaquet(g,"at")); }catch(e){ return String(e&&e.message||e).slice(0,90); } if(g.lg){ LS[lk]=1; kcW("moy-kch-lg",LS); } return "ok"; }
+let KC_OCC=false;
+/* envoyer à tout le personnel (même façon que le logo et la signature) */
+function kcPousser(txt){ if(kcDir()) return kcPousserD(txt); let n=0; try{ ((typeof E!=="undefined"&&E&&E.comptes)||[]).filter(c=>!c.off&&c.tel&&(!CPT||c.id!==CPT.id)).forEach(c=>{ if(srvPousser(c.tel,txt)) n++; else annTelLire(c.tel).then(bx=>{ if(bx) srvDirect(bx,txt,c.tel); }).catch(()=>{}); }); if(n) srvVider(); }catch(e){} return n; }
+/* le chef règle l’atelier : gardé ici puis envoyé à tout le personnel */
+function kcAtSet(a){ if(!kcEstConc()) return null; const v={nom:String(a&&a.nom||"").trim()||"KOASAFANDE",tel:String(a&&a.tel||"").trim(),px:String(a&&a.px||"").replace(/\D/g,""),om:String(a&&a.om||"").trim(),t:Date.now(),v:"conc"}; kcW("moy-kch-atc",v); kcW("moy-kch-atd",""); setTimeout(kcTour,300); return v; }
+/* chef : après un changement (et une fois par jour), envoie à tout le personnel l’atelier et son cachet + signature */
+function kcChefDiffuser(){ if(kcDir()) return kcChefDiffuserD(); if(!kcEstChef()) return; const A=kcAt(), sc=kcSigBrut(false), cle=dateFR()+"|"+(A.nom||"")+"|"+(A.tel||"")+"|"+(A.px||"")+"|"+(A.om||"")+"|"+(sc?kcHash(sc.c):""); if(kcJ("moy-kch-atd","")===cle) return;
+  let n=A.v==="conc"?kcPousser("#kca="+lzC(JSON.stringify({nom:A.nom||"",tel:A.tel||"",px:A.px||"",om:A.om||"",t:A.t||0,v:"conc"}))):0;
+  if(sc&&CPT) n+=kcPousser("#sgi="+JSON.stringify({id:CPT.id,c:sc.c,m:sc.m||"",pw:sc.pw,ph:sc.ph,d:dateFR()}));
+  if(n) kcW("moy-kch-atd",cle); }
+async function kcTour(){ if(KC_OCC||!navigator.onLine) return; try{ if(!srvActif()) return; }catch(e){ return; } KC_OCC=true;
+  try{ try{ kcChefDiffuser(); }catch(e){} try{ kcAnnDir(); }catch(e){} try{ await kcSupTraiter(); }catch(e){}
+    const A=kcAt(), aOk=!!(A.nom&&telWa(A.tel));
+    if((typeof CPT!=="undefined"&&CPT)||kcDir()){
+      /* 1. la fiche part directement à l’atelier, sans attendre le chef */
+      if(aOk) for(const x of kcIdx("f").filter(y=>y.qa==="at")){ const f=await kcGet("f",x.id); if(!f) continue; const r=await kcVersAtelier(f,A);
+        if(r==="ok"){ f.qa=""; f.aOk=1; if(f.st==="attente") f.st="envoyee"; try{ await kcPut("f",f); }catch(e){} kcIdxMaj("f",f.id,{qa:"",aOk:1,st:f.st,err:"",env:dateFR()}); } else { kcIdxMaj("f",f.id,{err:r}); if(!navigator.onLine) break; } }
+      /* 2. copie chez le chef (il la verra en ouvrant l’appli) */
+      for(const x of kcIdx("f").filter(y=>y.q==="chef")){ const f=await kcGet("f",x.id); if(!f) continue; const r=await kcVersChef(f);
+        if(r==="ok"||r==="chef"){ const s0=r==="chef"?"chef":"envoyee", st=(KC_RG[f.st]||0)>(KC_RG[s0]||0)?f.st:s0; f.q=""; f.st=st; try{ await kcPut("f",f); }catch(e){} kcIdxMaj("f",f.id,{q:"",st,err:"",env:dateFR()}); } else { kcIdxMaj("f",f.id,{err:r}); if(!navigator.onLine) break; } }
+      /* 2 bis. Y3K8 : la carte du chef part chez son supérieur (Direction provinciale, puis régionale, puis Ministère) pour la signature */
+      for(const x of kcIdx("f").filter(y=>y.q==="up")){ const f=await kcGet("f",x.id); if(!f) continue; const r=await kcVersSup(f);
+        if(r==="ok"){ const st=(KC_RG[f.st]||0)>(KC_RG.envoyee||0)?f.st:"envoyee"; f.q=""; f.st=st; try{ await kcPut("f",f); }catch(e){} kcIdxMaj("f",f.id,{q:"",st,err:"",env:dateFR()}); } else { kcIdxMaj("f",f.id,{err:r}); if(!navigator.onLine) break; } } }
+    /* 3. chef : ce que l’atelier n’a pas encore, ou qu’il faut compléter de sa signature */
+    if(aOk) for(const x of kcIdx("h").filter(y=>y.q==="at")){ const f=await kcGet("h",x.id); if(!f) continue;
+        if(!f.sc){ const sc=kcEstChef()?kcSigBrut(false):null; if(!sc){ kcIdxMaj("h",f.id,{err:"attend la signature du chef d’établissement"}); continue; } f.sc=sc; try{ await kcPut("h",f); }catch(e){} }
+        if(!f.qr&&kcEstChef()&&kcSignerQR(f)){ try{ await kcPut("h",f); }catch(e){} kcIdxMaj("h",f.id,{num:f.num}); }
+        const r=await kcVersAtelier(f,A);
+        if(r==="ok") kcIdxMaj("h",f.id,{q:"",at:dateFR(),err:""}); else { kcIdxMaj("h",f.id,{err:r}); if(!navigator.onLine) break; } } }catch(e){} finally{ KC_OCC=false; } }
+async function kcChefRecoit(f,de){ if(await kcGet("h",f.id)) return false; const g=Object.assign({},f,{de:de||null,rc:dateFR()}); delete g.to; delete g.q; delete g.qa; delete g.err; g.st="chef";
+  const avS=!!g.sc, avQ=!!g.qr; if(!g.sc&&kcEstChef()){ const sc=kcSigBrut(false); if(sc) g.sc=sc; } if(g.sc&&kcEstChef()) kcSignerQR(g);
+  const q=(g.aOk&&avS&&avQ)?"":"at";
+  await kcPut("h",g); kcIdxMaj("h",g.id,Object.assign(kcLeger(g),{q,de:g.de,rc:g.rc})); if(g.rem&&kcIdx("h").some(y=>y.id===g.rem)) kcIdxMaj("h",g.rem,{st:"remplacee",q:""}); return true; }
+async function kcAtRecoit(f,de){ const old=await kcGet("r",f.id);
+  if(old){ /* déjà reçue : on complète seulement ce qui manquait (signature du chef, QR signé), tant qu’elle n’est pas imprimée ; rien n’est remplacé */
+    let ch=false; if(old.st==="recue"){ if(!old.sc&&f.sc){ old.sc=f.sc; ch=true; } if(!old.qr&&f.qr){ old.qr=f.qr; old.sgn=f.sgn; old.num=f.num; old.dd=f.dd; old.exp=f.exp; ch=true; } }
+    if(ch){ await kcPut("r",old); kcIdxMaj("r",old.id,Object.assign({num:old.num||""},old.sc?{sup:""}:{})); } return false; }
+  const g=Object.assign({},f,{ch:de||null,rc:dateFR()}); delete g.to; delete g.q; delete g.qa; delete g.err; delete g.de;
+  if(g.lg){ try{ await idbSet("kcl:"+nrmA(g.s),g.lg); }catch(e){} delete g.lg; } g.st="recue"; await kcPut("r",g); kcIdxMaj("r",g.id,Object.assign(kcLeger(g),{ch:g.ch,rc:g.rc}));
+  if(g.rem&&kcIdx("r").some(y=>y.id===g.rem)) kcIdxMaj("r",g.rem,{st:"remplacee"}); return true; }
+function kcStatutEnvoyer(box,ids,st){ try{ if(box&&box.u&&ids.length) srvEnvoyerBox(box,"#kcs="+lzC(JSON.stringify({ids,st})),box.t||""); }catch(e){} }
+/* réglage du producteur reçu : accepté seulement s’il a été validé par le concepteur ET s’il vient du téléphone d’un chef d’établissement de la liste du personnel */
+async function kcAtRecu(x,o){ if(!x||typeof x!=="object"||x.v!=="conc"||!String(x.nom||"").trim()||!o||!o.de||!o.de.u) return; let ok=false; const B=(()=>{ try{ return srvL("book",{})||{}; }catch(e){ return {}; } })();
+  for(const c of kcChefsC(false)){ let b=B[telWa(c.tel)]; if(!b||!b.u){ try{ b=await annTelLire(c.tel); }catch(e){} } if(b&&b.u===o.de.u){ ok=true; break; } }
+  if(!ok) return; const cur=kcJ("moy-kch-atc",null); if(cur&&cur.t&&x.t&&cur.t>x.t) return; kcW("moy-kch-atc",{nom:String(x.nom||""),tel:String(x.tel||""),px:String(x.px||"").replace(/\D/g,""),om:String(x.om||""),t:x.t||Date.now(),v:"conc"}); kcW("moy-kch-atd",""); setTimeout(kcTour,500); }
+async function kcRecu(o){ const m=String(o.txt||"").match(/^#kc([fsapg])=([\s\S]*)$/); if(!m) return; const x=lzJ(m[2]); if(!x) return;
+  if(m[1]==="g"){ await kcSigDRecu(x,o); return; }
+  if(m[1]==="a"){ await kcAtRecu(x,o); return; }
+  if(m[1]==="p"){ await kcPayRecu(x); return; }
+  if(m[1]==="f"){ if(!x.id||!x.ph||!x.t) return;
+    if(x.to==="chef"){ await kcChefRecoit(x,o.de||null); kcStatutEnvoyer(o.de,[x.id],"chef"); setTimeout(kcTour,800); }
+    else if(x.to==="at"){ await kcAtRecoit(x,o.de||null); kcStatutEnvoyer(o.de,[x.id],"recue"); }
+    else if(x.to==="sup"){ await kcSupRecu(x,o); }
+    return; }
+  const ids=Array.isArray(x.ids)?x.ids:[], st=x.st; if(!KC_ST[st]||st==="remplacee") return; const fw={}, vc=[];
+  ids.forEach(id=>{ ["f","h"].forEach(r=>{ const y=kcIdx(r).find(z=>z.id===id); if(!y) return; if((KC_RG[st]||0)>(KC_RG[y.st]||0)&&y.st!=="remplacee"){ kcIdxMaj(r,id,{st}); if(r==="f"&&y.aOk&&st!=="chef") vc.push(id); let mb=null; try{ mb=srvBx(); }catch(e){} if(r==="h"&&y.de&&y.de.u&&o.de&&o.de.u!==y.de.u&&!(mb&&mb.u===y.de.u)){ (fw[y.de.u]=fw[y.de.u]||{b:y.de,ids:[]}).ids.push(id); } } }); });
+  Object.values(fw).forEach(z=>kcStatutEnvoyer(z.b,z.ids,st));
+  /* fiche partie directement à l’atelier : le statut est aussi renvoyé au chef */
+  if(vc.length&&!kcEstChef()){ try{ const B=srvL("book",{})||{}; kcChefsC(true).forEach(c=>{ const b=B[telWa(c.tel)]; if(b&&b.u&&!(o.de&&o.de.u===b.u)) kcStatutEnvoyer(b,vc,st); }); }catch(e){} } }
+/* ---------- Y3K7 : cartes professionnelles dans TOUS les services (Direction provinciale, Direction régionale, Ministère) ----------
+   Même circuit que l’établissement : chaque agent remplit sa fiche une seule fois (photo automatique), la fiche part chez le chef du service (le Directeur) et à l’atelier ;
+   la signature et le cachet du Directeur arrivent tout seuls sur toutes les cartes de son service. Les cartes de l’établissement ne changent pas.
+   Nouvelles clés seulement : moy-kcsigd@<niveau>:<compte> (signature du Directeur reçue), moy-kch-atdd, moy-kcinsd@<compte>. La fiche moy-cpxf@ est seulement complétée. Rien n’est effacé. */
+function kcDir(){ try{ const M=cpxMoi(); if(M&&M.src==="d"){ const c=dpCpt(); return c&&!c.concepteur?c:null; } }catch(e){} return null; }
+function kcMoiA(){ try{ const M=cpxMoi(); return M?M.a:""; }catch(e){ return ""; } }
+function kcChefsC(ex){ const d=kcDir(); if(d) return ((typeof D!=="undefined"&&D&&D.comptes)||[]).filter(c=>!c.off&&c.tel&&c.role==="dir"&&(!ex||c.id!==d.id));
+  return ((typeof E!=="undefined"&&E&&E.comptes)||[]).filter(c=>!c.off&&c.tel&&c.roles&&c.roles.admin&&(!ex||!CPT||c.id!==CPT.id)); }
+function kcSigTD(){ try{ if(!kcDir()) return null; const o=cpxSigT(cpxMoi()); return o&&o.c?{c:o.c,m:o.m||"",pw:o.pw,ph:o.ph}:null; }catch(e){ return null; } }
+function kcSigChefD(){ const d=kcDir(); if(!d) return null; if(d.role==="dir") return kcSigBrut(false);
+  for(const c of kcChefsC(true)){ const o=kcJ(PFX+"moy-kcsigd@"+NIV+":"+c.id,null); if(o&&o.c) return {c:o.c,m:o.m||"",pw:o.pw,ph:o.ph}; } return null; }
+function kcpDonneesD(){ const M=cpxMoi(), f=cpxFicheD(M), [uN,uT]=kcUrg(f.urg), m=(typeof D!=="undefined"&&D&&D.meta)||{}, mi=String(m.entete||"").split("\n").map(x=>x.trim()).find(l=>/minist/i.test(l));
+  return {n:String(f.nom||"").trim().toUpperCase(),p:String(f.pre||"").trim(),mat:String(f.mat||"").trim().toUpperCase(),em:[f.emploi,f.disc].map(v=>String(v||"").trim()).filter(Boolean).join(" – "),gs:f.gs||"",uN,uT,s:M.s||"",pv:M.pv||"",rg:M.rg||"",min:mi?mi.toUpperCase():kcMin(),srv:String(f.emploi||(DROLE&&DROLE[M.role])||"").trim()}; }
+function kcInsManqueD(){ const M=cpxMoi(), f=cpxFicheD(M), I=kcJ(kcInsK(),{}), [uN,uT]=kcUrg(f.urg), L=[], v=k=>String(f[k]||"").trim();
+  if(!v("nom")) L.push("nom"); if(!v("pre")) L.push("pre"); if(!v("mat")) L.push("mat"); if(!v("emploi")) L.push("emploi"); if(!f.gs&&!I.gsNs) L.push("gs");
+  if(!uN) L.push("uN"); if(uT.replace(/\D/g,"").length<8) L.push("uT"); if(!sigLire()&&!kcSigTD()) L.push("sig"); if(!I.ph) L.push("ph"); return L; }
+function kcInsOuvrirD(L){ const M=cpxMoi(), nm={nom:"Nom",pre:"Prénom(s)",mat:"Matricule",emploi:"Emploi / fonction (ex. Conseiller pédagogique)"}, C=[];
+  Object.keys(nm).forEach(k=>{ if(L.includes(k)) C.push({k,l:nm[k],req:1}); });
+  if(L.includes("gs")) C.push({k:"gs",l:"Groupe sanguin",req:1,opts:[["","– Choisir –"]].concat(CPX_GS.filter(Boolean).map(g=>[g,g]),[["?","Je ne sais pas (rien sur la carte)"]])});
+  if(L.includes("uN")) C.push({k:"uN",l:"Personne à prévenir : nom",req:1,ph:"ex. OUEDRAOGO Awa"}); if(L.includes("uT")) C.push({k:"uT",l:"Personne à prévenir : téléphone",req:1,tel:1,ph:"70 00 00 00"});
+  if(L.includes("sig")) C.push({k:"sig",btn:"✍️ Signer avec le doigt (carte)",req:1,f:fait=>sigPad(o=>{ if(sigGarder(o)) fait(1); else alert("Signature non enregistrée : réessayez."); })});
+  if(L.includes("ph")) C.push({k:"ph",btn:"📸 Ma photo d’identité (prise automatique)",req:1,f:fait=>kcCam({face:"user",pro:1,titre:"📸 Votre photo d’identité"},async o=>{ try{ await idbSet("kcph:"+M.a,{b:o.b,pw:o.pw,ph:o.ph,d:dateFR()}); const J=kcJ(kcInsK(),{}); J.ph=dateFR(); kcW(kcInsK(),J); fait(1); }catch(e){ alert("Photo non enregistrée : réessayez."); } })});
+  kcForm("🪪 Ma fiche (une seule fois)","Camarade "+cpxE(M.nom||"")+", complétez votre fiche une seule fois. Elle sert à votre carte professionnelle : on ne vous la redemandera plus. Ce qui est déjà rempli est gardé tel quel.",C,async(R,ov)=>{
+    const g=cpxFicheD(M); ["nom","pre","mat","emploi"].forEach(k=>{ if(R[k]&&!String(g[k]||"").trim()) g[k]=k==="nom"||k==="mat"?R[k].toUpperCase():R[k]; });
+    const J=kcJ(kcInsK(),{}); if(R.gs&&!g.gs){ if(R.gs==="?") J.gsNs=1; else g.gs=R.gs; }
+    if(R.uN||R.uT){ const [a,b]=kcUrg(g.urg); g.urg=((a||R.uN||"")+" – "+(b&&b.replace(/\D/g,"").length>=8?b:(R.uT||b||""))).trim(); }
+    cpxS("moy-cpxf@"+M.a,g); J.fait=dateFR(); kcW(kcInsK(),J);
+    if(kcInsManqueD().length){ ov.remove(); return; }
+    ov.remove(); toastK("✅ Fiche complète : plus rien ne vous sera redemandé.");
+    try{ if(!kcIdx("f").some(x=>x.t==="pro")){ const p=await idbGet("kcph:"+M.a); if(p&&p.b) await kcpCreer({b:p.b}); } }catch(e){} },1); }
+async function kcVersChefD(f){ const d=kcDir(); if(d.role==="dir"){ await kcChefRecoit(Object.assign({},f),srvBx()); return "chef"; }
+  const H=kcChefsC(true); if(!H.length) return "Aucun Directeur avec un numéro dans les comptes de la direction.";
+  let err=""; for(const h of H){ try{ await kcDeposer(h.tel,kcPaquet(f,"chef")); return "ok"; }catch(e){ err=String(e&&e.message||e).slice(0,90); } } return err||"Directeur injoignable pour l’instant"; }
+function kcPousserD(txt){ let n=0; const d=kcDir(); try{ ((typeof D!=="undefined"&&D&&D.comptes)||[]).filter(c=>!c.off&&c.tel&&(!d||c.id!==d.id)).forEach(c=>{ if(srvPousser(c.tel,txt)) n++; else annTelLire(c.tel).then(bx=>{ if(bx) srvDirect(bx,txt,c.tel); }).catch(()=>{}); }); if(n) srvVider(); }catch(e){} return n; }
+function kcChefDiffuserD(){ const d=kcDir(); if(!d||d.role!=="dir") return; const A=kcAt(), sc=kcSigBrut(false), cle=NIV+"|"+d.id+"|"+dateFR()+"|"+(A.nom||"")+"|"+(A.tel||"")+"|"+(A.px||"")+"|"+(A.om||"")+"|"+(sc?kcHash(sc.c):""); if(kcJ("moy-kch-atdd","")===cle) return;
+  let n=A.v==="conc"?kcPousserD("#kca="+lzC(JSON.stringify({nom:A.nom||"",tel:A.tel||"",px:A.px||"",om:A.om||"",t:A.t||0,v:"conc"}))):0;
+  if(sc) n+=kcPousserD("#kcg="+lzC(JSON.stringify({id:d.id,niv:NIV,c:sc.c,m:sc.m||"",pw:sc.pw,ph:sc.ph,d:dateFR()})));
+  if(n) kcW("moy-kch-atdd",cle); }
+/* signature du Directeur reçue : gardée seulement si elle vient du téléphone de ce Directeur (liste des comptes de la direction) */
+async function kcSigDRecu(x,o){ if(!kcDir()||!x||!x.id||!x.c||x.niv!==NIV||!o||!o.de||!o.de.u) return; const B=(()=>{ try{ return srvL("book",{})||{}; }catch(e){ return {}; } })();
+  const c=kcChefsC(false).find(y=>y.id===x.id); if(!c) return; let b=B[telWa(c.tel)]; if(!b||!b.u){ try{ b=await annTelLire(c.tel); }catch(e){} } if(!b||b.u!==o.de.u) return;
+  kcW(PFX+"moy-kcsigd@"+NIV+":"+c.id,{c:x.c,m:x.m||"",pw:x.pw,ph:x.ph,d:x.d||dateFR()}); }
+/* ---------- Y3K8 : la carte de chaque chef est signée par son supérieur direct (sa réponse du 15/12 : « directeur provincial et ainsi de suite ») ----------
+   Chef d’établissement → Directeur provincial ; Directeur provincial → Directeur régional ; Directeur régional → Ministère (DRH du ministère, le plus haut compte de l’appli).
+   Le DRH du ministère signe sa propre carte. Les agents gardent la signature de leur chef (inchangé).
+   La fiche du chef part aussi tout de suite à l’atelier (on n’attend jamais) ; la version signée la complète avant impression.
+   Signature automatique seulement si le chef est reconnu (matricule dans la liste nominative des chefs, ou boîte inscrite pour cette direction) ; sinon le Directeur la signe d’un toucher.
+   Nouvelles clés seulement : moy-kcsupq, moy-kcsupv, moy-kcann, kcu:<fiche> (copie de la fiche reçue, jamais effacée), annuaire kcd_<direction>. Rien n’est effacé. */
+function kcSupNiv(){ try{ if(kcEstConc()) return ""; const d=kcDir(); if(d) return d.role==="dir"&&(NIV==="dp"||NIV==="dr")?NIV:""; if(typeof CPT!=="undefined"&&CPT&&!CPT.concepteur){ const M=cpxMoi(); return M&&M.chef?"etab":""; } }catch(e){} return ""; }
+function kcSupCle(niv,f){ try{ const cp=sgCompte()||{}; if(niv==="etab") return lxvUpCleDe("etab",f.pv||cp.p||""); if(niv==="dp") return lxvUpCleDe("dp",f.rg||cp.g||""); if(niv==="dr") return "m_drh"; }catch(e){} return ""; }
+async function kcVersSup(f){ const cle=kcSupCle(f.sup,f); if(!cle) return f.sup==="etab"?"Province inconnue : complétez la déclaration de l’établissement.":"Région inconnue : complétez les réglages de la direction.";
+  let b=null; for(const k of ["kcd_"+cle,cle]){ try{ b=await annLire(k); }catch(e){ b=null; } if(b&&b.u) break; }
+  if(!b||!b.u) return lxvCap(LXV_UPNOM[f.sup]||"la Direction")+" n’est pas encore joignable par Internet dans KOASKOL : la fiche repartira toute seule.";
+  try{ await srvIdent(); await srvDeposer(b.u,await srvChiffrer({x:b.x,y:b.y},{v:1,txt:kcPaquet(f,"sup"),mid:uid()+uid(),de:srvBx(),nom:srvMonNom()})); return "ok"; }catch(e){ return String(e&&e.message||e).slice(0,90); } }
+/* le Directeur s’inscrit dans l’annuaire (nouvelle entrée kcd_…, l’entrée existante n’est pas touchée) pour recevoir directement les cartes à signer */
+function kcAnnDir(){ try{ const d=kcDir(); if(!d||d.role!=="dir"||ENVC||ENVF||!SRVID||!SRVID.u) return; const m=D.meta||{}, dc=(m.decl&&m.decl.d)||{};
+    const cle=NIV==="dp"?lxvUpCleDe("etab",m.prov||dc.province||""):NIV==="dr"?lxvUpCleDe("dp",m.reg||dc.region||""):NIV==="min"?"m_drh":""; if(!cle) return;
+    const v="kcd_"+cle+"|"+d.id+"|"+SRVID.u+"|"+dateFR(); if(kcJ("moy-kcann","")===v) return; annEcrire("kcd_"+cle,dpNom(),d.tel||"").then(ok=>{ if(ok) kcW("moy-kcann",v); }).catch(()=>{}); }catch(e){} }
+/* réception : la fiche est d’abord gardée (copie kcu:), puis traitée quand le compte de la direction est ouvert */
+async function kcSupRecu(x,o){ if(!x||!x.id||x.t!=="pro"||!x.ph||!x.sup||!o||!o.de||!o.de.u) return; try{ if(!(await idbGet("kcu:"+x.id))) await idbSet("kcu:"+x.id,{x,de:o.de,t:Date.now()}); }catch(e){ return; }
+  const Q=kcJ("moy-kcsupq",[]); if(!Q.includes(x.id)){ Q.push(x.id); kcW("moy-kcsupq",Q); } try{ await kcSupTraiter(); }catch(e){} }
+const kcSupNet=x=>{ const g=Object.assign({},x); ["to","fw","vf","de0"].forEach(k=>delete g[k]); return g; };
+const kcSupBonNiv=s=>(s==="etab"&&NIV==="dp")||(s==="dp"&&NIV==="dr")||(s==="dr"&&NIV==="min");
+async function kcSupVerif(x,de){ try{ const m=D.meta||{};
+    if(x.sup==="etab"){ if(m.prov&&x.pv&&nrmA(m.prov)!==nrmA(x.pv)) return false; return !!x.mat&&(D.chefs||[]).some(c=>c.mat&&nrmA(c.mat)===nrmA(x.mat)); }
+    const cle=x.sup==="dp"?lxvUpCleDe("etab",x.pv||""):x.sup==="dr"?lxvUpCleDe("dp",x.rg||""):""; if(!cle) return false;
+    if(x.sup==="dp"&&m.reg&&x.rg&&nrmA(m.reg)!==nrmA(x.rg)) return false;
+    for(const k of ["kcd_"+cle,cle]){ let b=null; try{ b=await annLire(k); }catch(e){} if(b&&b.u&&b.u===de.u) return true; } }catch(e){} return false; }
+async function kcSupCollegue(de){ const B=(()=>{ try{ return srvL("book",{})||{}; }catch(e){ return {}; } })();
+  for(const c of ((typeof D!=="undefined"&&D&&D.comptes)||[]).filter(c=>!c.off&&c.tel)){ let b=B[telWa(c.tel)]; if(!b||!b.u){ try{ b=await annTelLire(c.tel); }catch(e){} } if(b&&b.u===de.u) return true; } return false; }
+async function kcSupSigner(x,de){ const g=kcSupNet(x); await kcChefRecoit(g,de); kcStatutEnvoyer(de,[g.id],"chef"); setTimeout(kcTour,800); }
+async function kcSupUn(u,d){ let x=u.x, de=u.de, vf=false; if(!x||!de) return "fini"; if(!kcSupBonNiv(x.sup)) return "attendre";
+  if(x.fw){ if(!(await kcSupCollegue(de))) return "fini"; de=x.de0&&x.de0.u?x.de0:de; vf=!!x.vf; } else vf=await kcSupVerif(x,de);
+  if(d.role==="dir"){ if(await kcGet("h",x.id)) return "fini";
+    if(vf){ await kcSupSigner(x,de); return "fini"; }
+    const V=kcJ("moy-kcsupv",[]); if(!V.includes(x.id)){ V.push(x.id); kcW("moy-kcsupv",V); } return "fini"; }
+  if(x.fw) return "fini";
+  /* ce téléphone n’est pas celui du Directeur (ex. DRH inscrit dans l’annuaire) : la fiche est passée au Directeur */
+  const g=Object.assign(kcSupNet(x),{to:"sup",fw:1,vf:vf?1:0,de0:de}); delete g.q; delete g.qa; delete g.st; delete g.err;
+  for(const h of ((typeof D!=="undefined"&&D&&D.comptes)||[]).filter(c=>!c.off&&c.tel&&c.role==="dir"&&c.id!==d.id)){ try{ await kcDeposer(h.tel,"#kcf="+lzC(JSON.stringify(g))); return "fini"; }catch(e){} }
+  return "attendre"; }
+async function kcSupTraiter(){ if(kcSupTraiter.en) return; const d=kcDir(); if(!d) return; const Q=kcJ("moy-kcsupq",[]); if(!Q.length) return; kcSupTraiter.en=1; const reste=[];
+  try{ for(const id of Q){ let u=null; try{ u=await idbGet("kcu:"+id); }catch(e){} if(!u){ continue; } let r="attendre"; try{ r=await kcSupUn(u,d); }catch(e){} if(r!=="fini") reste.push(id); }
+    const Q2=kcJ("moy-kcsupq",[]); Q2.forEach(id=>{ if(!Q.includes(id)&&!reste.includes(id)) reste.push(id); }); kcW("moy-kcsupq",reste); }finally{ kcSupTraiter.en=0; } }
+/* écran du Directeur : cartes de chefs que l’appli n’a pas pu reconnaître toute seule */
+function kcSupBloc(z,re){ const d=kcDir(); if(!d||d.role!=="dir") return; const V=kcJ("moy-kcsupv",[]).filter(id=>!kcIdx("h").some(y=>y.id===id)); if(!V.length) return;
+  const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #C2410C;background:#fff8f2"; z.appendChild(w);
+  w.innerHTML="<b>✍️ Cartes de chefs à signer ("+V.length+")</b><br><span class='help'>KOASKOL n’a pas pu reconnaître ces chefs tout seul (matricule absent de votre liste nominative des chefs, ou autre province). Signez seulement si c’est bien la bonne personne.</span>";
+  (async()=>{ for(const id of V){ let u=null; try{ u=await idbGet("kcu:"+id); }catch(e){} if(!u||!u.x) continue; const x=u.x, de=x.fw&&x.de0&&x.de0.u?x.de0:u.de, r=cvEl("div"); r.style.cssText="padding:6px 0;border-top:1px solid #eee;font-size:.88rem";
+      r.innerHTML=cpxE((x.n||"")+" "+(x.p||""))+" · mat. "+cpxE(x.mat||"?")+"<br>"+cpxE(x.em||"")+" – "+cpxE(x.s||""); w.appendChild(r);
+      cvBtn(r,"✅ C’est bien lui : signer sa carte",async()=>{ if(!confirm("Signer la carte de "+(x.n||"")+" "+(x.p||"")+" avec votre cachet et votre signature ?")) return; await kcSupSigner(x,de); re(); },"gold"); } })(); }
+/* ---------- Y3K3 : paiement des cartes scolaires (aucun paiement fait par l’appli) ----------
+   L’établissement paie (Orange Money en attendant le paiement en ligne), le concepteur envoie un code signé avec sa clé KOASKOL certifiée.
+   Le code se vérifie sans Internet, ne vaut que pour cet établissement, cette année et ce nombre d’élèves, et ne sert qu’une fois sur un téléphone.
+   Nouvelle clé seulement : moy-kcpay (liste des codes acceptés, jamais effacée). Les cartes professionnelles ne sont pas concernées. */
+const kcPayK=()=>PFX+"moy-kcpay";
+const kcAnCour=()=>{ try{ const [a,b]=csAnnee(); return a+"-"+b; }catch(e){ return ""; } };
+const kcEtabRef=()=>{ try{ return kcHash("ETAB|"+nrmA(etab()||"")).slice(0,8); }catch(e){ return ""; } };
+function kcNbEleves(){ let n=0; try{ nomsClasses().forEach(k=>{ const D=dossier(k); if(D&&Array.isArray(D.eleves)) n+=D.eleves.filter(e=>e&&!e.abandon).length; }); }catch(e){ try{ n=(S.eleves||[]).filter(e=>!e.abandon).length; }catch(_){ n=0; } } return n; }
+function kcPayListe(){ const L=kcJ(kcPayK(),[]); return Array.isArray(L)?L:[]; }
+function kcPayPaye(){ const an=kcAnCour(), ref=kcEtabRef(); return kcPayListe().filter(p=>p.an===an&&p.ref===ref).reduce((s,p)=>s+(+p.n||0),0); }
+function kcPayUtil(){ const an=kcAnCour(), K=new Set(); kcIdx("f").forEach(x=>{ if(x.t==="sco"&&(!x.an||x.an===an)) K.add(x.k||x.id); }); return K.size; }
+const kcPayReste=()=>kcPayPaye()-kcPayUtil();
+const kcPayFmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+async function kcPayVerif(code){ const m=String(code||"").replace(/\s+/g,"").match(/^KCP1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.(C1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
+  if(!m) return {err:"Ce n’est pas un code de paiement KOASKOL. Collez tout le code reçu."};
+  let t=""; try{ t=new TextDecoder().decode(sgUnB64(m[1])); }catch(e){} const f=t.split("|"); if(f[0]!=="KCP1"||f.length<8) return {err:"Code de paiement abîmé ou incomplet."};
+  const z=sgCertLire(m[3]); if(!z||!z.pl||z.pl.r!=="conc") return {err:"Ce code ne vient pas du concepteur de KOASKOL."};
+  const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB; let ok=false; try{ ok=(await sgVerif(R0.x,R0.y,z.t,z.sig))&&(await sgVerif(z.pl.x,z.pl.y,t,m[2])); }catch(e){ ok=false; }
+  if(!ok) return {err:"Code faux ou modifié : il ne vient pas du concepteur."};
+  const P={ref:f[1],n:parseInt(f[2],10)||0,m:parseInt(f[3],10)||0,an:f[4],id:f[5],d:f[6],etab:f.slice(7).join("|")};
+  if(P.ref!==kcEtabRef()) return {err:"Ce code a été fait pour un autre établissement ("+P.etab+")."};
+  if(P.an!==kcAnCour()) return {err:"Ce code est pour l’année "+P.an+", pas pour "+kcAnCour()+"."};
+  if(kcPayListe().some(p=>p.id===P.id)) return {err:"Ce code a déjà servi sur ce téléphone."};
+  if(P.n<1) return {err:"Code sans nombre d’élèves."}; return {ok:true,P}; }
+async function kcPayAccepter(code){ const R=await kcPayVerif(code); if(!R.ok) return R; const L=kcPayListe(); L.push(Object.assign({},R.P,{rc:dateFR(),c:String(code).replace(/\s+/g,"")}));
+  if(!kcW(kcPayK(),L)) return {err:"Mémoire pleine : le code n’a pas été enregistré."}; try{ if(kcEstChef()) kcPousser("#kcp="+lzC(JSON.stringify({c:String(code).replace(/\s+/g,"")}))); }catch(e){} return R; }
+/* le chef transmet le code au personnel : chaque téléphone le vérifie lui-même avant de l’accepter */
+async function kcPayRecu(x){ try{ if(x&&x.c) await kcPayAccepter(x.c); }catch(e){} }
+function kcPayEtat(z){ const p=kcPayPaye(), u=kcPayUtil(), w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #0B5E3A;background:#f3faf6"; z.appendChild(w);
+  w.innerHTML="<b>💳 Cartes scolaires "+cpxE(kcAnCour())+"</b><br>"+(p?"Prise de photos ouverte : <b>"+u+" / "+p+"</b> élève(s) utilisé(s).":"Prise de photos <b>fermée</b> : le paiement n’est pas encore fait.");
+  cvBtn(w,p?"➕ Payer pour d’autres élèves / entrer un code":"💳 Payer et ouvrir la prise de photos",()=>kcPayVue(),"gold"); }
+function kcPayVue(){ const {ov,z}=kcOv("💳 Paiement des cartes scolaires"), A=kcAt(), N=kcNbEleves(), px=parseInt(A.px,10)||0, reste=kcPayReste();
+  if(!kcEstChef()){ cvP(z,"🔒 La prise de photos pour les cartes scolaires n’est pas encore ouverte"+(kcPayPaye()?" (toutes les cartes payées sont faites)":"")+".<br>C’est le chef d’établissement qui paie. Dès qu’il entre son code, la prise de photos s’ouvre aussi sur ce téléphone.","color:inherit");
+    kcPayCode(z,ov); return; }
+  const tot=px*N, ref=kcEtabRef();
+  cvP(z,"<b>Établissement :</b> "+cpxE(etab()||"–")+"<br><b>Référence :</b> "+ref+"<br><b>Élèves :</b> "+N+(reste>0?"<br><b>Déjà payés et pas encore photographiés :</b> "+reste:"")+"<br><b>Prix d’une carte :</b> "+(px?kcPayFmt(px)+" F CFA":"<i>pas encore fixé par le concepteur</i>")+"<br><b>Total à payer :</b> "+(px?"<b>"+kcPayFmt(tot)+" F CFA</b>":"<i>connu dès que le prix est fixé</i>"),"color:inherit;font-size:1rem");
+  const m1=cvEl("div",{className:"card"}); m1.style.cssText="padding:10px;margin:8px 0;border:2px solid #C9A227;background:#fffdf5"; z.appendChild(m1);
+  m1.innerHTML="<b>1. Payer par Orange Money</b><br>"+(A.om?"Envoyez le total au <b>"+cpxE(A.om)+"</b> ("+cpxE(A.nom||"KOASAFANDE")+"), puis gardez le message de confirmation d’Orange Money.":"<i>Le numéro Orange Money n’est pas encore inscrit par le concepteur.</i>")+"<br><span class='help'>L’application ne fait aucun paiement elle-même.</span>";
+  const m2=cvEl("div",{className:"card"}); m2.style.cssText="padding:10px;margin:8px 0;border:1px dashed #8a95a5;opacity:.7"; m2.innerHTML="<b>Paiement mobile en ligne</b> – bientôt disponible."; z.appendChild(m2);
+  const m3=cvEl("div",{className:"card"}); m3.style.cssText="padding:10px;margin:8px 0;border:2px solid #0C2A57;background:#f6f8fc"; z.appendChild(m3);
+  m3.innerHTML="<b>2. Demander le code</b><br><span class='help'>Envoyez à "+cpxE(A.nom||"KOASAFANDE")+" la référence, le nombre d’élèves et la confirmation d’Orange Money. Vous recevez un code.</span>";
+  const txt="Paiement cartes scolaires KOASKOL\nÉtablissement : "+(etab()||"")+"\nRéférence : "+ref+"\nAnnée : "+kcAnCour()+"\nÉlèves : "+N+(px?"\nMontant : "+kcPayFmt(tot)+" F CFA":"")+"\n(confirmation Orange Money ci-dessous)";
+  const lw=A.tel?lienWa(A.tel,txt):""; if(lw) cvBtn(m3,"📲 Préparer la demande dans WhatsApp",()=>window.open(lw,"_blank"),"gold"); else cvP(m3,"<i>Numéro WhatsApp du producteur pas encore inscrit.</i>");
+  cvP(z,"<b>3. Entrer le code reçu</b>","color:inherit;margin-top:10px"); kcPayCode(z,ov); }
+function kcPayCode(z,ov){ const i=cvEl("textarea",{placeholder:"Collez ici le code reçu (il commence par KCP1.)"}); i.style.cssText="width:100%;min-height:70px;box-sizing:border-box"; z.appendChild(i); const ms=cvEl("p",{className:"msg"}); z.appendChild(ms);
+  cvBtn(z,"✅ Valider le code",async()=>{ ms.className="msg"; ms.textContent="Vérification…"; const R=await kcPayAccepter(i.value); if(!R.ok){ ms.className="msg bad"; ms.textContent=R.err; return; }
+    ms.className="msg ok"; ms.textContent="✅ Code accepté : prise de photos ouverte pour "+R.P.n+" élève(s)."; try{ toastK("✅ Prise de photos ouverte ("+R.P.n+" élèves)"); }catch(e){} setTimeout(()=>{ try{ ov.remove(); }catch(e){} },1500); },"gold"); }
+/* concepteur : fabrique le code après avoir reçu l’argent */
+async function kcPayFabriquer(ref,n,m,nomE){ const cp=sgCompte(); if(!cp||cp.r!=="conc") return {err:"Réservé au concepteur."}; const K=sgCle(cp); if(!K||!K.cert) return {err:"Votre clé de concepteur n’est pas encore certifiée : impossible de signer."};
+  ref=String(ref||"").trim().toUpperCase(); n=parseInt(n,10)||0; m=parseInt(String(m||"").replace(/\D/g,""),10)||0; if(!/^[0-9A-F]{8}$/.test(ref)) return {err:"Référence de l’établissement : 8 caractères (0-9, A-F), comme dans sa demande."}; if(n<1) return {err:"Nombre d’élèves manquant."};
+  const t=["KCP1",ref,n,m,kcAnCour(),(uid()+uid()).replace(/[^A-Za-z0-9]/g,"").slice(0,16),dateFR(),String(nomE||"").replace(/[|\n]/g," ").trim()].join("|");
+  const code="KCP1."+sgB64(sgU8(t))+"."+sgSigner(K,t)+"."+K.cert; const v=await kcPayVerifSig(code); if(!v) return {err:"Le code fabriqué ne se vérifie pas : rien n’a été produit."}; return {ok:true,code}; }
+async function kcPayVerifSig(code){ const m=String(code).match(/^KCP1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.(C1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/); if(!m) return false; const z=sgCertLire(m[3]); if(!z||z.pl.r!=="conc") return false;
+  const R0=(window.__T&&window.__SG_ROOT)||ACT_PUB; try{ return (await sgVerif(R0.x,R0.y,z.t,z.sig))&&(await sgVerif(z.pl.x,z.pl.y,new TextDecoder().decode(sgUnB64(m[1])),m[2])); }catch(e){ return false; } }
+function kcPayFabriquerBloc(z){ if(!kcEstConc()) return; const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #C9A227;background:#fffdf5"; z.appendChild(w);
+  w.innerHTML="<b>🔑 Code de paiement (réservé au concepteur)</b><br><span class='help'>À faire seulement après avoir reçu l’argent. Recopiez la référence et le nombre d’élèves de la demande.</span>"; const D={ref:"",n:"",m:"",e:""};
+  cvInp(w,"Référence de l’établissement",D.ref,v=>{ D.ref=v; },{ph:"ex. 3FA27C10"}); cvInp(w,"Nom de l’établissement",D.e,v=>{ D.e=v; },{}); cvInp(w,"Nombre d’élèves payés",D.n,v=>{ D.n=v; },{im:"numeric"}); cvInp(w,"Montant reçu (F CFA)",D.m,v=>{ D.m=v; },{im:"numeric"});
+  const out=cvEl("textarea",{readOnly:true}); out.style.cssText="width:100%;min-height:70px;box-sizing:border-box;display:none"; const ms=cvEl("p",{className:"msg"});
+  cvBtn(w,"🔑 Fabriquer le code",async()=>{ const R=await kcPayFabriquer(D.ref,D.n,D.m,D.e); if(!R.ok){ ms.className="msg bad"; ms.textContent=R.err; out.style.display="none"; return; } out.value=R.code; out.style.display="block"; ms.className="msg ok"; ms.textContent="Code prêt : copiez-le et envoyez-le à l’établissement."; try{ navigator.clipboard&&navigator.clipboard.writeText(R.code); }catch(e){} },"gold");
+  w.appendChild(out); w.appendChild(ms); }
+/* ---------- écrans : mes fiches, établissement (chef), atelier ---------- */
+function kcOv(titre){ const ov=document.createElement("div"); ov.className="kcOv"; ov.style.cssText="position:fixed;inset:0;z-index:310;background:var(--bg,#fff);overflow:auto;padding:12px"; document.body.appendChild(ov);
+  const z=document.createElement("div"); z.style.cssText="max-width:640px;margin:0 auto"; ov.appendChild(z); const b=cvEl("button",{className:"btn alt",textContent:"‹ Retour"}); b.onclick=()=>ov.remove(); z.appendChild(b);
+  const h=cvEl("h2",{textContent:titre}); h.style.cssText="margin:8px 0 4px;font-size:1.15rem"; z.appendChild(h); return {ov,z}; }
+async function kcPdfIds(r,ids,mode,mz){ const L=[]; for(const id of ids){ const f=await kcGet(r,id); if(f&&f.ph) L.push(f); } if(!L.length){ mz.className="msg bad"; mz.textContent="Aucune fiche à imprimer."; return; }
+  mz.className="msg pulse"; mz.textContent="⏳ Préparation du PDF…"; for(const t of ["pro","sco"]){ const l=L.filter(f=>f.t===t); if(l.length) await kcPdf(l,mode,mz,r==="f"?null:r); } }
+function kcListe(r,z,re){ const L=kcIdx(r), mz=cvEl("p",{className:"msg"}); z.appendChild(mz);
+  if(!L.length){ cvP(z,r==="f"?"Aucune fiche faite sur ce téléphone pour l’instant.":"Aucune fiche reçue pour l’instant."); return; }
+  const G={}; kcTri(L).forEach(x=>{ const k=x.t+"|"+(x.s||"")+"|"+(x.g||""); (G[k]=G[k]||[]).push(x); });
+  Object.entries(G).forEach(([k,l])=>{ const [t,s,g]=k.split("|"), c=cvEl("div",{className:"card"}); c.style.cssText="padding:10px;margin:8px 0;border:1px solid var(--line,#ddd)";
+    const act=l.filter(x=>x.st!=="remplacee"); c.innerHTML="<b>"+(t==="sco"?"🎒 ":"🪪 ")+cpxE(s||"—")+" · "+cpxE(g||(t==="sco"?"classe ?":"service ?"))+"</b> ("+act.length+")<br>"+l.map(x=>"<span style='font-size:.86rem'>"+cpxE(x.n+" "+(x.p||""))+" – "+(KC_ST[x.st]||x.st||"")+(x.num?" – N° "+cpxE(x.num):"")+(x.sup&&r==="r"?" <i style='color:#8a5a00'>(attend la signature de "+cpxE(LXV_UPNOM[x.sup]||"la Direction")+")</i>":"")+(x.err&&(x.q==="chef"||x.q==="at"||x.q==="up")?" <i style='color:#C2410C'>("+cpxE(x.err)+")</i>":"")+"</span>").join("<br>");
+    const ids=act.map(x=>x.id); cvBtn(c,"🖨️ PDF planches A4 (recto puis verso)",()=>kcPdfIds(r,ids,"a4",mz),"gold"); cvBtn(c,"🪪 PDF au format exact de la carte",()=>kcPdfIds(r,ids,"carte",mz));
+    if(r!=="f"){ [["imprimee","🖨️ Marquer « imprimées »"],["livree","📦 Marquer « livrées »"]].forEach(([st,lb])=>cvBtn(c,lb,()=>{ if(!confirm(lb.replace(/^\S+ /,"")+" : "+ids.length+" carte(s) ?")) return; const fw={};
+        ids.forEach(id=>{ const y=kcIdx(r).find(z2=>z2.id===id); if(!y||(KC_RG[st]||0)<=(KC_RG[y.st]||0)) return; kcIdxMaj(r,id,{st}); const b=r==="r"?y.ch:y.de; if(b&&b.u) (fw[b.u]=fw[b.u]||{b,ids:[]}).ids.push(id); });
+        Object.values(fw).forEach(q=>kcStatutEnvoyer(q.b,q.ids,st)); re(); })); }
+    z.appendChild(c); }); }
+function kcVueMes(){ const {ov,z}=kcOv("📦 Mes fiches de carte (copie gardée)"); const re=()=>{ ov.remove(); kcVueMes(); }; cvP(z,"La copie de chaque fiche reste dans ce téléphone : elle n’est jamais effacée."); cvBtn(z,"🔄 Envoyer maintenant ce qui attend",async()=>{ await kcTour(); re(); }); kcListe("f",z,re); }
+function kcVueChef(){ const {ov,z}=kcOv("🏫 Cartes : fiches de l’établissement"); const re=()=>{ ov.remove(); kcVueChef(); }, A=kcAt();
+  if(kcEstChef()) cvP(z,kcSigBrut(false)?"✍️ Votre cachet et signature sont envoyés à tout le personnel : ils se posent <b>tout seuls</b> sur chaque carte, même quand vous n’avez pas Internet. Les fiches partent directement à l’atelier ; vous en gardez une copie ici.":"⚠️ Votre signature n’est pas encore sur ce téléphone : les cartes partent sans elle. Menu → <b>Mon cachet et ma signature</b>.",kcSigBrut(false)?"":"color:#8a5a00");
+  const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #0C2A57;background:#f6f8fc"; z.appendChild(w);
+  if(!kcEstConc()) w.innerHTML="<b>🏭 Producteur des cartes : "+cpxE(A.nom||"KOASAFANDE")+"</b>"+(telWa(A.tel)?"<br>WhatsApp : "+cpxE(A.tel):"")+"<br><span class='help'>Le producteur est fixé par le concepteur de KOASKOL : l’établissement ne peut ni le changer ni l’enlever. Les fiches partent chez lui automatiquement.</span>";
+  else { w.innerHTML="<b>🏭 Producteur des cartes (réservé au concepteur)</b><br><span class='help'>KOASAFANDE par défaut. Changez puis touchez « Valider » : le chef l’envoie ensuite à tout le personnel.</span>"; const D={nom:A.nom||"KOASAFANDE",tel:A.tel||"",px:A.px||"",om:A.om||""};
+    cvInp(w,"Nom du producteur",D.nom,v=>{ D.nom=v.trim(); },{}); cvInp(w,"Numéro WhatsApp du producteur",D.tel,v=>{ D.tel=v.trim(); },{ph:"à remplir"});
+    cvInp(w,"Prix d’une carte scolaire (F CFA)",D.px,v=>{ D.px=v.replace(/\D/g,""); },{ph:"à remplir",im:"numeric"}); cvInp(w,"Numéro Orange Money qui reçoit les paiements",D.om,v=>{ D.om=v.trim(); },{ph:"à remplir",im:"tel"});
+    cvBtn(w,"✅ Valider le producteur",()=>{ if(!D.nom){ alert("Le nom du producteur ne peut pas être vide."); return; } if(confirm("Valider « "+D.nom+" »"+(D.tel?" ("+D.tel+")":"")+" comme producteur des cartes ?")){ kcAtSet(D); re(); } });
+    cvBtn(w,"↩️ Remettre KOASAFANDE",()=>{ kcAtSet({nom:"KOASAFANDE",tel:D.tel,px:D.px,om:D.om}); re(); }); kcPayFabriquerBloc(z); }
+  try{ kcPayEtat(z); }catch(e){} try{ kcSupBloc(z,re); }catch(e){}
+  const att=kcIdx("h").filter(x=>x.q==="at").length; cvP(z,att?"⏳ "+att+" fiche(s) en attente d’envoi à l’atelier"+(telWa(A.tel)&&A.nom?" : elles partent toutes seules avec Internet.":" : le numéro du producteur n’est pas encore inscrit par le concepteur."):"Toutes les fiches reçues sont transmises à l’atelier (ou il n’y en a pas encore).");
+  cvBtn(z,"🔄 Envoyer maintenant",async()=>{ await kcTour(); re(); }); kcListe("h",z,re); }
+function kcVueAtelier(){ const {ov,z}=kcOv("🏭 Atelier : cartes reçues"); const re=()=>{ ov.remove(); kcVueAtelier(); }; cvP(z,"Rangées par établissement, puis par classe ou service, puis par ordre alphabétique. États : reçue → imprimée → livrée. Le numéro de carte est donné au premier PDF."); kcListe("r",z,re); }
+function kcBloc(z,M){ const w=cvEl("div",{className:"card"}); w.style.cssText="padding:10px;margin:8px 0;border:2px solid #C9A227;background:#fffdf5"; z.appendChild(w);
+  if(M&&(M.src==="e"||M.src==="d")){ const x=kcIdx("f").find(y=>y.t==="pro"&&y.st!=="remplacee"), man=kcInsManque();
+    w.innerHTML="<b>🆕 Ma carte professionnelle (nouveau modèle)</b><br>"+(x?"Ma fiche : <b>"+(KC_ST[x.st]||x.st)+"</b>"+(x.num?" – N° "+cpxE(x.num):"")+(x.err&&x.q?"<br><i style='color:#C2410C'>"+cpxE(x.err)+"</i>":""):"<span class='help'>Votre photo se prend toute seule ; la fiche part toute seule chez le chef d’établissement puis à l’atelier.</span>");
+    if(man.length) cvBtn(w,"🪪 Compléter ma fiche ("+man.length+" chose(s) manquent)",()=>kcInsOuvrir(man),"gold");
+    else cvBtn(w,x?"🔁 Refaire ma photo (la nouvelle fiche remplace l’ancienne)":"📸 Prendre ma photo et envoyer ma fiche",()=>{ if(x&&!confirm("Refaire votre photo ? L’ancienne fiche est gardée et marquée « remplacée ».")) return; kcCam({face:"user",pro:1,titre:"📸 Votre photo d’identité"},o=>kcpCreer(o).then(()=>{ try{ const t=cvEl("div"); w.replaceWith(t); kcBloc(t,M); }catch(e){} })); },x?"alt":"gold"); }
+  cvBtn(w,"📦 Mes fiches envoyées (copie gardée)",kcVueMes);
+  let chef=false; try{ chef=!!(M&&M.chef)||(typeof CPT!=="undefined"&&CPT&&peut("admin"))||!!(kcDir()&&kcDir().role==="dir")||kcEstConc(); }catch(e){} if(chef||kcIdx("h").length) cvBtn(w,"🏫 Fiches de l’établissement et atelier",kcVueChef);
+  if(kcIdx("r").length||localStorage.getItem("moy-kcr-on")==="1") cvBtn(w,"🏭 Espace atelier (cartes reçues)",kcVueAtelier);
+  else cvBtn(w,"🏭 Ce téléphone est l’atelier qui imprime",()=>{ try{ localStorage.setItem("moy-kcr-on","1"); }catch(e){} kcVueAtelier(); }); }
+setInterval(()=>{ try{ kcInsOblig(); }catch(e){} },4000);
+setInterval(()=>{ try{ kcTour(); }catch(e){} },30000);
+window.addEventListener("online",()=>{ setTimeout(()=>{ try{ kcTour(); }catch(e){} },3000); });
+setTimeout(()=>{ try{ kcTour(); }catch(e){} },8000);
 window.__ev=c=>eval(c);try{ const im=sessionStorage.getItem("moy-info"); if(im){ sessionStorage.removeItem("moy-info"); setTimeout(()=>alert(im),300); } }catch(e){}
 })();
 </script>
