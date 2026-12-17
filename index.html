@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 16/12/2026 (Y3K15)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 17/12/2026 (Y3K17b)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -1125,7 +1125,7 @@ function ppVersChef(data,titre,msg){ try{ const chef=ppChef(); if(!chef) return 
     window.open(lienWa(chef.tel,txt),"_blank"); if(msg){ msg.className="msg ok"; msg.textContent="Envoyé au Chef d’établissement ("+chef.nom+"). Avec Internet, cela arrive tout seul chez lui ; sinon WhatsApp s’ouvre en secours : touchez Envoyer."; } return true; }catch(e){ return false; } }
 async function recevoirNotesMsg(objs,src){ objs=objs.filter(Boolean); if(!objs.length) return null;
   if(!CPT||!(peut("pp")||peut("admin"))){ try{ const k=PFX+"moy-nm-att"; const L=JSON.parse(localStorage.getItem(k)||"[]"); objs.forEach(o=>L.push(o)); localStorage.setItem(k,JSON.stringify(L.slice(-40))); }catch(e){ return {out:["Mémoire pleine : entrez d’abord dans votre espace PP, puis touchez de nouveau le lien."],bad:1}; }
-    return {out:["📥 Notes reçues et gardées dans ce téléphone.\n\nEntrez dans votre espace Professeur principal avec votre code : elles entreront toutes seules dans vos bulletins."]}; }
+    return {out:["📥 Notes reçues et gardées dans ce téléphone.\n\n"+(objs.some(o=>o&&(o.app==="classe-validee"||o.app==="fin-annee"))?"Entrez dans votre espace Administration avec votre code : elles entreront toutes seules.":"Entrez dans votre espace Professeur principal avec votre code : elles entreront toutes seules dans vos bulletins.")]}; }
   try{ objs.forEach(o=>{ if(o.bx) srvApprendre(o); }); }catch(e){}
   const AS=objs.map(notesAssembler), ATT=AS.filter(a=>a.att).map(a=>a.att); objs=AS.filter(a=>a.o).map(a=>a.o); if(!objs.length) return {out:ATT}; try{ objs.forEach(sigMatStore); }catch(e){}
   const vAdm=objs.some(o=>o&&(o.app==="classe-validee"||o.app==="fin-annee"));
@@ -1637,6 +1637,11 @@ function demanderCode(m){ vPour=m; const cree=false;
   try{ let dz=$("vDanger"); if(!dz){ dz=document.createElement("div"); dz.id="vDanger"; $("vTitre").parentNode.insertBefore(dz,$("vTitre")); } dz.innerHTML=""; if(!cree) dangerBloc(dz,"Espace « "+(ESP[m]||"personnel")+" » : n’entrez qu’avec VOTRE code, dans VOTRE espace.",null,()=>$("vAnnuler").click()); }catch(e){}
   $("vAide").textContent=cree?"Première ouverture : le Directeur (ou la personne de l’administration) écrit son nom et choisit son code. Ne le donnez à personne.":(m==="admin"?"Espace réservé à l’administration.":"Tapez votre code personnel. Il marche sur n’importe quel téléphone qui a l’application.");
   $("vOk").textContent=cree?"Enregistrer":"Entrer"; $("vAnnuler").hidden=false; modeAct=false; $("vActZone").hidden=true; $("vAct").value=""; $("vActLienZone").hidden=m!=="admin"; $("vIndZone").hidden=m==="admin"; $("vActLien").textContent="J’ai un code d’activation"; const prem=m==="admin"&&!E.comptes.some(c=>!c.off&&c.roles&&c.roles.admin); $("vDecl").hidden=!prem; if(prem) declIntro(); if(!prem&&!$("vCode").readOnly) setTimeout(()=>$("vCode").focus(),50); }
+/* Y3K17 : après 5 codes faux, attente de 30 secondes, doublée à chaque nouvelle erreur, jusqu’à 1 heure (rien n’est effacé) */
+function vEssais(){ try{ return JSON.parse(localStorage.getItem("moy-vessai")||"{}")||{}; }catch(e){ return {}; } }
+function vFaux(){ const o=vEssais(); o.n=(o.n||0)+1; if(o.n>=5) o.j=Date.now()+Math.min(30000*Math.pow(2,o.n-5),3600000); try{ localStorage.setItem("moy-vessai",JSON.stringify(o)); }catch(e){} return o; }
+function vBon(){ try{ localStorage.setItem("moy-vessai","{}"); }catch(e){} }
+function vAttente(j){ const s=Math.max(1,Math.ceil((j-Date.now())/1000)); return s<60?s+" secondes":Math.ceil(s/60)+" minute"+(Math.ceil(s/60)>1?"s":""); }
 $("vOk").onclick=async()=>{ if(modeAct) return activer(); let v=$("vCode").value.trim(); const msg=$("vMsg");
   /* W : on prend exactement les chiffres tapés sur le pavé (jamais un remplissage automatique du téléphone), sans espaces ni points */
   try{ const X=$("vCode"); if(X.dataset.kp&&X.readOnly) v=X.value===""?"":String(X._kpV||""); else { const kv=X._kpV; if(kv&&/^\d+$/.test(kv)&&kv!==v) v=kv; } }catch(e){} if(/^[\d\s.\-]+$/.test(v)) v=v.replace(/[\s.\-]/g,""); msg.className="msg bad";
@@ -1648,12 +1653,13 @@ $("vOk").onclick=async()=>{ if(modeAct) return activer(); let v=$("vCode").value
     if(v!==$("vCode2").value.trim()){ msg.textContent="Les deux codes ne sont pas pareils."; return; }
     const h=pinH(v); if(h===CONCEPTEUR_H||E.comptes.some(c=>!c.off&&c.ch===h)){ msg.textContent="Ce code est déjà pris : choisissez-en un autre."; return; }
     const c={id:uid(),nom,tel:"",roles:{admin:true},pp:"",aff:{},ch:h,maj:Date.now()}; E.comptes.push(c); E.maj=Date.now(); saveE(); return connecter(c.id,"admin"); }
+  const vE=vEssais(); if(vE.j&&Date.now()<vE.j){ msg.textContent="Trop de codes faux. Attendez "+vAttente(vE.j)+", puis réessayez."; $("vCode").value=""; return; }
   const h=pinH(v);
-  const c=E.comptes.find(x=>!x.off&&x.ch===h);
+  const c=E.comptes.find(x=>!x.off&&x.ch===h); if(!c){ const f=vFaux(); if(f.j&&Date.now()<f.j){ msg.textContent="Code faux. Trop d’essais : attendez "+vAttente(f.j)+", puis réessayez."; $("vCode").value=""; return; } }
   if(!c){ msg.textContent=vPour==="admin"?"Accès interdit. Contactez le concepteur.":sansAdmin()&&!E.comptes.length?"Aucun compte sur ce téléphone : l’administration doit d’abord créer les comptes.":"Code inconnu sur ce téléphone (vous avez tapé "+v.length+" chiffre"+(v.length>1?"s":"")+"). Si vous êtes nouveau, touchez « Collez le message reçu de l’administration »."; $("vCode").value=""; return; }
   if(!peut(vPour,c)&&vPour==="admin"){ msg.textContent="Accès interdit. Contactez le concepteur."; $("vCode").value=""; return; }
   if(!peut(vPour,c)){ msg.textContent="Ce code n’ouvre pas l’espace « "+ESP[vPour]+" ». Vos espaces : "+lesEspaces(c).map(x=>ESP[x]).join(", ")+"."; $("vCode").value=""; return; }
-  if(c.roles&&c.roles.admin) lxvRetenir(v); svRetenir(v); try{ sessionStorage.setItem("moy-rp",v); }catch(e){} connecter(c.id,vPour); };
+  vBon(); if(c.roles&&c.roles.admin) lxvRetenir(v); svRetenir(v); try{ sessionStorage.setItem("moy-rp",v); }catch(e){} connecter(c.id,vPour); };
 $("vCode").onkeydown=$("vCode2").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("vOk").click(); } };
 $("apCode").onkeydown=ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("apOk").click(); } };
 /* ===== PAVÉ NUMÉRIQUE DE L’APPLICATION pour TOUS les codes (comme SceauQR) : le clavier du téléphone n’est plus utilisé ===== */
@@ -1815,6 +1821,7 @@ $("apOk").onclick=()=>{ const msg=$("apMsg"); msg.className="msg bad"; let a=acc
   try{ annuaireApprendre(a.an); if(a.bx){ srvApprendre(a); srvBonjour(a.bx); } }catch(e){}
   const c=E.comptes.find(x=>x.id===a.c.id); connecter(c.id,lesEspaces(c)[0]||"prof"); };
 let RECHARGE=false; function lireLien(){ if(RECHARGE) return true; const h=location.hash||"";
+  if(/^#mcx=/.test(h)){ const p0=h.slice(5); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>mcxRecu(p0),300); return false; } /* Y3K17 : morceau d’un long envoi WhatsApp */
   const mcr=h.match(/^#crd=(MOY5\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/); if(mcr){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} setTimeout(()=>crAppliquer(mcr[1]),300); return false; }
   const mps=h.match(/^#psy=([A-Za-z0-9_-]+)/); if(mps){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} const o=lzJ(mps[1]); setTimeout(()=>alert(synRecu(o)),300); return false; }
   const mgp=h.match(/^#grp=([A-Za-z0-9_-]+)/); if(mgp){ const o=lzJ(mgp[1]); const ofm=(o&&o.fm)||"";
@@ -1867,7 +1874,7 @@ let RECHARGE=false; function lireLien(){ if(RECHARGE) return true; const h=locat
     if(!okR||!okS){ alert("Cette correction ne vient pas d’un compte autorisé (administration ou vie scolaire) : elle est refusée."); return false; }
     appliquerOps(o.ops); retenirOps(o.ops); if(SES&&SES.id){ S.majVus=(S.majVus||[]).concat(o.ops.map(x=>JSON.stringify(x))); } E.maj=Date.now(); saveE(); if(SES&&SES.id) save(); alert("Liste mise à jour :\n"+o.ops.map(opTexte).join("\n")+"\n\nLes notes sont gardées."); return false; }
   if(m[1]==="demi"&&o.app==="demi"&&ofm===curFm()){ try{ localStorage.setItem(PFX+"moy-demi",JSON.stringify(o)); }catch(e){} AV.dem=o; if(CPT){ setTimeout(()=>tacheK("ap"),300); return false; } alert("Demande du chef d’établissement reçue.\n\nEntrez dans votre espace puis touchez 🗂️ Acte privé : la demande s’y trouve."); ouvrirAccueil(); return true; }
-  if((m[1]==="kib"||m[1]==="kia")&&o.app===m[1]&&ofm===curFm()){ const mm=kibRecu(o); if(m[1]==="kib"){ if(CPT){ setTimeout(()=>kibVue(),300); return false; } setTimeout(()=>alert((mm||"Information enregistrée.")+"\n\nEntrez dans votre espace : touchez 📢 Kibaya."),300); ouvrirAccueil(); return true; } return false; }
+  if((m[1]==="kib"||m[1]==="kia")&&o.app===m[1]&&ofm===curFm()){ const mm=kibRecu(o,1); if(m[1]==="kib"){ if(CPT){ setTimeout(()=>kibVue({voir:o.id+"|"+(o.to||"")}),300); return false; } setTimeout(()=>alert((mm||"Information enregistrée.")+"\n\nEntrez dans votre espace : touchez 📢 Kibaya."),300); ouvrirAccueil(); return true; } return false; }
   if((m[1]==="mdq"||m[1]==="mdr")&&o.app===m[1]&&ofm===curFm()){ const mm=mdRecu(o); setTimeout(()=>alert(mm||"Message enregistré."),300); if(CPT){ if(m[1]==="mdq"&&S.mode==="admin") setTimeout(()=>mdChefVue(),400); return false; } ouvrirAccueil(); return true; }
   if(m[1]==="repi"&&o.app==="repi"&&ofm===curFm()){ apRecevoir(o); if(CPT&&S.mode==="admin"){ setTimeout(()=>{ tacheK("ap"); AV.vue="etat"; renderAP(); },300); return false; } alert("Réponse de "+(o.de||"un agent")+" enregistrée dans l’état nominatif.\n\nEntrez dans l’espace Administration → 🗂️ Acte privé → État nominatif."); if(!CPT) ouvrirAccueil(); return !CPT; }
   if((m[1]==="dcl"||m[1]==="dclr")&&o.app===m[1]){ const r=dclAuto(m[1],o,true); setTimeout(()=>alert(r||"Envoi enregistré."),300); return false; }
@@ -2943,8 +2950,10 @@ function sgEcran(){ const cp=sgCompte(); if(!cp) return; const K=sgCle(cp); cons
       srvBtn(c,"✅ Certifier",()=>{ if(sgAccorder(o)){ localStorage.setItem(sgFK(),JSON.stringify(sgFile().filter(x=>x.k!==o.k))); v.remove(); sgBanniere(); sgEcran(); } },"gold");
       srvBtn(c,"Refuser",()=>{ localStorage.setItem(sgFK(),JSON.stringify(sgFile().filter(x=>x.k!==o.k))); v.remove(); sgBanniere(); sgEcran(); }); }); }
   const Em=JSON.parse(localStorage.getItem(PFX+"moy-sg-emis")||"[]"); if(Em.length){ sgP(b,"<b>Téléphones certifiés par vous</b> (téléphone perdu ou volé : révoquez sa clé) :"); Em.slice(0,40).forEach(o=>{ const c=document.createElement("div"); c.style.cssText="border-top:1px solid #e3e7ef;padding:6px 0"; b.appendChild(c);
-      sgP(c,dpEsc(o.n)+" – "+dpEsc(o.f||"")+" · "+dpEsc(o.d)+(o.rev?" · <b style='color:#C2410C'>révoquée le "+dpEsc(o.rev)+"</b>":""),"margin:2px 0;font-size:.9rem");
-      if(!o.rev) srvBtn(c,"🚫 Révoquer (téléphone perdu)",async()=>{ if(!confirm("Révoquer la clé du téléphone de "+o.n+" ? Ses documents futurs seront signalés.")) return; const t="R1."+sgB64(sgU8(JSON.stringify({k:o.k,i:K.kid,d:dateFR()}))); try{ const rvt=t+"."+sgSigner(K,t); await sgRegEcrire("rev",o.k,"r",rvt); o.rev=dateFR(); o.rv=rvt; localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(Em)); v.remove(); sgEcran(); }catch(e){ alert("Il faut Internet pour révoquer."); } }); }); }
+      sgP(c,dpEsc(o.n)+" – "+dpEsc(o.f||"")+" · "+dpEsc(o.d)+(o.rev?" · <b style='color:#C2410C'>"+(o.deb?"bloqué":"révoquée")+" le "+dpEsc(o.rev)+"</b>":"")+(o.deb?"<br>Code de déblocage (à donner seulement à l’agent, en personne ou par appel) : <b>"+dpEsc(String(o.deb).replace(/(\d{4})(?=\d)/,"$1 "))+"</b>":""),"margin:2px 0;font-size:.9rem");
+      if(!o.rev) srvBtn(c,"🚫 Bloquer ce téléphone (perdu ou volé)",async()=>{ if(!confirm("Bloquer le téléphone de "+o.n+" (perdu ou volé) ?\n\nDès qu’il touchera Internet, KOASKOL s’y verrouillera : plus d’ouverture, plus d’envoi, plus de signature. Rien n’y sera effacé.\nSes documents signés à partir de maintenant seront signalés.")) return;
+        const deb=String(10000000+(crypto.getRandomValues(new Uint32Array(1))[0]%90000000)); let hb=""; try{ hb=await blqEmpreinte(deb,o.k); }catch(e){ alert("Ce téléphone ne peut pas préparer le blocage."); return; }
+        const t="R1."+sgB64(sgU8(JSON.stringify({k:o.k,i:K.kid,d:dateFR(),m:"perdu",h:hb}))); try{ const rvt=t+"."+sgSigner(K,t); await sgRegEcrire("rev",o.k,"r",rvt); o.rev=dateFR(); o.rv=rvt; o.deb=deb; localStorage.setItem(PFX+"moy-sg-emis",JSON.stringify(Em)); v.remove(); sgEcran(); alert("🚫 Téléphone de "+o.n+" bloqué.\n\nIl se verrouillera dès qu’il touchera Internet. Rien n’y est effacé.\n\nCode de déblocage (s’il retrouve son téléphone) : "+deb.replace(/(\d{4})(?=\d)/,"$1 ")+"\nDonnez-le seulement à lui, en personne ou par appel. Il reste écrit ici, dans « Téléphones certifiés par vous »."); }catch(e){ alert("Il faut Internet pour bloquer."); } }); }); }
   srvBtn(b,"Fermer",()=>v.remove()); }
 /* signature manuscrite des collègues (photo une fois) : envoyée aux PP et à l’administration */
 function sigDiffuser(){ try{ if(!CPT||CPT.concepteur) return 0; const o=JSON.parse(localStorage.getItem(sigCle())||"null"); if(!o||!o.c) return 0; const txt="#sgi="+JSON.stringify({id:CPT.id,c:o.c,m:o.m||"",pw:o.pw,ph:o.ph,d:o.d||dateFR()}); let n=0;
@@ -10780,10 +10789,10 @@ function pmIci(o){ return [o.etab,o.com,o.prov,o.reg].filter(Boolean); }
 function pmCroise(A,B){ if(!A||!B||A.u===B.u) return false; if(A.niv!==B.niv) return false; if(pmEmpGrp(A.e)!==pmEmpGrp(B.e)||pmN(A.disc)!==pmN(B.disc)) return false;
   const veut=(X,Y)=>String(X.souh||"").split("|").map(pmN).filter(Boolean).some(w=>pmIci(Y).map(pmN).includes(w)); return veut(A,B)&&veut(B,A); }
 const pmF=d=>{ const f=d.fields||{}, o={}; Object.keys(f).forEach(k=>o[k]=f[k].stringValue||""); return o; };
-async function pmPublier(o){ const id=await srvIdent(); const name="projects/"+SRV.proj+"/databases/(default)/documents/permut/"+id.u; const F={}; Object.entries(Object.assign({},o,{u:id.u,x:id.x,y:id.y,d:dateFR()})).forEach(([k,v])=>F[k]={stringValue:String(v||"").slice(0,390)});
+async function pmPublier(o){ const id=await srvIdent(); const name="projects/"+SRV.proj+"/databases/(default)/documents/permut/"+id.u; const F={}; for(const [k,v] of Object.entries(Object.assign({},o,{u:id.u,x:id.x,y:id.y,d:dateFR()}))){ const t=String(v||"").slice(0,390); F[k]={stringValue:(["n","mat","tel"].includes(k)&&t)?await annCach(t):t}; } /* Y3K17 : nom, matricule, téléphone masqués */
   await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:F}}]})}); return id.u; }
 async function pmRetirer(){ const id=await srvIdent(); await srvF(srvDB()+"/permut/"+id.u,{method:"DELETE",headers:{Authorization:"Bearer "+id.it}}); }
-async function pmListe(){ const id=await srvIdent(); const j=await srvF(srvDB()+"/permut?pageSize=300",{headers:{Authorization:"Bearer "+id.it}}); return (j.documents||[]).map(pmF); }
+async function pmListe(){ const id=await srvIdent(); const j=await srvF(srvDB()+"/permut?pageSize=300",{headers:{Authorization:"Bearer "+id.it}}); return Promise.all((j.documents||[]).map(async d=>{ const o=pmF(d); for(const k of ["n","mat","tel"]) if(o[k]) o[k]=await annDecach(o[k]); return o; })); }
 function pmMoi(f){ return {n:(String(f.nom||"").toUpperCase()+" "+(f.pre||"")).trim(),mat:f.mat||"",e:f.emploi||"",disc:f.disc||"",etab:f.etab||etab()||"",com:f.pmCom||"",prov:f.pmProv||"",reg:f.pmReg||"",ap:f.ap||"",tit:f.tit||"",tel:f.tel||""}; }
 function pmErr(e){ const t=String(e&&e.message||e); return /PERMISSION|403|denied/i.test(t)?"Le serveur refuse encore les permutations : le concepteur doit ajouter la règle « permut » dans Firebase.":/hors ligne|Failed to fetch|abort/i.test(t)?"Pas d’Internet : connectez-vous puis réessayez.":"Erreur : "+t; }
 /* messages entre agents (boîtes chiffrées) */
@@ -12441,7 +12450,7 @@ const srvS=(k,v)=>{ try{ localStorage.setItem(srvK(k),JSON.stringify(v)); }catch
 let SRVID=srvL("id",null);
 function srvMonTel(){ try{ if(CPT&&CPT.tel) return CPT.tel; }catch(e){} try{ const c=dpCpt(); if(c&&c.tel) return c.tel; }catch(e){} return ""; }
 function srvMonNom(){ try{ if(CPT&&CPT.nom) return CPT.nom+" – "+etab(); }catch(e){} try{ const c=dpCpt(); if(c) return (c.nom||"")+" – "+((D.meta&&D.meta.nom)||"Direction provinciale"); }catch(e){} return ""; }
-const srvActif=()=>{ if(ENVC){ try{ return !!ecPart()||localStorage.getItem("C~moy-ec-jum")==="1"; }catch(e){ return false; } } try{ return localStorage.getItem("moy-srv-off")!=="1"; }catch(e){ return true; } };
+const srvActif=()=>{ if(blqActif()) return false; if(ENVC){ try{ return !!ecPart()||localStorage.getItem("C~moy-ec-jum")==="1"; }catch(e){ return false; } } try{ return localStorage.getItem("moy-srv-off")!=="1"; }catch(e){ return true; } }; /* Y3K17b : une seule fois, les envois par Internet coupés sur ce téléphone sont rallumés (simple réglage, aucune donnée touchée). On peut les recouper ensuite dans « Mes envois ». */ try{ if(!localStorage.getItem("moy-srv-rallume-y17b")){ if(localStorage.getItem("moy-srv-off")==="1") localStorage.removeItem("moy-srv-off"); localStorage.setItem("moy-srv-rallume-y17b","1"); } }catch(e){}
 function u8b(buf){ const u=new Uint8Array(buf); let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function bu8(s){ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 async function srvF(url,opt,ms){ const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),ms||15000);
@@ -12605,7 +12614,7 @@ async function srvTraiter(id,env,src){ try{ const o=await srvDechiffrer(id,env);
         else if(o.txt&&/#nmz=/.test(o.txt)&&CPT&&(peut("pp")||peut("admin"))&&(()=>{ const T=[...o.txt.matchAll(/#nmz=([A-Za-z0-9_-]+)/g)].map(x=>lzJ(x[1])).filter(Boolean); if(!T.length) return false; SRV.nmOk=(SRV.nmOk||[]).concat(T); return true; })()){}
         else if(o.txt&&/#lsz=/.test(nrmTxt(o.txt))&&(()=>{ const T=[...nrmTxt(o.txt).matchAll(/#lsz=([A-Za-z0-9_-]+)/g)]; const r=recevoirListes(T.map(x=>lzJ(x[1]))); if(r.ok.length){ SRV.lstOk=(SRV.lstOk||[]).concat(r.ok); } return true; })()){}
         else if(o.txt&&(()=>{ const l=srvLien(o.txt); if(!l||(l.k!=="dcl"&&l.k!=="dclr")) return false; const ob=b64d(l.p); if(!ob) return false; srvApprendre(ob); return dclAuto(l.k,ob,false,/copie/.test(o.txt))!==null; })()){}
-        else if(o.txt){ const I=srvL("in",[]); if(!I.some(x=>x.mid===o.mid)){ I.unshift({id:uid()+uid(),mid:o.mid,txt:o.txt,de:o.de||null,nom:o.nom||"",recu:dateFR()+" "+new Date().toTimeString().slice(0,5),etat:"nv"}); srvS("in",I.slice(0,80)); } o.__in=1; }
+        else if(o.txt){ const I=srvL("in",[]); if(!I.some(x=>x.mid===o.mid)){ const nid=uid()+uid(); I.unshift({id:nid,mid:o.mid,txt:o.txt,de:o.de||null,nom:o.nom||"",recu:dateFR()+" "+new Date().toTimeString().slice(0,5),etat:"nv"}); srvS("in",I.slice(0,80)); try{ kibSignal({k:"in",id:nid}); }catch(e){} } o.__in=1; }
         if(o.txt&&!o.__in&&o.mid&&o.de&&!/^#(sva|ann)=/.test(o.txt)) srvAccuser({de:o.de,mid:o.mid}); }
       catch(e){} }
 async function srvRelever(){ if(SRV.rel||!srvActif()||!navigator.onLine) return; SRV.rel=true;
@@ -12635,16 +12644,34 @@ const annTelCle=t=>(ENVF?"f_":"t_")+telWa(t);
 SRV.nf=SRV.nf||{};
 /* Y3K15 : si l’administration a confirmé que ce numéro a changé de téléphone, l’ancienne adresse restée dans l’annuaire est ignorée */
 async function annTelLire(t,ms){ const d=await annTelLire0(t,ms); try{ const n=telWa(t); if(d&&d.u&&n&&n!==telWa(srvMonTel())){ const v=srvL("book",{})[n]; if(v&&v.u&&v.mv&&v.mv.o&&d.u===v.mv.o&&v.u!==d.u) return {u:v.u,x:v.x,y:v.y,t:n,nk:v.nk||""}; } }catch(e){} return d; }
-async function annTelLire0(t,ms){ if(ENVC){ const P=ecPart(); return P?{u:P.u,x:P.x,y:P.y,nk:P.nk||"",t:telWa(t)}:null; } const n=telWa(t); if(!n) return null; const id=await srvIdent();
-  try{ const j=await srvF(srvDB()+"/annuaire/"+annTelCle(n),{headers:{Authorization:"Bearer "+id.it}},ms||8000); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,t:n,old:!!(f.nom||f.tel)}:null; }
+/* Y3K17 : le numéro n’apparaît plus en clair sur le serveur. Nouvelle fiche = « h_ » + empreinte lente du numéro (PBKDF2).
+   Les anciennes fiches « t_numéro » ne sont ni effacées ni changées de nom : elles sont lues en premier, comme avant (même sécurité). */
+async function annTelCleH(t){ const n=telWa(t); if(!n) return ""; const pre=ENVF?"hf_":"h_"; const ck=pre+n; let C={}; try{ C=JSON.parse(localStorage.getItem("moy-annh")||"{}")||{}; }catch(e){ C={}; } if(C[ck]) return C[ck];
+  const b=await crypto.subtle.importKey("raw",new TextEncoder().encode(n),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("KOASKOL|SysGEPS-BF|annuaire|numero|2"),iterations:60000},b,128);
+  const h=pre+Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,"0")).join(""); C[ck]=h; try{ localStorage.setItem("moy-annh",JSON.stringify(C)); }catch(e){} return h; }
+async function annTelLireCle(cle,n,ms){ const id=await srvIdent();
+  try{ const j=await srvF(srvDB()+"/annuaire/"+cle,{headers:{Authorization:"Bearer "+id.it}},ms||8000); const f=j.fields||{}; return f.u?{u:f.u.stringValue,x:f.x.stringValue,y:f.y.stringValue,t:n,old:!!(f.nom||f.tel)}:null; }
   catch(e){ if(/NOT_FOUND|not found|404/i.test(String(e&&e.message))) return null; throw e; } }
+async function annTelLire0(t,ms){ if(ENVC){ const P=ecPart(); return P?{u:P.u,x:P.x,y:P.y,nk:P.nk||"",t:telWa(t)}:null; } const n=telWa(t); if(!n) return null;
+  const a=await annTelLireCle(annTelCle(n),n,ms); if(a) return a;
+  const h=await annTelCleH(n); return h?await annTelLireCle(h,n,ms):null; }
 async function annTelInscrire(force){ try{ if(!srvActif()||!navigator.onLine) return; let c=null; try{ c=CPT||dpCpt(); }catch(e){ c=CPT; } if(!c||c.concepteur) return; const t=telWa(srvMonTel()); if(!t) return;
-    const I=srvL("ins",{}); if(!force&&I.t===t&&I.ok&&I.m===2&&SRVID&&I.u===SRVID.u&&Date.now()-(I.v||0)<7*864e5) return; if(!force&&I.essai&&Date.now()-I.essai<36e5) return;
-    srvS("ins",Object.assign({},I,{essai:Date.now()})); const id=await srvIdent(); const ex=await annTelLire(t);
-    const rep=!!(ex&&ex.u!==id.u);
-    if(rep||!ex||ex.old||ex.x!==id.x||ex.y!==id.y){ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+annTelCle(t);
-      await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y}}}}]})}); }
-    srvS("ins",{t,u:id.u,ok:1,m:2,v:Date.now()}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); if(/PERMISSION|403/i.test(I.err)) I.pris=1; srvS("ins",I); } }
+    const I=srvL("ins",{}); if(!force&&I.t===t&&I.ok&&I.m===3&&SRVID&&I.u===SRVID.u&&Date.now()-(I.v||0)<7*864e5) return; if(!force&&I.essai&&Date.now()-I.essai<36e5) return;
+    srvS("ins",Object.assign({},I,{essai:Date.now()})); const id=await srvIdent();
+    const ecrire=async cle=>{ const name="projects/"+SRV.proj+"/databases/(default)/documents/annuaire/"+cle;
+      await srvF(srvDB()+":commit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id.it},body:JSON.stringify({writes:[{update:{name,fields:{u:{stringValue:id.u},x:{stringValue:id.x},y:{stringValue:id.y}}},currentDocument:{exists:false}}]})}); }; /* exists:false = le serveur refuse d’écrire par-dessus une fiche existante */
+    /* Y3K17 : RIEN n’est réécrit ni effacé sur le serveur. L’ancienne fiche « t_numéro » reste telle quelle (jamais réécrite).
+       Si elle appartient à un autre téléphone : « pris », comme avant (le chef confirme le changement de téléphone). */
+    const exT=await annTelLireCle(annTelCle(t),t);
+    if(exT&&exT.u!==id.u) throw new Error("PERMISSION : numéro inscrit sur un autre téléphone");
+    const cH=await annTelCleH(t), exH=await annTelLireCle(cH,t); let hr=0;
+    if(exH&&exH.u!==id.u) throw new Error("PERMISSION : numéro inscrit sur un autre téléphone");
+    if(!exH&&!exT){ try{ await ecrire(cH); }catch(e){ const m=String(e&&e.message||e); /* nouvelle fiche seulement (jamais par-dessus une fiche existante) */
+        if(/PERMISSION|403/i.test(m)){ hr=1; await ecrire(annTelCle(t)); } /* le serveur n’accepte pas encore les fiches masquées : nouvelle fiche comme avant */
+        else throw e; } }
+    else if(!exH&&exT){ try{ await ecrire(cH); }catch(e){ hr=1; } } /* déjà inscrit à l’ancienne : on ajoute seulement la fiche masquée (nouvelle) */
+    srvS("ins",{t,u:id.u,ok:1,m:3,v:Date.now(),hr}); }catch(e){ const I=srvL("ins",{}); I.err=String(e&&e.message||e).slice(0,120); if(/PERMISSION|403/i.test(I.err)) I.pris=1; srvS("ins",I); } }
 /* envoi vers un numéro pas encore dans le carnet : on cherche le destinataire sur le serveur */
 function srvRechercher(url){ const w=srvWa(url); if(!w||!w.n||!/#[a-z]+=/.test(w.t)||/#(acces|dpacc|abo|act|ind|aide|dlq|dlj|maj|psk)=/.test(w.t)) return false; /* premier contact (accès, codes) : WhatsApp direct */
   const it={id:uid()+uid(),mid:srvMid(w.t),n:w.n,txt:w.t,url,etat:"rech",t:Date.now(),d:dateFR()+" "+new Date().toTimeString().slice(0,5)};
@@ -12689,7 +12716,36 @@ function srvDiffuser(txt,titre,L){ L=(L||(E.comptes||[]).filter(c=>!c.off&&c.tel
   if(!ok.length&&!non.length) srvP(b,"Aucun collègue enregistré avec un numéro.");
   srvBtn(b,"📲 WhatsApp (groupe) – secours",()=>{ srvWaDirect("https://wa.me/?text="+encodeURIComponent(txt)); },non.length?"gold":"alt");
   srvBtn(b,"✓ OK",()=>v.remove(),ok.length&&!non.length?"gold":"alt"); return {ok,non}; }
-function srvWaDirect(url){ if(ENVC){ ecWaBloque(); return; } try{ (SRV.wo||window.open).call(window,url,"_blank"); }catch(e){} }
+function srvWaDirect(url){ if(ENVC){ ecWaBloque(); return; } try{ if(mcxPeut(url)) return; }catch(e){} try{ (SRV.wo||window.open).call(window,url,"_blank"); }catch(e){} }
+/* ===== Y3K17 : un lien trop long pour WhatsApp (il arrive abîmé, avec des parties noires) part en petits morceaux numérotés.
+   Le destinataire touche chaque morceau (dans n’importe quel ordre) ; KOASKOL garde les morceaux et ouvre l’envoi quand tout est là. ===== */
+const MCX_MAX=900, MCX_TAILLE=700; /* Y3K17b : morceaux plus courts (environ 800 signes chacun) */
+function mcxDecouper(url){ const m=String(url||"").match(/^https:\/\/wa\.me\/(\d*)\?text=([\s\S]*)$/); if(!m) return null; let t; try{ t=decodeURIComponent(m[2]); }catch(e){ return null; } if(t.length<=MCX_MAX) return null;
+  const l=t.match(/#([a-z]+)=(\S+)/); if(!l) return null; const H="#"+l[1]+"="+l[2]; const n=Math.ceil(H.length/MCX_TAILLE); if(n<2) return null;
+  let titre=""; try{ titre=srvLab(t); }catch(e){} titre=String(titre||t.split("\n")[0]||"").replace(/https?:\/\/\S+/g,"").trim().slice(0,70)||"Envoi";
+  const id=uid(), hc=hcode(H), L=[];
+  for(let i=0;i<n;i++){ const p=H.slice(i*MCX_TAILLE,(i+1)*MCX_TAILLE); const lien=baseURL()+"#mcx="+id+"."+(i+1)+"."+n+"."+hc+"."+encodeURIComponent(p);
+    L.push("https://wa.me/"+m[1]+"?text="+encodeURIComponent("📦 KOASKOL – "+titre+"\nMorceau "+(i+1)+" sur "+n+" : touchez ce lien.\n"+lien)); }
+  return {n:m[1],titre,L}; }
+function mcxPeut(url){ if(ENVC) return false; const D=mcxDecouper(url); if(!D) return false; mcxEcran(D); return true; }
+function mcxEcran(D){ document.querySelectorAll(".srvVoile").forEach(x=>x.remove()); const N=D.L.length; const {v,b}=srvVoile("📲 WhatsApp en "+N+" morceaux");
+  srvP(b,"Ce message est trop long pour un seul lien WhatsApp : il arriverait abîmé. KOASKOL l’a coupé en "+N+" petits morceaux.","font-weight:700");
+  srvP(b,"Envoyez-les tous à la même personne"+(D.n?" ("+srvNum(D.n)+")":"")+", l’un après l’autre. Elle touche chaque morceau dans WhatsApp, dans n’importe quel ordre : KOASKOL recolle tout seul quand tout est arrivé.","font-size:.9rem");
+  D.L.forEach((u,i)=>{ const bt=srvBtn(b,"📲 Envoyer le morceau "+(i+1)+" sur "+N,()=>{ try{ (SRV.wo||window.open).call(window,u,"_blank"); }catch(e){} bt.textContent="✓ Morceau "+(i+1)+" sur "+N+" envoyé (toucher pour renvoyer)"; bt.className="btn alt"; const s=bt.nextElementSibling; if(s&&s.tagName==="BUTTON"&&/Envoyer le morceau/.test(s.textContent)) s.className="btn gold"; },i===0?"gold":"alt"); });
+  srvBtn(b,"Fermer",()=>v.remove()); }
+async function mcxRecu(p0){ try{ const a=String(p0||"").split("."); if(a.length<5) throw 0; const id=a[0], i=+a[1], n=+a[2], hc=a[3]; let p=a.slice(4).join("."); try{ p=decodeURIComponent(p); }catch(e){}
+    if(!/^[a-z0-9]{1,12}$/.test(id)||!/^[a-z0-9]{1,16}$/.test(hc)||!(n>=2&&n<=400)||!(i>=1&&i<=n)) throw 0;
+    const base="mcx:"+id+"."+hc+":", lire=async j=>{ let x=null; try{ x=await idbGet(base+j); }catch(e){} if(x==null){ try{ x=localStorage.getItem("moy-"+base+j); }catch(e){} } return x; };
+    let ok=false; try{ ok=await idbSet(base+i,p); }catch(e){} if(!ok){ try{ localStorage.setItem("moy-"+base+i,p); }catch(e){} }
+    const P=[], manque=[]; for(let j=1;j<=n;j++){ const x=j===i?p:await lire(j); if(x==null) manque.push(j); P.push(x); }
+    if(manque.length){ srvToast("📦 Morceau "+i+" sur "+n+" reçu. Il manque encore : "+manque.slice(0,12).join(", ")+(manque.length>12?"…":"")+". Touchez les autres morceaux dans WhatsApp."); return; }
+    const H=P.join(""); if(String(hcode(H))!==hc||!/^#[a-z]+=/.test(H)){ alert("❌ Les morceaux reçus ne vont pas ensemble (un morceau est abîmé). Demandez à la personne de renvoyer les morceaux."); return; }
+    let fait=null; try{ fait=await idbGet(base+"fait"); }catch(e){}
+    if(fait&&!confirm("Cet envoi a déjà été recollé et ouvert le "+fait+".\n\nL’ouvrir encore une fois ?")) return;
+    try{ await idbSet(base+"fait",dateFR()+" "+new Date().toTimeString().slice(0,5)); }catch(e){}
+    srvToast("✓ Les "+n+" morceaux sont arrivés : KOASKOL ouvre l’envoi.");
+    setTimeout(()=>{ if(location.hash===H) lireLien(); else location.hash=H; },500); }
+  catch(e){ alert("❌ Ce morceau est abîmé ou incomplet : demandez à la personne de le renvoyer."); } }
 function ecWaBloque(){ alert(ecPart()?"🧪 EC : ce message part par Internet vers votre téléphone de test (pas de WhatsApp dans EC).":"🧪 EC : envoi simulé. Dans EC, rien ne part sur WhatsApp ni chez de vraies personnes.\n\nPour voir le message arriver sur un autre téléphone : « 📱 Jumeler »."); }
 function srvFenetre(it){ document.querySelectorAll(".srvVoile").forEach(x=>x.remove()); const {v,b}=srvVoile("📨 Envoi par Internet");
   srvP(b,"Destinataire : "+srvNum(it.n),"font-weight:700"); srvP(b,"🔒 Le contenu est chiffré : seul le destinataire peut l’ouvrir.","font-size:.85rem;color:#2E7D32");
@@ -12699,7 +12755,7 @@ function srvFenetre(it){ document.querySelectorAll(".srvVoile").forEach(x=>x.rem
   srvBtn(b,"📮 Voir tous mes envois",()=>{ v.remove(); srvEnvois(); }); }
 function srvEnvois(){ const {v,b}=srvVoile("📮 Mes envois par Internet"); const O=srvOutVis();
   if(O.length){ const a=O.filter(x=>x.etat==="att").length; srvP(b,a?"⏳ "+a+" envoi(s) pas encore parti(s) : ils partent tout seuls dès que le réseau est là.":"✓ Tout est parti.","font-weight:700;color:"+(a?"#8a5a00":"#2E7D32")); }
-  const sv=srvP(b,"","font-size:.9rem"); const majIns=()=>{ const I=srvL("ins",{}); return I.ok?"✓ Ce téléphone est inscrit sous le "+srvNum(I.t)+" : vos collègues vous écrivent par Internet.":I.pris?(bxaOk()?"✓ Nouveau téléphone reconnu par l’administration : vos collègues vous écrivent ici par Internet.":"⏳ Le "+srvNum(I.t)+" était inscrit sur un autre téléphone (ancien téléphone ?). KOASKOL prévient tout seul l’administration : dès qu’elle a confirmé, vos messages arrivent ici. Rien à faire."):"⏳ Pas encore inscrit : ouvrez l’application avec Internet et entrez avec votre code."+(I.err?" (erreur : "+I.err+")":""); };
+  const sv=srvP(b,"","font-size:.9rem"); const majIns=()=>{ const I=srvL("ins",{}); return I.ok?"✓ Ce téléphone est inscrit sous le "+srvNum(I.t)+" : vos collègues vous écrivent par Internet."+(I.hr?" ⚠️ Le serveur n’accepte pas encore le numéro caché : il reste visible dans Firebase (règle à ajouter par le concepteur).":(I.m===3?" 🔒 Numéro caché sur le serveur.":"")):I.pris?(bxaOk()?"✓ Nouveau téléphone reconnu par l’administration : vos collègues vous écrivent ici par Internet.":"⏳ Le "+srvNum(I.t)+" était inscrit sur un autre téléphone (ancien téléphone ?). KOASKOL prévient tout seul l’administration : dès qu’elle a confirmé, vos messages arrivent ici. Rien à faire."):"⏳ Pas encore inscrit : ouvrez l’application avec Internet et entrez avec votre code."+(I.err?" (erreur : "+I.err+")":""); };
   if(srvActif()){ if(!navigator.onLine) sv.textContent="📵 Pas de réseau maintenant. "+majIns(); else { sv.textContent="🔎 Test du serveur…"; (async()=>{ try{ await srvIdent(); await annTelInscrire(true); sv.textContent="✓ Serveur joignable. "+majIns(); sv.style.color="#2E7D32"; }catch(e){ sv.textContent="❌ Serveur injoignable : "+String(e&&e.message||e).slice(0,120)+". "+majIns(); sv.style.color="#b42318"; } })(); } }
   if(!srvActif()) srvP(b,"Les envois par Internet sont désactivés sur ce téléphone : tout passe par WhatsApp.","color:#8a5a00");
   else if(!SRVID||!SRVID.u) srvP(b,"Ce téléphone n’est pas encore relié au serveur : il le sera à la prochaine connexion Internet, avec votre compte ouvert.","color:#8a5a00");
@@ -12707,7 +12763,7 @@ function srvEnvois(){ const {v,b}=srvVoile("📮 Mes envois par Internet"); cons
   O.slice(0,60).forEach(it=>{ const c=document.createElement("div"); c.style.cssText="border:1px solid #e3e7ef;border-radius:12px;padding:10px;margin:8px 0"; b.appendChild(c);
     srvP(c,(srvLab(it.txt)||(String(it.txt||"").split("\n")[0]||"Envoi").slice(0,80)),"font-weight:700"); srvP(c,"À "+srvNum(it.n)+" · "+(it.d||""),"font-size:.82rem;color:#555");
     const rt=srvRetard(it)&&!srvSauv(it); srvP(c,rt?(it.etat==="dep"?"❌ Arrivé sur le serveur, mais pas ouvert par le destinataire en 24 h : envoyez par WhatsApp.":"❌ Pas parti en 24 h : envoyez par WhatsApp."):["att","rech","nr"].includes(it.etat)?"⏳ En cours d’envoi par Internet : l’application réessaie toute seule jusqu’à "+srvJusqua(it)+".":SRVET[it.etat]+(it.recu?" ("+it.recu+")":""),"font-size:.88rem;font-weight:700;color:"+(it.etat==="recu"?"#2E7D32":rt?"#b42318":it.etat==="dep"?"#16305c":"#8a5a00"));
-    if(rt&&!it.noWa){ const u=it.url||(it.n?"https://wa.me/"+it.n+"?text="+encodeURIComponent((srvLab(it.txt)||"KOASKOL")+"\nTouchez ce lien :\n"+baseURL()+((String(it.txt||"").match(/#[a-z]+=\S+/)||[""])[0])):""); if(u) srvBtn(c,"📲 Envoyer par WhatsApp",()=>srvWaDirect(u)); } });
+    if((rt||(["att","rech","nr","dep"].includes(it.etat)&&!srvSauv(it)))&&!it.noWa){ const u=it.url||(it.n?"https://wa.me/"+it.n+"?text="+encodeURIComponent((srvLab(it.txt)||"KOASKOL")+"\nTouchez ce lien :\n"+baseURL()+((String(it.txt||"").match(/#[a-z]+=\S+/)||[""])[0])):""); if(u) srvBtn(c,rt?"📲 Envoyer par WhatsApp":"📲 Ça ne passe pas ? Envoyer par WhatsApp",()=>srvWaDirect(u)); } });
   srvBtn(b,srvActif()?"⛔ Désactiver les envois par Internet sur ce téléphone":"✅ Réactiver les envois par Internet",()=>{ try{ if(srvActif()) localStorage.setItem("moy-srv-off","1"); else localStorage.removeItem("moy-srv-off"); }catch(e){} v.remove(); srvEnvois(); });
   srvBtn(b,"Fermer",()=>v.remove(),"gold"); }
 function srvBoite(){ const {v,b}=srvVoile("📩 Kibaya – courrier reçu"); const I=srvL("in",[]);
@@ -12720,21 +12776,21 @@ function srvOuvrir(id){ const I=srvL("in",[]); const it=I.find(x=>x.id===id); if
   const l=srvLien(it.txt);
   if(l){ if(srvVus(it.mid)==="wa"){ const {v,b}=srvVoile("Déjà reçu"); srvP(b,"Cet envoi a déjà été reçu par WhatsApp et enregistré : rien à refaire."); srvBtn(b,"OK",()=>v.remove(),"gold"); return; }
     SRV.ec=it.mid; const h="#"+l.k+"="+l.p; if(location.hash===h) lireLien(); else location.hash=h; return; }
-  const {v,b}=srvVoile("💬 Message reçu"); srvP(b,"De "+(it.nom||"un collègue"),"font-weight:700"); const p=srvP(b,it.txt,"white-space:pre-wrap"); p.style.userSelect="text"; srvBtn(b,"OK",()=>v.remove(),"gold"); }
+  kibCourrierVue(it); }
 function srvMajUI(){ try{ const n=srvL("in",[]).filter(x=>x.etat==="nv").length; let b=document.getElementById("srvBan");
-    if(!n){ if(b) b.remove(); } else { if(!b){ b=document.createElement("button"); b.id="srvBan"; b.style.cssText="position:fixed;left:12px;right:12px;bottom:14px;z-index:9990;background:#13294b;color:#fff;border:2px solid #c9971f;border-radius:14px;padding:12px;font-weight:700;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.3)"; b.onclick=srvBoite; document.body.appendChild(b); }
+    if(!n){ if(b) b.remove(); } else { if(!b){ b=document.createElement("button"); b.id="srvBan"; b.style.cssText="position:fixed;left:12px;right:12px;bottom:14px;z-index:9990;background:#13294b;color:#fff;border:2px solid #c9971f;border-radius:14px;padding:12px;font-weight:700;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.3)"; b.onclick=()=>{ try{ if(kibCtx()) return kibEntrer(); }catch(e){} srvBoite(); }; document.body.appendChild(b); }
       const it0=srvL("in",[]).find(x=>x.etat==="nv")||{}, qui=String(it0.nom||(it0.de&&it0.de.t?srvNum(it0.de.t):"Un collègue")).split(" – ")[0]+(srvExpOk(it0)?"":" (non vérifié)"), obj=srvLab(it0.txt)||String(it0.txt||"Message").split("\n")[0].slice(0,60);
       b.textContent="📩 Kibaya – "+qui+" vous a envoyé : "+obj+(n>1?" (+"+(n-1)+" autre"+(n>2?"s":"")+")":"")+" – Ouvrir"; b.style.textAlign="left"; }
-    document.querySelectorAll("[data-srv-wa]").forEach(x=>{ const i=srvL("out",[]).find(y=>y.id===x.dataset.srvWa); x.hidden=!!(i&&!srvRetard(i)); });
+    document.querySelectorAll("[data-srv-wa]").forEach(x=>{ const i=srvL("out",[]).find(y=>y.id===x.dataset.srvWa); x.hidden=!!(i&&!srvRetard(i)&&!(i.etat==="nr"||i.err||Date.now()-(i.t||0)>3e5)); });
     try{ facBande(); }catch(e){}
     const st=document.getElementById("srvEtat"); if(st){ const it=srvL("out",[]).find(x=>x.id===st.dataset.id); if(it) st.textContent=SRVET[it.etat]+(it.via==="ns"&&it.etat!=="att"?" · par la route de secours KOASAFANDE":"")+(it.err&&it.etat==="att"?" (réseau : "+it.err+")":""); st.style.color=it&&it.etat==="recu"?"#2E7D32":it&&it.etat==="dep"?"#16305c":it&&it.etat==="nr"?"#b42318":"#8a5a00"; } }catch(e){} }
 function srvTour(){ if(document.visibilityState==="hidden") return; try{ rgCharger(); }catch(e){} let ok=false; try{ ok=!!(CPT||dpCpt()); }catch(e){} if(!ok||!srvActif()) return; srvVider(); srvRelever(); try{ annTelInscrire(); }catch(e){} try{ pmVeille(); }catch(e){} try{ sgTour(); }catch(e){} try{ lxvAnnDirections(); lxvFdfEnvoyer(); pasBanniere(); }catch(e){} try{ srvChercherTout(); }catch(e){} try{ svArmer().then(()=>{ try{ sauvAuto(); }catch(e){} try{ svPhotos(); }catch(e){} try{ nbxTour(); }catch(e){} try{ svqTour(); }catch(e){} }); }catch(e){} try{ annPousser(); }catch(e){} try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)) chefsConnus().forEach(x=>srvBonjour(x.d)); }catch(e){} try{ lxvCopie(); }catch(e){}
   try{ if(CPT&&!CPT.concepteur&&!(CPT.roles&&CPT.roles.admin)&&SRVID&&SRVID.u){ const B=srvL("book",{}); E.comptes.filter(c=>!c.off&&c.id!==CPT.id&&c.roles&&(c.roles.admin||c.roles.vs)).forEach(c=>{ const t=telWa(c.tel), d=t&&B[t]; if(d) srvBonjour({u:d.u,x:d.x,y:d.y}); }); } }catch(e){}
   try{ if(!SRV.ann&&SRVID&&SRVID.u){ if(NIV==="dp"&&dpCpt()&&dpRole()==="drh"&&D.meta.prov){ SRV.ann=1; annEcrire(provCle(D.meta.prov),dpNom(),dpCpt().tel); } else if(CPT&&CPT.concepteur){ SRV.ann=1; annEcrire("concepteur","Concepteur",CONC_TEL); } } }catch(e){}
   try{ if(E.decl&&!E.decl.envoye) declEnvoyer(); if(NIV!=="dp"||true){ const X=D.meta&&D.meta.decl; if(X&&!X.envoye) dirDeclEnvoyer(); } }catch(e){} }
-(function(){ const wo=window.open; SRV.wo=wo; window.open=function(u){ try{ if(typeof u==="string"&&srvIntercepter(u)) return null; }catch(e){} if(ENVC&&typeof u==="string"&&/wa\.me\//.test(u)){ ecWaBloque(); return null; } try{ if(typeof u==="string"&&srvActif()&&!ENVC&&srvRechercher(u)) return null; }catch(e){} return wo.apply(window,arguments); };
+(function(){ const wo=window.open; SRV.wo=wo; window.open=function(u){ try{ if(typeof u==="string"&&srvIntercepter(u)) return null; }catch(e){} if(ENVC&&typeof u==="string"&&/wa\.me\//.test(u)){ ecWaBloque(); return null; } try{ if(typeof u==="string"&&srvActif()&&!ENVC&&srvRechercher(u)) return null; }catch(e){} try{ if(typeof u==="string"&&!ENVC&&mcxPeut(u)) return null; }catch(e){} return wo.apply(window,arguments); };
   document.addEventListener("click",e=>{ const a=e.target&&e.target.closest&&e.target.closest("a[href]"); if(!a||e.defaultPrevented) return; const h=a.getAttribute("href")||""; if(!/^https:\/\/wa\.me\/\d/.test(h)) return;
-    try{ if(srvIntercepter(h)||(srvActif()&&!ENVC&&srvRechercher(h))) e.preventDefault(); else if(ENVC){ e.preventDefault(); ecWaBloque(); } }catch(x){} });
+    try{ if(srvIntercepter(h)||(srvActif()&&!ENVC&&srvRechercher(h))) e.preventDefault(); else if(ENVC){ e.preventDefault(); ecWaBloque(); } else if(mcxPeut(h)) e.preventDefault(); }catch(x){} });
   window.addEventListener("online",()=>setTimeout(srvTour,1500)); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") setTimeout(srvTour,800); });
   setTimeout(srvTour,2500); setInterval(srvTour,45000); setInterval(srvBigMenage,300000); setTimeout(srvMajUI,500); })();
 
@@ -13338,7 +13394,7 @@ function kibNonLus(){ let n=pasEstConc()?pasL().filter(x=>x.etat==="nv").length:
 function kibBouton(){ if($("kibBtn")) return; const b=document.createElement("button"); b.id="kibBtn"; b.setAttribute("aria-label","Kibaya – les informations");
   b.style.cssText="position:fixed;left:14px;bottom:14px;z-index:45;height:52px;padding:0 16px 0 12px;border-radius:26px;border:3px solid #c9971f;background:#13294b;color:#f4d27a;font-weight:800;font-size:1rem;box-shadow:0 3px 10px rgba(0,0,0,.35);display:none;align-items:center;gap:6px";
   b.innerHTML="<span style='font-size:1.25rem'>📢</span><span>Kibaya</span><span id='kibN' style='display:none;background:#C2410C;color:#fff;border-radius:11px;min-width:22px;height:22px;padding:0 6px;font-size:.85rem;line-height:22px;text-align:center'></span>";
-  b.onclick=()=>kibVue(); document.body.appendChild(b); kibBadge(); setInterval(kibBadge,700); }
+  b.onclick=()=>kibEntrer(); document.body.appendChild(b); kibBadge(); setInterval(kibBadge,700); }
 function kibBadge(){ const b=$("kibBtn"); if(!b) return; let vis=false; try{ vis=$("errBox").hidden&&(kibDirActif()||(!!CPT&&$("dpx").hidden)); }catch(e){ vis=!!CPT; } b.style.display=vis?"flex":"none"; const n=vis?kibNonLus():0, s=$("kibN"); if(s){ s.style.display=n?"inline-block":"none"; s.textContent=n>99?"99+":String(n); } }
 /* ---------- transport ---------- */
 function kibPousser(tel,o,cb){ let big=""; const o2=Object.assign({},o); if(o2.pdf&&o2.pdf.b){ big=srvBigLire("kib-"+o2.id)?"kib-"+o2.id:srvBigMettre("kib-"+o2.id,o2.pdf); if(!big) return false; o2.pdf={n:o2.pdf.n,big:1}; }
@@ -13387,50 +13443,117 @@ function kibRelayer(o){ try{ if(!o.port||!srvActif()) return; const N=kibNoeud(o
   const dest=L.map(p=>({id:p.id,nom:p.nom,tel:p.tel,net:false})); L.forEach((p,i)=>kibPousser(p.tel,Object.assign({},o,{to:p.tel,via,bx:undefined}),ok=>{ if(ok){ const K2=kibL(), e=K2.env.find(x=>x.id===o.id&&x.fw); const d=e&&e.dest.find(x=>x.tel===p.tel); if(d){ d.net=true; kibS(K2); } } }));
   K.env.unshift({id:o.id,fw:1,t:o.t,txt:o.txt,d:kibNow(),grp:"Transmis "+who+" ("+L.length+")",pdf:o.pdf?{n:o.pdf.n}:null,dest,base:Object.assign({},o,{via,pdf:null}),de:o.de}); kibS(K); }catch(e){} }
 /* ---------- réception ---------- */
-function kibRecu(o){ try{ if(!o||!o.id) return "";
-  if(o.app==="kib"){ const K=kibL(); const ex=K.recus.find(m=>m.id===o.id&&m.to===(o.to||"")); if(ex){ if(o.relance&&!ex.ok){ ex.rel=kibNow(); K.recus.splice(K.recus.indexOf(ex),1); K.recus.unshift(ex); kibS(K); return "🔔 Kibaya : rappel – « "+(ex.t||"information")+" » attend votre « Bien reçu »."; } if(o.pdf&&o.pdf.b&&ex.pdf&&!ex.pdf.b){ ex.pdf=o.pdf; kibS(K); } return ""; }
-    if(o.pdf&&o.pdf.b) setTimeout(()=>kibPdfLib().catch(()=>{}),500); K.recus.unshift({id:o.id,de:o.de||{},via:o.via||null,t:o.t||"",txt:o.txt||"",pdf:o.pdf||null,d:o.d||dateFR(),to:o.to||"",grp:o.grp||"",port:o.port||"",arr:kibNow()}); kibS(K); kibRelayer(o);
+function kibRecu(o,muet){ try{ if(!o||!o.id) return "";
+  if(o.app==="kib"){ const K=kibL(); const ex=K.recus.find(m=>m.id===o.id&&m.to===(o.to||"")); if(ex){ if(o.relance&&!ex.ok){ ex.rel=kibNow(); K.recus.splice(K.recus.indexOf(ex),1); K.recus.unshift(ex); kibS(K); if(!muet) kibSignal({k:"kib",key:ex.id+"|"+ex.to,rel:1}); return "🔔 Kibaya : rappel – « "+(ex.t||"information")+" » attend votre « Bien reçu »."; } if(o.pdf&&o.pdf.b&&ex.pdf&&!ex.pdf.b){ ex.pdf=o.pdf; kibS(K); } return ""; }
+    if(o.pdf&&o.pdf.b) setTimeout(()=>kibPdfLib().catch(()=>{}),500); K.recus.unshift({id:o.id,de:o.de||{},via:o.via||null,t:o.t||"",txt:o.txt||"",pdf:o.pdf||null,d:o.d||dateFR(),to:o.to||"",grp:o.grp||"",port:o.port||"",arr:kibNow()}); kibS(K); kibRelayer(o); if(!muet) kibSignal({k:"kib",key:o.id+"|"+(o.to||"")});
     return "📢 Kibaya – nouvelle information"+(o.de&&o.de.fn?" ("+o.de.fn+")":"")+(o.t?" : « "+o.t+" »":"")+"."; }
   if(o.app==="kia"){ const K=kibL(); let ch=false; K.env.filter(x=>x.id===o.id).forEach(m=>{ let d=(m.dest||[]).find(x=>x.tel===o.tel); if(!d){ if(m.fw) return; d={id:"r"+o.tel,nom:o.nom||o.tel,tel:o.tel,net:true,relai:1,et:o.et||""}; m.dest.push(d); }
       if(!d.lu) d.lu=o.d||dateFR(); if(o.st==="ok") d.ok=o.d||dateFR(); if(o.st==="pdf") d.pdf=o.d||dateFR(); d.net=true; ch=true; }); if(ch) kibS(K); return ""; }
  }catch(e){} return ""; }
 /* ---------- l’écran ---------- */
+/* Y3K16 : Kibaya façon WhatsApp – un seul clic ouvre le message ; liste « qui a écrit, quand » ; vibration + petit son à l’arrivée (appli ouverte) */
+function kibHeure(s){ const m=String(s||"").match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/); if(!m) return 0; return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0)).getTime(); }
+function kibQuand(s){ const t=kibHeure(s); if(!t) return String(s||""); const d=new Date(t), n=new Date(); const hm=String(s).match(/\s(\d{1,2}:\d{2})/); if(d.toDateString()===n.toDateString()) return hm?hm[1]:"Aujourd’hui"; const h=new Date(n); h.setDate(n.getDate()-1); if(d.toDateString()===h.toDateString()) return "Hier"; return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"); }
+function kibInit(nom){ const p=String(nom||"").replace(/[^A-Za-zÀ-ÿ0-9 ]/g," ").trim().split(/\s+/).filter(Boolean); if(!p.length) return "📢"; return ((p[0][0]||"")+(p.length>1?p[p.length-1][0]:"")).toUpperCase(); }
+function kibAvatar(nom,px){ const a=cvEl("div"); a.textContent=kibInit(nom); a.setAttribute("aria-hidden","true"); a.style.cssText="flex:0 0 auto;width:"+px+"px;height:"+px+"px;border-radius:50%;background:#13294b;color:#f4d27a;border:2px solid #c9971f;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:"+Math.round(px*0.36)+"px;letter-spacing:.5px"; return a; }
+/* tous les messages de Kibaya (informations + courrier reçu), du plus récent au plus ancien */
+function kibItems(){ const out=[]; let K={recus:[]}; try{ K=kibL(); }catch(e){}
+  K.recus.filter(kibPourMoi).forEach(m=>{ const de=m.de||{}; out.push({k:"kib",key:m.id+"|"+m.to,m,qui:de.nom||de.fn||"Information",sous:[de.fn&&de.nom?de.fn:"",de.et].filter(Boolean).join(" · "),titre:m.t||"Information",apercu:String(m.txt||"").replace(/\s+/g," ").trim(),quand:m.rel&&!m.ok?m.rel:(m.arr||m.d),nv:!m.lu,ok:!!m.ok,lu:!!m.lu,pdf:!!m.pdf,rel:!!(m.rel&&!m.ok),via:m.via}); });
+  try{ srvL("in",[]).slice(0,30).forEach(it=>{ out.push({k:"in",id:it.id,it,qui:it.nom||(it.de&&it.de.t?srvNum(it.de.t):"Un collègue"),sous:"",titre:"",apercu:(srvLab(it.txt)||String(it.txt||"").replace(/\s+/g," ").trim()||"Message").slice(0,140),quand:it.recu,nv:it.etat==="nv",ok:it.etat!=="nv",verif:srvExpOk(it)}); }); }catch(e){}
+  out.forEach((x,i)=>x.i=i); out.sort((a,b)=>(kibHeure(b.quand)-kibHeure(a.quand))||(a.i-b.i)); return out; }
+function kibOuvrirItem(x){ if(!x) return kibVue(); if(x.k==="in"){ try{ if(KV.ov&&document.body.contains(KV.ov)) KV.ov.remove(); }catch(e){} srvOuvrir(x.id); return; } kibVue({voir:x.key}); }
+/* une ligne de la liste, comme WhatsApp */
+function kibLigne(z,x){ const b=cvEl("button"); b.type="button"; b.style.cssText="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 6px;margin:0;border:0;border-bottom:1px solid var(--line,#e3ddcc);background:transparent;color:var(--ink,#13294b);font:inherit;cursor:pointer;min-height:68px";
+  b.appendChild(kibAvatar(x.qui,48)); const c=cvEl("div"); c.style.cssText="flex:1;min-width:0"; b.appendChild(c);
+  const l1=cvEl("div"); l1.style.cssText="display:flex;justify-content:space-between;align-items:baseline;gap:8px";
+  const n=cvEl("div"); n.style.cssText="font-weight:800;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; n.textContent=(x.k==="in"&&!x.verif?"⚠️ ":"")+x.qui; l1.appendChild(n);
+  const h=cvEl("div"); h.style.cssText="flex:0 0 auto;font-size:.78rem;font-weight:"+(x.nv?"800":"500")+";color:"+(x.nv?"var(--gold,#b8892b)":"var(--muted,#5b6478)"); h.textContent=kibQuand(x.quand); l1.appendChild(h); c.appendChild(l1);
+  const l2=cvEl("div"); l2.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px";
+  const p=cvEl("div"); p.style.cssText="font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:"+(x.nv?"var(--ink,#13294b)":"var(--muted,#5b6478)")+";font-weight:"+(x.nv?"700":"400");
+  p.textContent=(x.k==="kib"?"📢 "+x.titre+(x.apercu?" – "+x.apercu:""):"💬 "+x.apercu)+(x.pdf?" · 📎":""); l2.appendChild(p);
+  const e=cvEl("div"); e.style.cssText="flex:0 0 auto;font-size:.8rem";
+  if(x.nv){ e.textContent="1"; e.style.cssText+=";background:#c9971f;color:#fff;border-radius:11px;min-width:22px;height:22px;line-height:22px;text-align:center;font-weight:800;padding:0 6px"; }
+  else if(x.k==="kib"&&!x.ok){ e.textContent=x.rel?"🔔":"Bien reçu ?"; e.style.cssText+=";color:#C2410C;font-weight:700"; }
+  else if(x.k==="kib"&&x.ok) e.textContent="✅";
+  l2.appendChild(e); c.appendChild(l2);
+  if(x.sous||x.via){ const s=cvEl("div"); s.style.cssText="font-size:.76rem;color:var(--muted,#5b6478);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px"; s.textContent=[x.sous,x.via?"transmis par "+(x.via.fn||x.via.nom||""):""].filter(Boolean).join(" · "); c.appendChild(s); }
+  b.onclick=()=>kibOuvrirItem(x); z.appendChild(b); return b; }
+function kibListe(z){ const L=kibItems(); const nv=L.filter(x=>x.nv).length;
+  if(!L.length){ cvP(z,"Aucun message pour le moment."+(navigator.onLine?"":" (Pas de réseau : les nouveaux arriveront dès qu’il revient.)"),"color:inherit"); return; }
+  if(nv){ const t=cvEl("div"); t.style.cssText="font-size:.85rem;font-weight:700;color:var(--gold,#b8892b);margin:2px 0 4px"; t.textContent=nv+" nouveau"+(nv>1?"x":"")+" message"+(nv>1?"s":""); z.appendChild(t); }
+  const w=cvEl("div"); w.style.cssText="border-top:1px solid var(--line,#e3ddcc)"; z.appendChild(w); L.forEach(x=>kibLigne(w,x)); }
+/* Y3K16 : un seul clic : s’il n’y a qu’un seul message non lu, il s’ouvre directement */
+function kibEntrer(){ const x=kibCtx(); if(!x) return kibVue(); let U=[]; try{ U=kibItems().filter(y=>y.nv); }catch(e){} if(U.length===1) return kibOuvrirItem(U[0]); KV.onglet="recus"; kibVue(); }
 let KV={onglet:"recus",voir:null,envVoir:null};
-function kibVue(){ const x=kibCtx(); if(!x){ alert("Entrez d’abord dans votre espace (votre code), puis touchez 📢 Kibaya."); return; }
-  const {ov,z}=cscoOv("📢 Kibaya – les informations"); ov.style.setProperty("--esp","#13294b"); KV.voir=null; KV.envVoir=null; if(!x.envoi) KV.onglet="recus";
-  try{ if(pasEstConc()&&pasL().length){ const n=pasNv(), b=cvEl("button",{className:"btn "+(n?"gold":"alt"),textContent:"🔁 Passations à régler"+(n?" – "+n:"")}); b.style.cssText="display:block;width:100%;margin:0 0 10px;text-align:left"; b.onclick=()=>{ ov.remove(); pasVue(); }; z.appendChild(b); } }catch(e){}
-  try{ const I=srvL("in",[]), nv=I.filter(it=>it.etat==="nv").length; if(I.length){ const b=cvEl("button",{className:"btn "+(nv?"gold":"alt"),textContent:"📬 Courrier reçu (affectations, demandes, documents)"+(nv?" – "+nv+" nouveau"+(nv>1?"x":""):"")}); b.style.cssText="display:block;width:100%;margin:0 0 10px;text-align:left"; b.onclick=()=>{ ov.remove(); srvBoite(); }; z.appendChild(b); } }catch(e){}
-  const re=()=>{ z.querySelectorAll(".kibz").forEach(e=>e.remove()); const w=cvEl("div",{className:"kibz"}); z.appendChild(w); kibRender(w,re,ov); }; re(); try{ srvRelever(); }catch(e){} }
+function kibVue(opts){ opts=opts||{}; const x=kibCtx(); if(!x){ alert("Entrez d’abord dans votre espace (votre code), puis touchez 📢 Kibaya."); return; }
+  let cle=null; if(opts.voir){ try{ const m=kibL().recus.find(y=>(y.id+"|"+y.to)===opts.voir); if(m&&kibPourMoi(m)) cle=opts.voir; }catch(e){} }
+  try{ if(KV.ov&&document.body.contains(KV.ov)) KV.ov.remove(); }catch(e){}
+  const {ov,z}=cscoOv("📢 Kibaya – les messages"); ov.style.setProperty("--esp","#13294b"); KV.voir=null; KV.envVoir=null; if(!x.envoi||cle) KV.onglet="recus"; if(cle) KV.voir=cle;
+  const bas=cvEl("div",{className:"kibbas"}); bas.style.cssText="margin-top:14px";
+  try{ if(pasEstConc()&&pasL().length){ const n=pasNv(), b=cvEl("button",{className:"btn "+(n?"gold":"alt"),textContent:"🔁 Passations à régler"+(n?" – "+n:"")}); b.style.cssText="display:block;width:100%;margin:0 0 10px;text-align:left"; b.onclick=()=>{ ov.remove(); pasVue(); }; bas.appendChild(b); } }catch(e){}
+  try{ const I=srvL("in",[]), nv=I.filter(it=>it.etat==="nv").length; if(I.length){ const b=cvEl("button",{className:"btn "+(nv?"gold":"alt"),textContent:"📬 Courrier reçu (affectations, demandes, documents)"+(nv?" – "+nv+" nouveau"+(nv>1?"x":""):"")}); b.style.cssText="display:block;width:100%;margin:0 0 10px;text-align:left"; b.onclick=()=>{ ov.remove(); srvBoite(); }; bas.appendChild(b); } }catch(e){}
+  z.appendChild(bas);
+  const re=()=>{ z.querySelectorAll(".kibz").forEach(e=>e.remove()); const w=cvEl("div",{className:"kibz"}); z.insertBefore(w,bas); kibRender(w,re,ov); bas.style.display=KV.voir?"none":""; }; KV.re=re; KV.ov=ov; re(); try{ srvRelever(); }catch(e){} }
 function kibRender(z,re,ov){ const K=kibL(), x=kibCtx(); if(!x) return;
   if(KV.voir) return kibLire(z,re,K);
   const mesEnv=K.env.filter(m=>!m.par||m.par===x.me.id);
   if(x.envoi||mesEnv.length){ const r=cvEl("div"); r.style.cssText="display:flex;gap:6px;margin:4px 0 10px"; [["recus","📥 Reçues"]].concat(x.envoi?[["ecrire","✍️ Informer"]]:[]).concat([["env","📤 Envoyées"]]).forEach(([k,t])=>{ const b=cvEl("button",{className:"btn "+(KV.onglet===k?"gold":"alt"),textContent:t}); b.style.cssText="flex:1;padding:8px 4px"; b.onclick=()=>{ KV.onglet=k; KV.envVoir=null; re(); }; r.appendChild(b); }); z.appendChild(r); } else KV.onglet="recus";
   if(KV.onglet==="ecrire"&&x.envoi) return kibEcrire(z,re,x);
   if(KV.onglet==="env") return kibEnvoyees(z,re,K,mesEnv);
-  cvP(z,"Ici arrivent les <b>informations officielles</b> de vos supérieurs. On n’y répond pas : lisez, puis touchez <b>« ✅ Bien reçu »</b>. Ce qui est demandé se fait dans son espace (Mes demandes, rapports…).","color:inherit");
-  const L=K.recus.filter(kibPourMoi); if(!L.length){ cvP(z,"Aucune information pour le moment."+(navigator.onLine?"":" (Pas de réseau : les nouvelles arriveront dès qu’il revient.)"),"color:inherit"); return; }
-  L.forEach(m=>{ const b=cvEl("button",{className:"tuile"}); b.style.cssText="width:100%;text-align:left;margin:6px 0;border-left:6px solid "+(m.ok?"#2E7D32":m.lu?"#c9971f":"#C2410C");
-    b.innerHTML="<div style='display:flex;justify-content:space-between;gap:8px'><b>"+(m.ok?"":"🟠 ")+kibEsc(m.t||"Information")+"</b><small>"+kibEsc(m.d)+"</small></div><small>"+kibEsc((m.de.fn?m.de.fn+" – ":"")+(m.de.nom||""))+(m.via?" · transmis par "+kibEsc(m.via.fn||m.via.nom):"")+(m.pdf?" · 📎 PDF":"")+" · "+(m.ok?"✅ bien reçu":m.lu?"👁 ouvert":"non lu")+(m.rel&&!m.ok?" · 🔔 rappel":"")+"</small>";
-    b.onclick=()=>{ KV.voir=m.id+"|"+m.to; re(); }; z.appendChild(b); }); }
+  kibListe(z);
+  cvP(z,"<small>📢 Les <b>informations officielles</b> de vos supérieurs : on n’y répond pas ; lisez, puis touchez <b>« ✅ Bien reçu »</b>. Ce qui est demandé se fait dans son espace (Mes demandes, rapports…). 💬 = message d’un collègue.</small>","color:inherit;margin-top:10px"); }
 function kibLire(z,re,K){ const m=K.recus.find(x=>(x.id+"|"+x.to)===KV.voir); if(!m){ KV.voir=null; return re(); } const me=kibMoi()||{};
   if(!m.lu){ m.lu=kibNow(); kibS(K); kibAccuse(m,"lu"); }
-  cvBtn(z,"‹ Toutes les informations",()=>{ KV.voir=null; re(); });
-  const c=cvEl("div",{className:"card"}); c.style.cssText="position:relative;overflow:hidden;padding:14px;margin:8px 0;border-top:5px solid #c9971f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"; c.oncontextmenu=e=>e.preventDefault(); c.oncopy=e=>e.preventDefault();
-  const fil=cvEl("div"); fil.setAttribute("aria-hidden","true"); kibFiligrane(fil,me); c.appendChild(fil);
-  const h=cvEl("div"); h.style.cssText="position:relative;text-shadow:0 0 3px #fff,0 0 2px #fff"; h.innerHTML="<div style='font-size:.85rem;color:#333'>"+kibEsc([m.de.fn,m.de.nom,m.de.et].filter(Boolean).join(" – "))+(m.via?"<br>Transmis par : "+kibEsc([m.via.fn,m.via.nom].filter(Boolean).join(" – ")):"")+"<br>"+kibEsc(m.d)+(m.grp?" · À : "+kibEsc(m.grp):"")+"</div><h3 style='margin:8px 0;color:#13294b'>"+kibEsc(m.t||"Information")+"</h3><div style='white-space:pre-wrap;font-size:1.05rem;line-height:1.55;color:#111;font-weight:500'>"+kibEsc(m.txt)+"</div>"; const pied=cvEl("div"); pied.style.cssText="position:relative;margin-top:12px;padding-top:6px;border-top:1px dashed #c9971f;font-size:.75rem;color:#7a5a10"; pied.textContent="🔒 Lu par "+kibMarque(me).replace(/\u00A0/g," ")+" – toute copie porte ce nom."; c.appendChild(h); c.appendChild(pied); z.appendChild(c);
+  cvBtn(z,"‹ Tous les messages",()=>{ KV.voir=null; re(); });
+  const de=m.de||{};
+  const c=cvEl("div"); c.style.cssText="position:relative;overflow:hidden;margin:10px 0;border-radius:18px;border:2px solid #c9971f;background:#ffffff;box-shadow:0 6px 20px rgba(19,41,75,.18);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"; c.oncontextmenu=e=>e.preventDefault(); c.oncopy=e=>e.preventDefault();
+  const tete=cvEl("div"); tete.style.cssText="position:relative;display:flex;gap:12px;align-items:center;padding:14px 14px 12px;background:linear-gradient(135deg,#13294b,#1f3d70);color:#ffffff;border-bottom:3px solid #c9971f";
+  const av=kibAvatar(de.nom||de.fn,54); av.style.background="#f4d27a"; av.style.color="#13294b"; av.style.borderColor="#ffffff"; tete.appendChild(av);
+  const ti=cvEl("div"); ti.style.cssText="flex:1;min-width:0"; ti.innerHTML="<div style='font-weight:800;font-size:1.08rem;line-height:1.25'>"+kibEsc(de.nom||de.fn||"Information")+"</div>"+((de.fn&&de.nom)||de.et?"<div style='color:#f4d27a;font-size:.86rem;font-weight:600;margin-top:2px'>"+kibEsc([de.nom?de.fn:"",de.et].filter(Boolean).join(" · "))+"</div>":"")+(m.via?"<div style='color:#dfe6f3;font-size:.78rem;margin-top:2px'>🔁 Transmis par : "+kibEsc([m.via.fn,m.via.nom].filter(Boolean).join(" – "))+"</div>":"")+"<div style='color:#dfe6f3;font-size:.78rem;margin-top:3px'>🕒 "+kibEsc(m.d)+(m.grp?" · À : "+kibEsc(m.grp):"")+"</div>"; tete.appendChild(ti); c.appendChild(tete);
+  const corps=cvEl("div"); corps.style.cssText="position:relative;overflow:hidden;padding:16px 16px 10px;background:#fffdf8";
+  const fil=cvEl("div"); fil.setAttribute("aria-hidden","true"); kibFiligrane(fil,me); corps.appendChild(fil);
+  const tx=cvEl("div"); tx.style.cssText="position:relative;text-shadow:0 0 3px #fff,0 0 2px #fff"; tx.innerHTML="<div style='font-size:.78rem;font-weight:800;letter-spacing:.6px;color:#b8892b;text-transform:uppercase'>📢 Information officielle"+(m.pdf?" · 📎 PDF joint":"")+"</div><h3 style='margin:6px 0 8px;color:#13294b;font-size:1.32rem;line-height:1.3'>"+kibEsc(m.t||"Information")+"</h3><div style='width:56px;height:3px;background:#c9971f;border-radius:2px;margin:0 0 12px'></div><div style='white-space:pre-wrap;font-size:1.12rem;line-height:1.7;color:#111111;font-weight:500'>"+kibEsc(m.txt)+"</div>"; corps.appendChild(tx);
+  const pied=cvEl("div"); pied.style.cssText="position:relative;margin-top:14px;padding-top:7px;border-top:1px dashed #c9971f;font-size:.75rem;color:#7a5a10"; pied.textContent="🔒 Lu par "+kibMarque(me).replace(/\u00A0/g," ")+" – toute copie porte ce nom."; corps.appendChild(pied); c.appendChild(corps); z.appendChild(c);
   const mz=cvEl("div",{className:"msg"});
   if(m.pdf&&m.pdf.b){ cvBtn(z,"📎 Ouvrir le PDF joint ("+kibEsc(m.pdf.n||"document.pdf")+")",()=>kibOuvrirPdf(m,K,me,mz),"alt"); cvP(z,"<small>🔒 Le PDF portera votre nom, votre numéro et la date sur chaque page. L’expéditeur voit qui l’a téléchargé.</small>","color:inherit;margin:2px 0 6px"); }
   else if(m.pdf) cvP(z,"📎 Un PDF accompagne cette information : il arrive seulement par Internet, directement de l’expéditeur. Ouvrez Kibaya avec du réseau.","color:#8a5a00");
-  if(!m.ok) cvBtn(z,"✅ Bien reçu",()=>{ m.ok=kibNow(); kibS(K); kibAccuse(m,"ok"); re(); },"gold");
+  if(!m.ok){ const bo=cvBtn(z,"✅ Bien reçu",()=>{ m.ok=kibNow(); kibS(K); kibAccuse(m,"ok"); re(); },"gold"); bo.style.textAlign="center"; bo.style.fontSize="1.12rem"; bo.style.padding="14px"; }
   else cvP(z,"✅ Vous avez confirmé « Bien reçu » le "+kibEsc(m.ok)+". L’expéditeur le voit.","color:#2E7D32;font-weight:700");
   z.appendChild(mz); }
+/* Y3K16 : message d’un collègue (texte) joliment présenté */
+function kibCourrierVue(it){ const {v,b}=srvVoile("💬 Message"); const qui=it.nom||(it.de&&it.de.t?srvNum(it.de.t):"Un collègue"), ok=srvExpOk(it);
+  const t=document.createElement("div"); t.style.cssText="display:flex;gap:12px;align-items:center;margin:4px 0 10px"; t.appendChild(kibAvatar(qui,48)); const n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;color:#13294b"; n.innerHTML="<div style='font-weight:800;font-size:1.05rem'>"+kibEsc(qui)+(ok?" <span style='color:#2E7D32'>✓</span>":"")+"</div><div style='font-size:.8rem;color:#5b6478'>🕒 "+kibEsc(it.recu||"")+"</div>"; t.appendChild(n); b.appendChild(t);
+  if(!ok) srvP(b,"⚠️ Expéditeur non vérifié"+(it.de&&it.de.t?" (numéro annoncé : "+srvNum(it.de.t)+")":"")+" : en cas de doute, appelez la personne avant d’agir.","font-size:.8rem;color:#b42318");
+  const bu=document.createElement("div"); bu.textContent=it.txt; bu.style.cssText="white-space:pre-wrap;user-select:text;-webkit-user-select:text;background:#fdf6e3;border:1px solid #ecd9a6;border-left:5px solid #c9971f;border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:1.1rem;line-height:1.6;color:#111111;box-shadow:0 2px 8px rgba(19,41,75,.10)"; b.appendChild(bu);
+  srvBtn(b,"OK",()=>v.remove(),"gold"); let x=null; try{ x=kibCtx(); }catch(e){} if(x) srvBtn(b,"📢 Tous les messages",()=>{ v.remove(); KV.onglet="recus"; kibVue(); }); }
+/* Y3K16 : à l’arrivée d’un message (appli ouverte) : vibration, petit son, bandeau en haut */
+const KSIG={L:[],t:null,ac:null};
+function kibSonPret(){ try{ if(KSIG.ac){ if(KSIG.ac.state==="suspended") KSIG.ac.resume(); return; } const A=window.AudioContext||window.webkitAudioContext; if(A) KSIG.ac=new A(); }catch(e){} }
+["pointerdown","touchstart","keydown"].forEach(ev=>{ try{ document.addEventListener(ev,kibSonPret,{passive:true,capture:true}); }catch(e){} });
+function kibSon(){ try{ const ac=KSIG.ac; if(!ac) return; if(ac.state==="suspended") ac.resume(); const t0=ac.currentTime+0.03;
+  [[880,0],[1318.5,0.17]].forEach(([f,d])=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type="sine"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0+d); g.gain.exponentialRampToValueAtTime(0.4,t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.34); o.connect(g); g.connect(ac.destination); o.start(t0+d); o.stop(t0+d+0.36); }); }catch(e){} }
+function kibSignal(s){ try{ if(!kibCtx()) return; if(s.k==="kib"){ const m=kibL().recus.find(y=>(y.id+"|"+y.to)===s.key); if(!m||!kibPourMoi(m)) return; } KSIG.L.push(s); clearTimeout(KSIG.t); KSIG.t=setTimeout(kibSignalGo,1200); }catch(e){} }
+function kibSignalGo(){ const L=KSIG.L; KSIG.L=[]; if(!L.length) return; try{ navigator.vibrate&&navigator.vibrate([250,120,250]); }catch(e){} kibSon();
+  try{ if(KV.re&&KV.ov&&document.body.contains(KV.ov)&&!KV.voir&&KV.onglet==="recus") KV.re(); }catch(e){} try{ kibBandeau(L); }catch(e){} }
+function kibBandeau(L){ const I=kibItems(); const trouve=s=>I.find(y=>s.k==="kib"?y.key===s.key:y.id===s.id); const S=L.map(trouve).filter(Boolean); if(!S.length) return; const x=S[S.length-1];
+  const old=document.getElementById("kibBand"); if(old) old.remove();
+  const d=document.createElement("div"); d.id="kibBand"; d.setAttribute("role","alert"); d.style.cssText="position:fixed;left:10px;right:10px;top:10px;z-index:9996;display:flex;align-items:center;gap:10px;background:#13294b;color:#ffffff;border:2px solid #c9971f;border-radius:16px;padding:10px 10px 10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;max-width:560px;margin:0 auto";
+  const av=kibAvatar(x.qui,42); av.style.background="#f4d27a"; av.style.color="#13294b"; av.style.borderColor="#ffffff"; d.appendChild(av);
+  const c=document.createElement("div"); c.style.cssText="flex:1;min-width:0"; const l1=document.createElement("div"); l1.style.cssText="font-size:.78rem;color:#f4d27a;font-weight:700"; l1.textContent=(L.some(s=>s.rel)&&S.length===1?"🔔 Kibaya – rappel":"📢 Kibaya")+(S.length>1?" · "+S.length+" nouveaux messages":"");
+  const l2=document.createElement("div"); l2.style.cssText="font-weight:800;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; l2.textContent=x.qui;
+  const l3=document.createElement("div"); l3.style.cssText="font-size:.86rem;color:#dfe6f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; l3.textContent=x.k==="kib"?x.titre+(x.apercu?" – "+x.apercu:""):x.apercu;
+  c.appendChild(l1); c.appendChild(l2); c.appendChild(l3); d.appendChild(c);
+  const o=document.createElement("span"); o.textContent=S.length>1?"Voir ›":"Ouvrir ›"; o.style.cssText="flex:0 0 auto;background:#c9971f;color:#ffffff;font-weight:800;border-radius:12px;padding:8px 10px;font-size:.9rem"; d.appendChild(o);
+  const f=document.createElement("button"); f.type="button"; f.textContent="✕"; f.setAttribute("aria-label","Fermer"); f.style.cssText="flex:0 0 auto;background:transparent;border:0;color:#f4d27a;font-size:1.1rem;padding:4px 2px;cursor:pointer"; f.onclick=e=>{ e.stopPropagation(); d.remove(); }; d.appendChild(f);
+  d.onclick=()=>{ d.remove(); if(S.length===1) kibOuvrirItem(x); else { KV.onglet="recus"; kibVue(); } };
+  document.body.appendChild(d); setTimeout(()=>{ try{ d.remove(); }catch(e){} },10000); }
 /* ---------- sécurité : marque du lecteur sur l’écran et dans le PDF ---------- */
 /* Y3K14 : filigrane en carreaux : chaque carreau porte le nom ET le numéro avec la date (avant : une longue ligne coupée, seule la date se voyait chez certains) */
 function kibFiligrane(fil,me){ const p=kibMarque(me).split("\u00A0·\u00A0").map(s=>s.replace(/\u00A0/g," ")); const l1=p[0]||"", l2=p.slice(1).join(" · ");
   const es=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); const w=Math.round(Math.max(160,l1.length*7.2+30,l2.length*6.2+30)), hh=58;
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='"+w+"' height='"+hh+"'><g fill='#13294b' font-family='Arial,Helvetica,sans-serif'><text x='10' y='22' font-size='12' font-weight='700'>"+es(l1)+"</text><text x='10' y='39' font-size='10.5'>"+es(l2)+"</text></g></svg>";
   fil.style.cssText="position:absolute;inset:-50%;transform:rotate(-24deg);opacity:.085;pointer-events:none;background-repeat:repeat;background-size:"+w+"px "+hh+"px;background-image:url(\"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)+"\")"; fil.textContent=""; }
-function kibMarque(me){ me=me||{}; const t=String(me.tel||"").replace(/^226/,""); return String(me.nom||"Lecteur").replace(/ /g,"\u00A0")+(t?"\u00A0·\u00A0"+t.replace(/(\d{2})(?=\d)/g,"$1\u00A0"):"")+"\u00A0·\u00A0"+kibNow().replace(/ /g,"\u00A0"); }
+function kibNomComplet(me){ let n=String(me.nom||"").trim(); try{ if(CPT&&me.id===CPT.id&&n.split(/\s+/).length<2){ const f=apFiche(), nf=(String(f.nom||"").trim().toUpperCase()+" "+String(f.pre||"").trim()).trim(); if(nf.split(/\s+/).length>=2) n=nf; } }catch(e){} return n||"Lecteur"; } function kibMarque(me){ me=me||{}; const t=String(me.tel||"").replace(/^226/,""); return kibNomComplet(me).replace(/ /g,"\u00A0")+(t?"\u00A0·\u00A0"+t.replace(/(\d{2})(?=\d)/g,"$1\u00A0"):"")+"\u00A0·\u00A0"+kibNow().replace(/ /g,"\u00A0"); }
 let KIB_LIB=null;
 function kibPdfLib(){ if(window.PDFLib) return Promise.resolve(window.PDFLib); if(KIB_LIB) return KIB_LIB;
   const SRC=["https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js","https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"], SRI="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI";
@@ -13497,8 +13620,8 @@ function kibEnvoyees(z,re,K,L){ if(!L.length){ cvP(z,"Aucune information envoyé
   const mettre=L=>{ if(L&&!L.some(x=>x&&x.k==="kib")){ let i=L.findIndex(x=>x&&!Array.isArray(x)); L.splice(i<0?0:i,0,t); } };
   ["admin","pp","prof","vs","eco","ce"].forEach(m=>mettre(TACHES[m]));
   Object.keys(DTACHES).forEach(r=>mettre(DTACHES[r])); ["dr","min"].forEach(n=>Object.keys((DTACHES_N[n])||{}).forEach(r=>mettre(DTACHES_N[n][r])));
-  const ot=ouvrirTache; ouvrirTache=function(t){ if(t&&t.k==="kib"){ kibVue(); return; } return ot.apply(this,arguments); };
-  const dt=dpTache; dpTache=function(k){ if(k==="kib"){ kibVue(); return; } return dt.apply(this,arguments); };
+  const ot=ouvrirTache; ouvrirTache=function(t){ if(t&&t.k==="kib"){ kibEntrer(); return; } return ot.apply(this,arguments); };
+  const dt=dpTache; dpTache=function(k){ if(k==="kib"){ kibEntrer(); return; } return dt.apply(this,arguments); };
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",kibBouton); else setTimeout(kibBouton,0); }catch(e){} })();
 
 /* ================= LXXXV : SOS COMPLET =================
@@ -15705,7 +15828,7 @@ function crxEcran(z,o){ crxCss(); crxOn(); try{ const b=$("sosBtn"); if(b) b.hid
       if(t.p){ const pa=crxEl("span","crx-p",String(t.p>99?"99+":t.p)); pa.setAttribute("aria-label",t.p+" à voir"); b.appendChild(pa); }
       b.onclick=t.go; g.appendChild(b); });
     w.appendChild(g); z.appendChild(w); g._fit=()=>crxTaille(w,g,(o.tuiles||[]).length); g._fit(); }
-  const bas=crxEl("div","crx-bas"); const k=crxEl("button","crx-kib","📢 Kibaya"); k.type="button"; k.onclick=o.kib||(()=>{ try{ kibVue(); }catch(e){} });
+  const bas=crxEl("div","crx-bas"); const k=crxEl("button","crx-kib","📢 Kibaya"); k.type="button"; k.onclick=o.kib||(()=>{ try{ kibEntrer(); }catch(e){} });
   let nk=0; try{ nk=o.pastKib!=null?o.pastKib:kibNonLus(); }catch(e){} if(nk){ const pa=crxEl("span","crx-p",String(nk)); k.appendChild(pa); }
   const s=crxEl("button","crx-sos","🆘 SOS"); s.type="button"; s.onclick=crxSos; bas.append(k,s); w.appendChild(bas);
   try{ window.scrollTo(0,0); }catch(e){} return w; }
@@ -16728,6 +16851,40 @@ setInterval(()=>{ try{ kcInsOblig(); }catch(e){} },4000);
 setInterval(()=>{ try{ kcTour(); }catch(e){} },30000);
 window.addEventListener("online",()=>{ setTimeout(()=>{ try{ kcTour(); }catch(e){} },3000); });
 setTimeout(()=>{ try{ kcTour(); }catch(e){} },8000);
+/* ===== Y3K17 : BLOCAGE À DISTANCE D’UN TÉLÉPHONE PERDU OU VOLÉ =====
+   Celui qui a certifié le téléphone (le chef pour ses collègues ; la Direction provinciale ou le concepteur pour le chef) touche
+   « 🚫 Bloquer ce téléphone (perdu ou volé) ». Dès que le téléphone perdu touche Internet, KOASKOL s’y verrouille :
+   plus d’ouverture, plus d’envoi, plus de signature. RIEN n’est effacé : notes et documents restent dans le téléphone.
+   Déblocage : le code de 8 chiffres que garde celui qui a bloqué. */
+function blqEtat(){ try{ return JSON.parse(localStorage.getItem("moy-blq")||"null"); }catch(e){ return null; } }
+function blqActif(){ const b=blqEtat(); return !!(b&&b.kid&&!b.leve); }
+async function blqEmpreinte(code,kid){ const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(code)),"PBKDF2",false,["deriveBits"]); const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("KOASKOL|deblocage|"+kid),iterations:120000},k,128); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+async function blqTour(force){ try{ if(ENVF||ENVC||!navigator.onLine||blqActif()) return false; const now=Date.now(); let v=0; try{ v=+localStorage.getItem("moy-blqV")||0; }catch(e){} if(!force&&now-v<6e5) return false; try{ localStorage.setItem("moy-blqV",String(now)); }catch(e){}
+    let vus=[]; try{ vus=JSON.parse(localStorage.getItem("moy-blq-leves")||"[]"); }catch(e){}
+    for(const x of sgMesCles()){ const K=x.K; if(!K||!K.kid||!K.cert) continue; const z=sgCertLire(K.cert); if(!z) continue; let L=[]; try{ L=await sgRegListe("rev",K.kid); }catch(e){ continue; }
+      for(const rv of L){ if(vus.includes(rv)) continue; const m=String(rv).match(/^(R1\.[A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) continue; let o=null; try{ o=JSON.parse(new TextDecoder().decode(sgUnB64(m[1].slice(3)))); }catch(e){ continue; }
+        if(!o||o.k!==K.kid||o.m!=="perdu"||!o.h||o.i!==z.pl.i) continue; const I=await sgChaine(o.i); if(!I||!I.ok) continue; if(!(await sgVerif(I.pl.x,I.pl.y,m[1],m[2]))) continue;
+        try{ localStorage.setItem("moy-blq",JSON.stringify({d:o.d||"",a:x.a,kid:K.kid,h:o.h,rv,par:I.pl.n||"",f:I.pl.f||""})); }catch(e){} blqVerrou(); return true; } } }catch(e){} return false; }
+function blqVerrou(){ const b=blqEtat(); if(!b||b.leve||document.getElementById("blqVoile")) return; const v=document.createElement("div"); v.id="blqVoile";
+  v.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#0b1f3a;color:#fff;overflow:auto;padding:28px 20px;font-family:inherit;text-align:center";
+  v.innerHTML="<div style='font-size:3rem'>🔒</div><h2 style='color:#e8c35a;margin:8px 0'>KOASKOL est bloqué sur ce téléphone</h2><p style='line-height:1.5'>Ce téléphone a été déclaré <b>perdu ou volé</b>"+(b.d?" le "+dpEsc(b.d):"")+(b.par?" par "+dpEsc(b.par):"")+".</p><p style='line-height:1.5'><b>Rien n’a été effacé</b> : les notes et les documents restent dans ce téléphone.</p><p style='line-height:1.5'>C’est votre téléphone et vous l’avez retrouvé ? Demandez à la personne qui l’a bloqué le <b>code de déblocage</b> (8 chiffres), puis tapez-le ici.</p>";
+  const i=document.createElement("input"); i.type="tel"; i.inputMode="numeric"; i.dataset.kpNon="1"; i.placeholder="Code de déblocage"; i.autocomplete="off"; i.style.cssText="font-size:1.3rem;padding:10px;width:220px;text-align:center;border-radius:10px;border:2px solid #e8c35a;margin:8px 0";
+  const ms=document.createElement("p"); ms.style.cssText="color:#ffb4a8;min-height:1.4em";
+  const bt=document.createElement("button"); bt.textContent="🔓 Débloquer"; bt.style.cssText="display:block;margin:6px auto;font-size:1.1rem;padding:10px 22px;border-radius:10px;border:0;background:#e8c35a;color:#0b1f3a;font-weight:bold";
+  bt.onclick=async()=>{ const c=String(i.value||"").replace(/\D/g,""); const E2=(()=>{ try{ return JSON.parse(localStorage.getItem("moy-blq-essai")||"{}")||{}; }catch(e){ return {}; } })();
+    if(E2.j&&Date.now()<E2.j){ ms.textContent="Trop d’essais. Attendez "+vAttente(E2.j)+"."; return; } if(c.length!==8){ ms.textContent="Le code de déblocage a 8 chiffres."; return; }
+    ms.textContent="Vérification…"; let ok=false; try{ ok=(await blqEmpreinte(c,b.kid))===b.h; }catch(e){}
+    if(!ok){ E2.n=(E2.n||0)+1; if(E2.n>=5) E2.j=Date.now()+Math.min(30000*Math.pow(2,E2.n-5),3600000); try{ localStorage.setItem("moy-blq-essai",JSON.stringify(E2)); }catch(e){} ms.textContent="Code faux."+(E2.j&&Date.now()<E2.j?" Attendez "+vAttente(E2.j)+".":""); return; }
+    blqLever(b); ms.textContent=""; alert("🔓 KOASKOL est débloqué.\n\nVotre ancienne signature reste retirée (elle avait été déclarée perdue). Une nouvelle signature est préparée : sa demande de certification part toute seule vers votre chef dès que vous ouvrez KOASKOL avec Internet."); location.reload(); };
+  v.appendChild(i); v.appendChild(bt); v.appendChild(ms); (document.body||document.documentElement).appendChild(v); }
+function blqLever(b){ const now=Date.now();
+  try{ const L=JSON.parse(localStorage.getItem("moy-blq-leves")||"[]"); if(b.rv&&!L.includes(b.rv)) L.push(b.rv); localStorage.setItem("moy-blq-leves",JSON.stringify(L)); }catch(e){}
+  /* l’ancienne clé (retirée) est gardée en copie, jamais effacée ; une nouvelle clé prend sa place pour les signatures futures */
+  try{ const k=sgK(b.a), old=localStorage.getItem(k); if(old){ const K=JSON.parse(old); if(K&&K.kid===b.kid){ localStorage.setItem(PFX+"moy-sgk-ancienne@"+b.a+"@"+now,old); localStorage.setItem(k,JSON.stringify(sgNouvelle())); } } }catch(e){}
+  try{ localStorage.setItem("moy-blq",JSON.stringify(Object.assign({},b,{leve:now}))); }catch(e){} try{ localStorage.setItem("moy-blq-essai","{}"); }catch(e){} }
+try{ if(blqActif()){ if(document.body) blqVerrou(); else document.addEventListener("DOMContentLoaded",blqVerrou); } }catch(e){}
+setTimeout(()=>{ blqTour(); },4000); setInterval(()=>{ try{ if(blqActif()) blqVerrou(); else blqTour(); }catch(e){} },60000);
+window.addEventListener("online",()=>{ setTimeout(()=>{ blqTour(true); },2000); });
 window.__ev=c=>eval(c);try{ const im=sessionStorage.getItem("moy-info"); if(im){ sessionStorage.removeItem("moy-info"); setTimeout(()=>alert(im),300); } }catch(e){}
 })();
 </script>
