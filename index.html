@@ -258,7 +258,7 @@ main h2{color:var(--esp)}
     <button class="esp" data-esp="eco"><b>Intendance</b><span>Scolarité, reçus</span></button>
     <button class="esp" data-esp="ce"><b>Conseil de l’école</b><span>Réunions, comptes rendus</span></button>
   </div>
-  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 17/12/2026 (Y3K17b)</p>
+  <p class="signature">Créé par KANTAGBA Frédéric, Professeur certifié des lycées et collèges, Concepteur d’outils numériques · WhatsApp +226 72 05 24 70<br>Version du 17/12/2026 (Y3K18)</p>
 </section>
 
 <section id="accesProf" hidden>
@@ -324,6 +324,7 @@ main h2{color:var(--esp)}
     <p class="help" id="validInfo"></p>
     <div id="ppValider" hidden data-part="valider">
       <button class="btn gold" id="valider">✅ Valider la classe et l’envoyer au Chef d’établissement</button>
+      <button class="btn alt" id="validerWa" style="margin-top:8px;width:100%">📲 Envoyer aussi au directeur par WhatsApp (petits liens)</button>
       <p class="help">Vérifiez d’abord notes, absences et sanctions. L’envoi part par Internet chez le Chef d’établissement ; WhatsApp seulement en secours.</p>
     </div>
   </div>
@@ -348,7 +349,8 @@ main h2{color:var(--esp)}
   <div id="rAttente" data-part="recevoir" class="card" hidden style="border:2px solid var(--gold)">
     <h2 style="margin-top:0">Points retirés reçus de la vie scolaire</h2>
     <p id="rAttenteTxt"></p>
-    <div class="row"><button class="btn gold" id="rAccepter">✅ Accepter</button><button class="btn alt" id="rRefuser">↩️ Renvoyer à la Vie scolaire</button></div>
+    <div class="row" id="rAttBtns"><button class="btn gold" id="rAccepter">✅ Accepter</button><button class="btn alt" id="rRefuser">↩️ Renvoyer à la Vie scolaire</button></div>
+    <div id="rPlus"></div>
   </div>
   <div id="saisieVide" data-part="eleve" class="card" hidden>
     <p>Aucun élève pour l’instant. Ajoutez la liste de la classe (menu <b>« Élèves »</b>).</p>
@@ -547,6 +549,8 @@ main h2{color:var(--esp)}
       <div class="card" style="padding:10px 12px;margin-bottom:10px;border:1.5px solid #c9971f"><label for="vsParH" style="margin:0 0 4px">Points retirés par heure d’absence (choix de l’établissement)</label><select id="vsParH"><option value="0">Aucun calcul automatique</option><option value="0.25">– 0,25 point par heure</option><option value="0.5">– 0,50 point par heure</option><option value="0.75">– 0,75 point par heure</option><option value="1">– 1 point par heure</option></select><small id="vsParHInfo" style="display:block;margin-top:4px;color:#555"></small></div>
       <div id="vsListe"></div>
       <button class="btn gold" id="vsEnvoyer" style="margin-top:12px;width:100%">✅ Valider et envoyer au PP</button>
+      <button class="btn alt" id="vsEnvWa" style="margin-top:8px;width:100%">📲 Envoyer aussi par WhatsApp (petits liens)</button>
+      <p class="help" style="margin:4px 0 0">Le bouton jaune envoie par Internet : tout arrive seul chez le PP. Le bouton WhatsApp envoie les mêmes absences en petits liens : le PP touche chaque lien et tout se met seul dans ses bulletins. Pour enlever des heures déjà envoyées, mettez 0 (ne laissez pas vide).</p>
       <div id="vsMsg" class="msg"></div>
       <div class="row" style="margin-top:8px"><button class="btn alt" id="vsBilCl">📄 Bilan PDF de la classe</button><button class="btn alt" id="vsBilEt">📄 Bilan PDF de l’établissement</button></div>
     </div>
@@ -1042,16 +1046,18 @@ $("valider").onclick=async()=>{ const msg=$("recusMsg");
   S.valid=S.valid||{}; S.valid[S.trimestre]={pp:S.doc.prof.trim(),date}; save();
   const sig=hcode(chCourant()+"|"+ncl(S.classe));
   const data=JSON.stringify({app:"classe-validee",v:1,etab:etab(),annee:S.doc.annee,classe:S.classe,trimestre:S.trimestre,pp:S.doc.prof.trim(),sig,roster:rosterPayload(),date,matieres:S.matieres,profs:S.profs||{},
-    eleves:S.eleves.map(e=>({id:e.aid||e.id,nom:e.nom,sexe:e.sexe||"",red:e.red||"",abandon:!!e.abandon,blame:!!e.blame,averti:!!e.averti,exclu:!!e.exclu,tel:e.tel||"",notes:e.notes,abs:absDe(e)}))});
-  if(ppVersChef(data,"✅ Classe "+S.classe+" – "+S.trimestre+" validée par "+S.doc.prof.trim(),msg)){ renderRecus(); return; }
+    eleves:S.eleves.map(e=>({id:e.aid||e.id,nom:e.nom,sexe:e.sexe||"",red:e.red||"",abandon:!!e.abandon,blame:!!e.blame,averti:!!e.averti,exclu:!!e.exclu,tel:e.tel||"",notes:e.notes,abs:absDe(e),cd:(e.conduite||{})[S.trimestre]||"",tal:(e.talent||{})[S.trimestre]||""}))});
+  const nAbs=S.eleves.filter(e=>{ const a=absDe(e); return a.r>0||a.h>0; }).length;
+  if(ppVersChef(data,"✅ Classe "+S.classe+" – "+S.trimestre+" validée par "+S.doc.prof.trim()+" (absences : "+nAbs+" élève(s))",msg)){ renderRecus(); return; }
   await partager("Classe_validee_"+S.classe.replace(/\s+/g,"")+"_"+S.trimestre.split(" ")[0]+".json",data,"application/json","Classe "+S.classe+" – "+S.trimestre+" validée par "+S.doc.prof.trim(),msg,"Classe validée et envoyée.");
   renderRecus(); };
 function trouverMatiere(D,nom){ const k=norm(nom); const canon=ALIAS[k]||nom; return D.matieres.find(m=>norm(m.nom)===norm(canon)); }
+$("validerWa").onclick=async()=>{ window.__kWa=true; try{ await $("valider").onclick(); }finally{ window.__kWa=false; } };
 $("recevoir").onclick=()=>ouvrirRecevoirNotes();
 function ouvrirRecevoirNotes(){ const z=ebox(); $("errBox").hidden=false;
   mkP(z,"<b>📥 Recevoir les notes</b><br>Avec Internet, les notes envoyées par les professeurs arrivent <b>toutes seules</b>. Sinon, touchez le lien « Notes de … » reçu sur WhatsApp, ou collez le message ici :","");
   const ta=document.createElement("textarea"); ta.placeholder="Collez ici le message « Notes de … »"; ta.style.minHeight="90px"; z.appendChild(ta);
-  mkB(z,"✓ Intégrer les notes",async()=>{ const T=[...ta.value.matchAll(/#nmz=([A-Za-z0-9_-]+)/g)].map(x=>lzJ(x[1])).filter(Boolean); if(!T.length){ $("errMsg").className="msg bad"; $("errMsg").textContent="Je ne trouve pas de lien de notes : copiez tout le message."; return; }
+  mkB(z,"✓ Intégrer les notes",async()=>{ if(!/#nmz=/.test(ta.value)&&/#(?:r|mcx)=/.test(ta.value)){ const k=await collerLiensK(ta.value); $("errMsg").className="msg "+(k?"ok":"bad"); $("errMsg").textContent=k?"✓ Lien(s) de la Vie scolaire ou morceau(x) pris en compte.":"Je ne trouve pas de lien : copiez tout le message."; ta.value=""; return; } const T=[...ta.value.matchAll(/#nmz=([A-Za-z0-9_-]+)/g)].map(x=>lzJ(x[1])).filter(Boolean); if(!T.length){ $("errMsg").className="msg bad"; $("errMsg").textContent="Je ne trouve pas de lien de notes : copiez tout le message."; return; }
     const r=await recevoirNotesMsg(T); $("errMsg").className="msg "+(r&&!r.bad?"ok":"bad"); $("errMsg").innerText=r?r.out.join("\n"):""; ta.value=""; },"gold");
   mkB(z,"Autre moyen : choisir les fichiers « Notes_… »",()=>{ fermerErr(); $("fileRecus").click(); }); }
 $("fileRecus").onchange=async ev=>{ const files=[...ev.target.files]; ev.target.value=""; await integrerRecus(files); };
@@ -1073,16 +1079,17 @@ async function integrerRecus(files,silencieux){ const out=[]; let bad=0;
       D.profs=Object.assign(D.profs||{},j.profs||{}); D.valid=D.valid||{};
       const trim=TRIMS.includes(j.trimestre)?j.trimestre:S.trimestre;
       (j.matieres||[]).forEach(mx=>{ const mm=trouverMatiere(D,mx.nom); if(!mm) D.matieres.push({nom:mx.nom,coef:mx.coef}); else mm.coef=mx.coef; });
-      let nE=0; j.eleves.forEach(x=>{ let e=(x.id&&D.eleves.find(y=>y.id===x.id))||D.eleves.find(y=>norm(y.nom)===norm(x.nom)); if(!e){ e={id:x.id||uid(),nom:x.nom,notes:{}}; D.eleves.push(e); nE++; } e.nom=x.nom;
+      let nE=0, nAb=0; j.eleves.forEach(x=>{ let e=(x.id&&D.eleves.find(y=>y.id===x.id))||D.eleves.find(y=>norm(y.nom)===norm(x.nom)); if(!e){ e={id:x.id||uid(),nom:x.nom,notes:{}}; D.eleves.push(e); nE++; } e.nom=x.nom;
         ["sexe","red","tel"].forEach(k=>{ if(x[k]) e[k]=x[k]; }); ["abandon","blame","averti","exclu"].forEach(k=>e[k]=!!x[k]);
         const dest=trim===D.trimestre?e.notes:((e.nt=e.nt||{})[trim]=(e.nt[trim]||{}));
         Object.entries(x.notes||{}).forEach(([k,v])=>{ if(typeof v==="number") dest[k]=v; });
-        if(x.abs){ e.abs=e.abs||{}; e.abs[trim]=x.abs; }
+        if(x.abs&&Object.keys(x.abs).length){ e.abs=e.abs||{}; e.abs[trim]=x.abs; if(x.abs.r>0||x.abs.h>0) nAb++; }
+        if(x.cd){ e.conduite=e.conduite||{}; e.conduite[trim]=x.cd; } if(x.tal){ e.talent=e.talent||{}; e.talent[trim]=x.tal; }
         if(j.app==="fin-annee"){ if(x.mt) e.mt=Object.assign({},e.mt||{},x.mt); if(x.rachat) e.rachatInfo=x.rachat; else delete e.rachatInfo; if(x.rachatNon) e.rachatNon=true; else delete e.rachatNon; } });
       D.valid[trim]={pp:j.pp||"",date:j.date||""};
       if(j.app==="fin-annee"){ D.fin={pp:j.pp||"",date:j.date||"",el:j.eleves.map(x=>({id:x.id,nom:x.nom,sexe:x.sexe||"",m:x.m,dec:x.dec,rachat:x.rachat||null,rachatNon:!!x.rachatNon}))};
         out.push("✓ "+nomC+" : résultats de FIN D’ANNÉE validés au conseil par "+(j.pp||"le PP")+". Voyez « Fins d’année reçues » en haut."); continue; }
-      out.push("✓ Classe "+nomC+" – "+trim+" validée par "+(j.pp||"le PP")+" : "+j.eleves.length+" élèves"+(nE?" (dont "+nE+" ajoutés)":"")+"."+(trim!==D.trimestre?"\n⚠ Chez vous, la "+nomC+" est affichée au « "+(D.trimestre||"?")+" » : choisissez « "+trim+" » pour voir ces notes (elles sont bien gardées).":""));
+      out.push("✓ Classe "+nomC+" – "+trim+" validée par "+(j.pp||"le PP")+" : "+j.eleves.length+" élèves"+(nE?" (dont "+nE+" ajoutés)":"")+", absences : "+nAb+" élève(s)."+(trim!==D.trimestre?"\n⚠ Chez vous, la "+nomC+" est affichée au « "+(D.trimestre||"?")+" » : choisissez « "+trim+" » pour voir ces notes (elles sont bien gardées).":""));
       continue; }
     if(!j||j.app!=="notes-matiere"||!Array.isArray(j.eleves)){ bad++; out.push("✗ "+f.name+" : ce n’est pas un fichier de notes de l’application."); continue; }
     let nomC=trouverClasse(j.classe); if(!nomC){ nomC=j.classe; if(!S.eleves.length&&!Object.keys(S.dossiers).length){ S.classe=nomC; S.matieres=matieresPour(nomC); } else S.dossiers[nomC]=nouveauDossier(nomC); }
@@ -1120,8 +1127,9 @@ function notesMsgVersFichier(o,nom){ o.eleves=(o.eleves||[]).map(x=>x&&!x.nom?Ob
 function ppChef(){ const A=(E.comptes||[]).filter(c=>!c.off&&c.roles&&c.roles.admin&&!c.concepteur&&telWa(c.tel)); if(!A.length) return null; /* Y3K14 : le chef déclaré, sinon celui qui a créé les comptes, sinon le premier */
   const dn=norm(((E.decl&&E.decl.d)||{}).nom||""); if(dn){ const c=A.find(x=>norm(x.nom).includes(dn)); if(c) return c; }
   const n={}; (E.comptes||[]).forEach(x=>{ if(x&&x.cree) n[x.cree]=(n[x.cree]||0)+1; }); const B=A.filter(x=>n[x.id]).sort((a,b)=>n[b.id]-n[a.id]); return B[0]||A[0]; }
-function ppVersChef(data,titre,msg){ try{ const chef=ppChef(); if(!chef) return false;
-    const txt=titre+"\n\nCamarade "+chef.nom+", touchez ce lien (entrez d’abord dans votre espace Administration) :\n"+baseURL()+"#nmz="+lzC(data);
+function ppVersChef(data,titre,msg){ try{ const chef=ppChef(), wa=!!window.__kWa; if(!chef&&!wa) return false;
+    const txt=titre+"\n\nCamarade "+(chef?chef.nom:"Directeur")+", touchez ce lien (entrez d’abord dans votre espace Administration) :\n"+baseURL()+"#nmz="+lzC(data);
+    if(wa) return waPetitsLiens(chef?chef.tel:"",txt,msg,"le Chef d’établissement"+(chef?" ("+chef.nom+")":""));
     window.open(lienWa(chef.tel,txt),"_blank"); if(msg){ msg.className="msg ok"; msg.textContent="Envoyé au Chef d’établissement ("+chef.nom+"). Avec Internet, cela arrive tout seul chez lui ; sinon WhatsApp s’ouvre en secours : touchez Envoyer."; } return true; }catch(e){ return false; } }
 async function recevoirNotesMsg(objs,src){ objs=objs.filter(Boolean); if(!objs.length) return null;
   if(!CPT||!(peut("pp")||peut("admin"))){ try{ const k=PFX+"moy-nm-att"; const L=JSON.parse(localStorage.getItem(k)||"[]"); objs.forEach(o=>L.push(o)); localStorage.setItem(k,JSON.stringify(L.slice(-40))); }catch(e){ return {out:["Mémoire pleine : entrez d’abord dans votre espace PP, puis touchez de nouveau le lien."],bad:1}; }
@@ -5726,6 +5734,7 @@ function ouvrirEnvoiListes(){ try{ versE(); }catch(e){} saveE(); const z=ebox();
 /* 📋 coller : lit le presse-papiers (liste ou accès) */
 async function lirePP(){ try{ return nrmTxt(await navigator.clipboard.readText()); }catch(e){ return null; } }
 async function collerRecu(){ const t=await lirePP();
+  if(t&&/#(?:r|mcx)=/.test(t)&&!/#(?:nmz|lsz|acces)=/.test(t)){ const k=await collerLiensK(t); if(k) return; }
   if(t&&/#lsz=/.test(t)){ const T=[...t.matchAll(/#lsz=([A-Za-z0-9_-]+)/g)]; finReception(recevoirListes(T.map(x=>lzJ(x[1])))); return; }
   if(t&&/#acces=|MOY2\./.test(t)){ ouvrirAccesProf(null); $("apTexte").value=t; $("apMsg").className="msg ok"; $("apMsg").textContent="✓ Message collé. Tapez le code reçu, puis « Entrer »."; try{ $("apCode").focus(); }catch(e){} return; }
   ouvrirRecevoirListes(null); $("errMsg").className="msg bad"; $("errMsg").textContent=t===null?"Le téléphone n’a pas laissé lire le message copié. Appui long dans la case ci-dessous, « Coller », puis « ✓ Installer la liste ».":(t.trim()?"Le message copié n’est ni une liste ni un accès. Dans WhatsApp : appui long sur le message de l’administration, « Copier », puis réessayez.":"Rien n’est copié. Dans WhatsApp : appui long sur le message de l’administration, « Copier », puis réessayez."); }
@@ -6440,21 +6449,25 @@ async function vsBilPdf(tout){ const trim=S.vsd.trim, msg=$("vsMsg"); appliquerT
   C.forEach(({cl,B})=>{ vsBilPage(pdf,cl,trim,B); });
   await telecharger("Bilan_vie_scolaire_etablissement_"+trim.replace(/\s+/g,"_")+".pdf",pdf.blob("Bilan de la vie scolaire – établissement – "+trim,auteurVS),msg,"PDF enregistré (Téléchargements)."); }
 $("vsBilCl").onclick=()=>vsBilPdf(false); $("vsBilEt").onclick=()=>vsBilPdf(true);
-$("vsEnvoyer").onclick=async()=>{ const cl=ecoleClasse(S.vsCl), pts=vsPts(), msg=$("vsMsg"); if(!cl) return;
+/* Y3K18 : même préparation pour l’envoi Internet et pour le coin WhatsApp */
+function vsPrep(){ const cl=ecoleClasse(S.vsCl), pts=vsPts(); if(!cl) return null;
   const ac=vsAC(); try{ const ph=(S.vsd.parH==null?0.25:+S.vsd.parH); if(ph) cl.eleves.forEach(e=>{ const a=ac[e.id]; if(a&&!a.man&&typeof a.h==="number"&&a.h>0&&!(pts[e.id]>0)) pts[e.id]=Math.round(a.h*ph*100)/100; }); }catch(e){} const items=cl.eleves.filter(e=>pts[e.id]>0||(ac[e.id]&&(typeof ac[e.id].h==="number"||ac[e.id].cd||ac[e.id].tal))).map(e=>[e.id,e.nom,pts[e.id]||0,(ac[e.id]||{}).h,(ac[e.id]||{}).cd||"",(ac[e.id]||{}).tal||""]);
   const o={app:"retraits",v:2,etab:etab(),classe:cl.nom,trim:S.vsd.trim,de:CPT?CPT.nom:"",date:dateFR(),items};
   if((E.vsRenv||[]).length){ E.vsRenv=E.vsRenv.filter(x=>!(ncl(x.classe)===ncl(cl.nom)&&x.trim===S.vsd.trim)); saveE(); }
   const txt="Vie scolaire – absences, points retirés et conduite – "+cl.nom+" – "+S.vsd.trim+" : "+items.length+" élève(s).\nTouchez ce lien pour les mettre dans les bulletins :\n"+baseURL()+"#r="+b64e(o);
   const pp=cl.pp||{}; let ppTel=pp.tel; try{ if(!ppTel){ const c=(E.comptes||[]).find(x=>!x.off&&ncl(x.pp||"")===ncl(cl.nom)); if(c) ppTel=c.tel; } }catch(e){}
+  return {cl,o,txt,pp,ppTel}; }
+$("vsEnvoyer").onclick=async()=>{ const P=vsPrep(), msg=$("vsMsg"); if(!P) return; const {cl,o,txt,pp,ppTel}=P;
   /* X9 : par Internet d’abord ; chez le PP, tout se met seul dans les bulletins */
-  try{ if(ppTel&&srvEnvoyerTel(ppTel,txt)){ msg.className="msg ok"; msg.textContent="✅ Envoyé par Internet à "+(pp.nom||"le PP")+" : ça se mettra tout seul dans ses bulletins."; return; } }catch(e){}
+  try{ if(ppTel&&srvEnvoyerTel(ppTel,txt)){ msg.className="msg ok"; msg.textContent="✅ Envoyé par Internet à "+(pp.nom||"le PP")+" ("+cl.nom+", "+o.trim+") : ça se mettra tout seul dans ses bulletins. En plus, vous pouvez toucher « 📲 Envoyer aussi par WhatsApp »."; return; } }catch(e){}
   const w=lienWa(ppTel,txt);
   if(w){ window.open(w,"_blank"); msg.className="msg ok"; msg.textContent="WhatsApp s’ouvre sur la discussion de "+(pp.nom||"le PP")+" : touchez Envoyer."; return; }
   try{ if(navigator.share){ await navigator.share({text:txt}); msg.className="msg ok"; msg.textContent="Envoyé."; return; } }catch(e){ if(e&&e.name==="AbortError"){ msg.className="msg bad"; msg.textContent="Envoi annulé."; return; } }
   await copier(txt,msg); if(/ok/.test(msg.className)) msg.textContent="Le numéro du PP n’est pas connu : message copié, collez-le dans sa discussion WhatsApp."; };
+$("vsEnvWa").onclick=()=>{ const P=vsPrep(), msg=$("vsMsg"); if(!P) return; waPetitsLiens(P.ppTel,P.txt,msg,(P.pp.nom||"le PP")+" ("+P.cl.nom+", "+P.o.trim+")"); };
 
 /* ---- PP : accepter les points retirés de la vie scolaire ---- */
-function renderRAttente(){ const o=E.rAttente, c=$("rAttente"); if(!o){ c.hidden=true; return; }
+function renderRAttente(){ const o=E.rAttente, c=$("rAttente"); try{ renderRPlus(); }catch(e){} $("rAttenteTxt").hidden=!o; $("rAttBtns").hidden=!o; if(!o){ c.hidden=!((E.rReste||[]).length||(E.rHist||[]).length); return; }
   const k=trouverClasse(o.classe); c.hidden=false;
   $("rAttenteTxt").textContent=o.classe+" – "+o.trim+" – envoyé le "+o.date+(o.de?" par "+o.de:"")+" : "+(o.items.length?o.items.map(x=>x[1]+" ("+[x[2]>0?"− "+String(x[2]).replace(".",",")+" pt":"",typeof x[3]==="number"?String(x[3]).replace(".",",")+" h d’absence":"",x[4]?CD_TXT[x[4]]:"",x[5]?"🌟 "+x[5]:""].filter(Boolean).join(", ")+")").join(" ; "):"rien à signaler")+"."+(k?"":" ⚠ Cette classe n’est pas sur ce téléphone.");
   $("rAccepter").disabled=!k; }
@@ -6465,16 +6478,50 @@ $("rRefuser").onclick=async()=>{ const o=E.rAttente; if(!o) return; const mot=(p
   const v=vsCompte(o.de), w=v&&lienWa(v.tel,txt); E.rAttente=null; saveE(); save(); renderRAttente(); const m=$("recusMsg");
   if(w){ window.open(w,"_blank"); m.className="msg ok"; m.textContent="↩️ Renvoyé à la Vie scolaire"+(v.nom?" ("+v.nom+")":"")+". Rien n’est entré dans les bulletins : la Vie scolaire corrige et vous renvoie."; return; }
   await copier(txt,m); if(/ok/.test(m.className)) m.textContent="Le numéro de la Vie scolaire n’est pas connu : message copié, collez-le dans sa discussion WhatsApp."; };
-/* X9 : absences, points retirés et conduite de la Vie scolaire : mis TOUT SEULS dans les bulletins (lien WhatsApp ou Internet) */
-function vsAppliquer(o){ try{ if(!o||o.app!=="retraits"||!Array.isArray(o.items)) return -1; const k=trouverClasse(o.classe); if(!k) return -1; const D=dossier(k), trim=TRIMS.includes(o.trim)?o.trim:S.trimestre; let n=0;
-    D.eleves.forEach(e=>{ const it=o.items.find(x=>x[0]===e.aid||x[0]===e.id)||o.items.find(x=>norm(x[1])===norm(e.nom)); if(!it) return; e.abs=e.abs||{}; const a=e.abs[trim]=Object.assign({},e.abs[trim]||{});
-      if(it[2]>0) a.r=it[2]; else if(typeof it[3]==="number"&&it[3]>0) a.r=Math.round(it[3]*0.25*100)/100; else delete a.r; if(typeof it[3]==="number") a.h=it[3]; e.conduite=e.conduite||{}; if(it[4]) e.conduite[trim]=it[4]; else delete e.conduite[trim]; e.talent=e.talent||{}; if(it[5]) e.talent[trim]=it[5]; else delete e.talent[trim]; n++; });
-    E.rAttente=null; saveE(); save(); try{ renderRAttente(); }catch(e){} try{ if(S.mode==="pp") renderSaisie(); }catch(e){} toastK("✅ Vie scolaire : absences, points retirés et conduite de la "+o.classe+" mis dans les bulletins ("+n+" élève(s))."); return n; }catch(e){ return -1; } }
-function toastK(t){ try{ const d=document.createElement("div"); d.textContent=t; d.style.cssText="position:fixed;left:12px;right:12px;bottom:18px;z-index:100005;background:#13294b;color:#fff;padding:12px 14px;border-radius:12px;font-size:.95rem;box-shadow:0 6px 18px rgba(0,0,0,.35)"; document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }catch(e){} }
+/* X9 + Y3K18 : absences, points retirés et conduite de la Vie scolaire mis TOUT SEULS dans les bulletins (Internet ou petits liens WhatsApp).
+   Y3K18 : élève reconnu même écrit autrement ; trimestre demandé s’il diffère ; noms non reconnus gardés et signalés ; rien n’est effacé. */
+function vsMettre(e,it,trim){ e.abs=e.abs||{}; const a=e.abs[trim]=Object.assign({},e.abs[trim]||{});
+  if(it[2]>0) a.r=it[2]; else if(typeof it[3]==="number"&&it[3]>0) a.r=Math.round(it[3]*0.25*100)/100; else if(typeof it[3]==="number") delete a.r;
+  if(typeof it[3]==="number") a.h=it[3];
+  if(it[4]){ e.conduite=e.conduite||{}; e.conduite[trim]=it[4]; } if(it[5]){ e.talent=e.talent||{}; e.talent[trim]=it[5]; } }
+function vsTrimChoisir(o,k){ const D=dossier(k); const vu=(D&&D.trimestre)||S.trimestre; const tr=TRIMS.includes(o.trim)?o.trim:vu; if(tr===vu) return tr;
+  let ok=true; try{ ok=confirm("📩 Vie scolaire – "+o.classe+"\n\nLes absences ont été envoyées pour le « "+tr+" ».\nVotre classe est affichée au « "+vu+" ».\n\nOK : les mettre dans le « "+vu+" » (celui que vous voyez).\nAnnuler : les mettre dans le « "+tr+" »."); }catch(e){}
+  return ok?vu:tr; }
+function vsTrouver(D,it,pris){ return D.eleves.find(y=>!pris.has(y)&&it[0]&&(y.aid===it[0]||y.id===it[0]))||D.eleves.find(y=>!pris.has(y)&&norm(y.nom)===norm(it[1]))||eleveProche(D.eleves.filter(y=>!pris.has(y)),it[1],pris); }
+function vsAppliquer(o,man){ try{ if(!o||o.app!=="retraits"||!Array.isArray(o.items)) return -1;
+    const k=trouverClasse(o.classe);
+    if(!k){ const m="⚠️ Absences de la Vie scolaire pour la « "+o.classe+" » : cette classe n’est pas sur ce téléphone. L’envoi est gardé ici, rien n’est perdu."; toastK(m); try{ const r=$("recusMsg"); r.className="msg bad"; r.textContent=m; }catch(e){} return -1; }
+    const D=dossier(k), trim=vsTrimChoisir(o,k); let n=0; const pris=new Set(), horsL=[], avant={};
+    o.items.forEach(it=>{ if(!Array.isArray(it)) return; const e=vsTrouver(D,it,pris); if(!e){ horsL.push(it); return; } pris.add(e);
+      avant[e.id]={abs:(e.abs&&e.abs[trim])?Object.assign({},e.abs[trim]):null,cd:(e.conduite||{})[trim]||"",tal:(e.talent||{})[trim]||""}; vsMettre(e,it,trim); n++; });
+    E.rHist=(E.rHist||[]); E.rHist.unshift({o,classe:k,trim,mis:dateFR()+" "+new Date().toTimeString().slice(0,5),n,hors:horsL.length,avant}); if(E.rHist.length>8) E.rHist.length=8;
+    if(horsL.length){ E.rReste=(E.rReste||[]).filter(x=>!(ncl(x.classe)===ncl(k)&&x.trim===trim)); E.rReste.unshift({classe:k,trim,de:o.de||"",date:o.date||"",items:horsL}); }
+    E.rAttente=null; saveE(); save(); try{ header(); }catch(e){} try{ renderRAttente(); }catch(e){} try{ if(S.mode==="pp") renderSaisie(); }catch(e){}
+    const vu=(dossier(k)||{}).trimestre||S.trimestre, dejaV=((dossier(k)||{}).valid||{})[trim];
+    let t="✅ Vie scolaire : absences et points retirés de la "+k+" mis dans les bulletins du « "+trim+" » ("+n+" élève(s)).";
+    if(horsL.length) t+="\n⚠️ "+horsL.length+" nom(s) pas reconnu(s) : "+horsL.map(x=>x[1]).join(", ")+". Ouvrez « Recevoir » et choisissez l’élève pour chacun.";
+    if(trim!==vu) t+="\nℹ️ Pour les voir, choisissez « "+trim+" » en haut.";
+    if(dejaV) t+="\n🔁 Vous aviez déjà validé ce trimestre : refaites « Valider le trimestre » pour que le directeur ait ces absences.";
+    toastK(t); try{ const r=$("recusMsg"); r.className="msg "+(horsL.length?"bad":"ok"); r.style.whiteSpace="pre-line"; r.textContent=t; }catch(e){}
+    if(horsL.length&&!man){ try{ alert(t); }catch(e){} }
+    return n; }catch(e){ return -1; } }
+function toastK(t){ try{ const d=document.createElement("div"); d.textContent=t; d.style.cssText="position:fixed;left:12px;right:12px;bottom:18px;z-index:100005;background:#13294b;color:#fff;padding:12px 14px;border-radius:12px;font-size:.95rem;white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.35)"; document.body.appendChild(d); setTimeout(()=>d.remove(),9000); }catch(e){} }
 setTimeout(()=>{ try{ if(E.rAttente&&CPT&&peut("pp")) vsAppliquer(E.rAttente); }catch(e){} },2200);
-$("rAccepter").onclick=()=>{ const o=E.rAttente, k=trouverClasse(o.classe); if(!k) return; if(k!==S.classe) allerClasse(k); const D=dossier(k), trim=TRIMS.includes(o.trim)?o.trim:S.trimestre; let n=0;
-  D.eleves.forEach(e=>{ e.abs=e.abs||{}; const a=e.abs[trim]=Object.assign({},e.abs[trim]||{}); const it=o.items.find(x=>x[0]===e.aid||x[0]===e.id)||o.items.find(x=>norm(x[1])===norm(e.nom)); if(it){ if(it[2]>0) a.r=it[2]; else delete a.r; if(typeof it[3]==="number") a.h=it[3]; e.conduite=e.conduite||{}; if(it[4]) e.conduite[trim]=it[4]; else delete e.conduite[trim]; e.talent=e.talent||{}; if(it[5]) e.talent[trim]=it[5]; else delete e.talent[trim]; n++; } else { delete a.r; if(e.conduite) delete e.conduite[trim]; } });
-  E.rAttente=null; save(); header(); renderRAttente(); renderSaisie(); const m=$("recusMsg"); m.className="msg ok"; m.textContent="Absences, points retirés et conduite de la vie scolaire acceptés ("+trim+") : "+n+" élève(s). Ils sont dans les bulletins."; };
+$("rAccepter").onclick=()=>{ const o=E.rAttente; if(!o) return; const k=trouverClasse(o.classe); if(k&&k!==S.classe) allerClasse(k); vsAppliquer(o,true); };
+/* Y3K18 : noms non reconnus → le PP choisit l’élève ; derniers envois gardés et remis d’un toucher */
+function renderRPlus(){ const z=$("rPlus"); if(!z) return; z.innerHTML=""; const R=E.rReste||[], H=E.rHist||[];
+  R.forEach((g,gi)=>{ const k=trouverClasse(g.classe); const D=k&&dossier(k); const bx=document.createElement("div"); bx.className="formule"; bx.style.margin="10px 0";
+    const p=document.createElement("p"); p.style.margin="0 0 6px"; const pb=document.createElement("b"); pb.textContent="⚠️ "+g.items.length+" nom(s) pas reconnu(s)"; p.appendChild(pb); p.appendChild(document.createTextNode(" – "+g.classe+", "+g.trim+". Choisissez l’élève pour chacun :")); bx.appendChild(p);
+    g.items.slice().forEach(it=>{ const row=document.createElement("div"); row.style.margin="6px 0"; const lb=document.createElement("div"); lb.style.fontWeight="700"; lb.textContent=it[1]+" ("+[it[2]>0?"− "+String(it[2]).replace(".",",")+" pt":"",typeof it[3]==="number"?String(it[3]).replace(".",",")+" h":""].filter(Boolean).join(", ")+")"; row.appendChild(lb);
+      const sel=document.createElement("select"); const o0=document.createElement("option"); o0.value=""; o0.textContent="– Choisissez l’élève –"; sel.appendChild(o0); ((D&&D.eleves)||[]).slice().sort((x,y)=>String(x.nom).localeCompare(String(y.nom))).forEach(e=>{ const op=document.createElement("option"); op.value=e.id; op.textContent=e.nom; sel.appendChild(op); }); row.appendChild(sel);
+      const bt=document.createElement("button"); bt.className="btn gold"; bt.style.marginTop="6px"; bt.textContent="✅ Mettre pour cet élève"; bt.onclick=()=>{ const e=D&&D.eleves.find(x=>x.id===sel.value); if(!e){ alert("Choisissez d’abord l’élève."); return; } vsMettre(e,it,g.trim); g.items=g.items.filter(x=>x!==it); if(!g.items.length) E.rReste=(E.rReste||[]).filter(x=>x!==g); saveE(); save(); renderRAttente(); try{ renderSaisie(); }catch(x){} toastK("✅ "+e.nom+" : absences mises ("+g.trim+")."); };
+      const bn=document.createElement("button"); bn.className="btn alt"; bn.style.marginTop="6px"; bn.textContent="Pas dans ma classe"; bn.onclick=()=>{ if(!confirm("« "+it[1]+" » n’est pas un élève de votre classe ?\n\nIl sort de cette liste (l’envoi reste gardé dans « Derniers envois »).")) return; g.items=g.items.filter(x=>x!==it); if(!g.items.length) E.rReste=(E.rReste||[]).filter(x=>x!==g); saveE(); renderRAttente(); };
+      const rr=document.createElement("div"); rr.className="row"; rr.appendChild(bt); rr.appendChild(bn); row.appendChild(rr); bx.appendChild(row); });
+    z.appendChild(bx); });
+  if(H.length){ const d=document.createElement("details"); d.style.marginTop="8px"; const sm=document.createElement("summary"); sm.textContent="🗂 Derniers envois de la Vie scolaire ("+H.length+")"; d.appendChild(sm);
+    H.forEach(h=>{ const r=document.createElement("div"); r.style.cssText="padding:6px 0;border-bottom:1px solid var(--line)"; const t=document.createElement("div"); t.textContent=h.classe+" – "+h.trim+" – mis le "+h.mis+" : "+h.n+" élève(s)"+(h.hors?", "+h.hors+" non reconnu(s)":"")+(h.o&&h.o.de?" – envoyé par "+h.o.de:""); r.appendChild(t);
+      const b=document.createElement("button"); b.className="btn alt"; b.style.marginTop="4px"; b.textContent="🔁 Remettre cet envoi dans les bulletins"; b.onclick=()=>{ if(!confirm("Remettre dans les bulletins les absences de cet envoi ("+h.classe+") ?")) return; const k=trouverClasse(h.classe); if(k&&k!==S.classe) allerClasse(k); vsAppliquer(h.o,true); }; r.appendChild(b); d.appendChild(r); });
+    z.appendChild(d); } }
 
 /* ================= CONSEIL DE FIN D'ANNÉE : PP -> ADMINISTRATION -> FÉLICITATIONS ================= */
 function feliciteDe(cl){ const fe=E.felic&&E.felic[ncl(cl)]; return fe&&fe.annee===S.doc.annee?fe:null; }
@@ -6665,7 +6712,7 @@ $("paOk").onclick=()=>{ const mat=$("paMat").value, d=paDraft(), msg=$("paMsg");
   msg.className="msg ok"; msg.textContent="✓ "+mat+" enregistrée dans les bulletins : "+el.length+" moyennes"+(d.prof?" ("+d.prof+")":"")+"."; };
 function pastille(t){ if(t.k==="recevoir"&&S.mode==="admin"){ const n=nomsClasses().filter(k=>{ const D=dossier(k); return D&&D.fin&&!D.fin.close; }).length; return n?n+" fin d’année":""; }
   if(t.k==="cptd"){ try{ const n=finRougeNb(); return n?"🟠 "+n:""; }catch(e){ return ""; } }
-  if(t.k==="recevoir"&&E.rAttente) return "points VS"; if(t.k==="fin"&&classeClose()) return "🔒 close"; return ""; }
+  if(t.k==="recevoir"&&E.rAttente) return "points VS"; if(t.k==="recevoir"&&(E.rReste||[]).length) return "noms à choisir"; if(t.k==="fin"&&classeClose()) return "🔒 close"; return ""; }
 /* points à régler, toujours visibles en haut du menu de l'administration */
 let aRegOuvert=false;
 function aRegler(){ const out=[], C=E.comptes.filter(c=>!c.off), m=S.mode;
@@ -12733,6 +12780,15 @@ function mcxEcran(D){ document.querySelectorAll(".srvVoile").forEach(x=>x.remove
   srvP(b,"Envoyez-les tous à la même personne"+(D.n?" ("+srvNum(D.n)+")":"")+", l’un après l’autre. Elle touche chaque morceau dans WhatsApp, dans n’importe quel ordre : KOASKOL recolle tout seul quand tout est arrivé.","font-size:.9rem");
   D.L.forEach((u,i)=>{ const bt=srvBtn(b,"📲 Envoyer le morceau "+(i+1)+" sur "+N,()=>{ try{ (SRV.wo||window.open).call(window,u,"_blank"); }catch(e){} bt.textContent="✓ Morceau "+(i+1)+" sur "+N+" envoyé (toucher pour renvoyer)"; bt.className="btn alt"; const s=bt.nextElementSibling; if(s&&s.tagName==="BUTTON"&&/Envoyer le morceau/.test(s.textContent)) s.className="btn gold"; },i===0?"gold":"alt"); });
   srvBtn(b,"Fermer",()=>v.remove()); }
+/* Y3K18 : « coin WhatsApp » – envoi voulu en petits liens, même quand Internet marche */
+function waPetitsLiens(tel,txt,msg,qui){ try{ if(ENVC){ ecWaBloque(); return false; } const n=tel?(telWa(tel)||""):""; const u="https://wa.me/"+n+"?text="+encodeURIComponent(txt); const D=mcxDecouper(u);
+    if(D) mcxEcran(D); else (SRV.wo||window.open).call(window,u,"_blank");
+    if(msg){ msg.className="msg ok"; msg.textContent=(D?"📲 "+D.L.length+" petits liens prêts":"📲 WhatsApp s’ouvre")+(qui?" pour "+qui:"")+(n?"":" (choisissez la personne dans WhatsApp)")+". Touchez Envoyer"+(D?" pour chaque morceau.":"."); } return true; }
+  catch(e){ if(msg){ msg.className="msg bad"; msg.textContent="WhatsApp n’a pas pu s’ouvrir."; } return false; } }
+async function collerLiensK(t){ let k=0; t=String(t||"");
+  for(const x of [...t.matchAll(/#mcx=(\S+)/g)]){ try{ await mcxRecu(x[1]); k++; }catch(e){} }
+  for(const x of [...t.matchAll(/#r=([A-Za-z0-9_\-+\/=]+)/g)]){ try{ const ob=b64d(x[1]); if(ob&&ob.app==="retraits"){ E.rAttente=ob; saveE(); if(CPT&&peut("pp")){ if(S.mode!=="pp") setMode("pp"); vsAppliquer(ob,true); } else alert("📩 Absences de la Vie scolaire gardées. Entrez dans votre espace Professeur principal : elles se mettront seules dans les bulletins."); k++; } }catch(e){} }
+  return k; }
 async function mcxRecu(p0){ try{ const a=String(p0||"").split("."); if(a.length<5) throw 0; const id=a[0], i=+a[1], n=+a[2], hc=a[3]; let p=a.slice(4).join("."); try{ p=decodeURIComponent(p); }catch(e){}
     if(!/^[a-z0-9]{1,12}$/.test(id)||!/^[a-z0-9]{1,16}$/.test(hc)||!(n>=2&&n<=400)||!(i>=1&&i<=n)) throw 0;
     const base="mcx:"+id+"."+hc+":", lire=async j=>{ let x=null; try{ x=await idbGet(base+j); }catch(e){} if(x==null){ try{ x=localStorage.getItem("moy-"+base+j); }catch(e){} } return x; };
@@ -15072,6 +15128,7 @@ setTimeout(()=>{ try{ const a=lxvAtt(); if(a&&!CPT&&!dpCpt()){ if(lxvJ("moy-lxv-
 try{ ["admin"].forEach(m=>{ const L=TACHES[m]; if(!L||L.some(x=>x&&x.k==="synth")) return; const i=L.findIndex(x=>x&&x.k==="drr"); L.splice(i>=0?i:L.length,0,{k:"synth",ic:"📊",t:"Synthèse de l’établissement",s:"Résultats, discipline, personnel, intendance, infrastructures, besoins"}); }); }catch(e){}
 try{ const _pe=$("pEnvoyer").onclick; $("pEnvoyer").onclick=()=>verifProfLancer(()=>_pe());
   const _ve=$("vsEnvoyer").onclick; $("vsEnvoyer").onclick=()=>verifVSLancer(()=>_ve());
+  const _vw=$("vsEnvWa").onclick; $("vsEnvWa").onclick=()=>verifVSLancer(()=>_vw()); /* Y3K18 : même vérification avant les petits liens */
   const _bp=$("bulletinsPdf").onclick; $("bulletinsPdf").onclick=()=>verifPPLancer(()=>sigRelance(()=>_bp())); }catch(e){}
 bandeFormation(); try{ ecBandeau(); }catch(e){}
 if(CPT){ try{ initCompte(); }catch(e){ try{ console.error(e); formeOk(); syncE(); }catch(x){} } try{ entAuto(); }catch(e){} if(!lireLien()) setMode(SES.mode&&peut(SES.mode)?SES.mode:lesEspaces(CPT)[0]); }
